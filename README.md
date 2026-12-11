@@ -32,6 +32,12 @@
 
 B.Tech Information Technology student building AI-backed products, model-evaluation tools and workflow software. Recent work connects LLM APIs to staged research and content workflows, structured outputs, evaluation steps and auditable application states. I also contribute tests and reliability fixes to upstream developer tools.
 
+Selected implementations:
+
+- [GAINN](https://ever-news-flow.lovable.app) — topic discovery, claim extraction, model-generated counter-checks, three reasoning passes, thresholded editorial generation and structured content variants. The newsroom UI includes illustrative agent and article data; confidence values are model outputs, not calibrated truth scores.
+- [BolKeResolve](https://bolkeresolve.vercel.app) — voice/chat issue intake, reviewed evidence, deterministic issue playbooks, case timelines and exportable case records. It does not independently verify bank transactions or submit complaints.
+- [TaskOps](https://taskops-ai-data.hatchable.site) — task and reviewer operations, versioned quality rubrics, evaluations, adjudication and audit history. The showcase uses synthetic records.
+
 ## Public engineering notes
 
 - [RecoverIT — Engineering an Auditable Payment-Recovery Workflow](https://p9340297.wordpress.com/2026/11/20/recoverit-auditable-payment-recovery-workflow/) — evidence handling, AI/deterministic boundaries, approvals and test-mode validation.
