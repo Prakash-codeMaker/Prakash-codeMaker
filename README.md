@@ -74,7 +74,7 @@ Every engagement starts with written scope, deliverables, acceptance checks, fee
 </a>
 
 **GAINN** · multi-agent AI news platform  
-<span>research · claim extraction · parallel reasoning · editorial QC · 2.5K+ sign-ups</span>
+<span>research · claim extraction · parallel reasoning · editorial QC · 2.5K+ sign-ups / 20K+ visitors (Sep 2026 founder-reported)</span>
 
 </td>
 </tr>
