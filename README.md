@@ -20,13 +20,17 @@
 <table align="center">
 <tr>
 <td align="center"><b>9.74/10</b><br/><sub>GPA</sub></td>
-<td align="center"><b>2K+</b><br/><sub>GAINN signups</sub></td>
+<td align="center"><b>2.5K+</b><br/><sub>GAINN sign-ups (Sep 2026)</sub></td>
 <td align="center"><b>1K+</b><br/><sub>StoryLens signups</sub></td>
-<td align="center"><b>85%</b><br/><sub>evaluator detection</sub></td>
+<td align="center"><b>85%</b><br/><sub>project-specific test set</sub></td>
 <td align="center"><b>100K+</b><br/><sub>LHC-style samples</sub></td>
 </tr>
 
 
+
+## Applied AI and automation
+
+B.Tech Information Technology student building AI-backed products, model-evaluation tools and workflow software. Recent work connects LLM APIs to staged research and content workflows, structured outputs, evaluation steps and auditable application states. I also contribute tests and reliability fixes to upstream developer tools.
 
 ## Public engineering notes
 
@@ -70,7 +74,7 @@ Every engagement starts with written scope, deliverables, acceptance checks, fee
 </a>
 
 **GAINN** · multi-agent AI news platform  
-<span>research · drafting · quality control · 2K+ signups</span>
+<span>research · claim extraction · parallel reasoning · editorial QC · 2.5K+ sign-ups</span>
 
 </td>
 </tr>
@@ -124,10 +128,19 @@ An operations console for task intake, reviewer assignment, versioned rubrics, q
 
 **Capability boundary:** the showcase uses synthetic sample records. The source export currently targets Hatchable's V8 runtime and SDK; it is not yet a drop-in standalone deployment.
 
-### Open-source engineering contributions in review
+### Merged upstream contributions
 
-- [TraceRoot PR #2972](https://github.com/traceroot-ai/traceroot/pull/2972) — Stripe usage-meter event outbox and retry handling. Open pull request; not merged.
-- [AgenTrust PR #132](https://github.com/agentrust-io/agentrust-telemetry/pull/132) — source-classification inheritance for derived data flows. Draft/open pull request; not merged.
+Seven pull requests have been merged into four independently maintained repositories:
+
+- **Free LLM API Hub:** [#1052](https://github.com/pacocartones/free-llm-api-hub/pull/1052) made Lighthouse failure reporting idempotent; [#1053](https://github.com/pacocartones/free-llm-api-hub/pull/1053) added release-tag selection regression tests; [#1105](https://github.com/pacocartones/free-llm-api-hub/pull/1105) added MCP-tool coverage for ongoing quota versus trial-credit provider records; [#1118](https://github.com/pacocartones/free-llm-api-hub/pull/1118) added ModelScope API-Inference catalogue metadata and its test.
+- **slop-check:** [#20](https://github.com/tisankanj/slop-check/pull/20) added a pre-commit hook manifest and setup documentation.
+- **CONTINUUM:** [#2239](https://github.com/Under-Research-Labs/CONTINUUM/pull/2239) added regression coverage for malformed and unattached grant events.
+- **DockNest:** [#379](https://github.com/DahanItamar/DockNest/pull/379) added tests for date formatting, plural forms and timezone options.
+
+### Open upstream pull requests
+
+- [TraceRoot PR #3436](https://github.com/traceroot-ai/traceroot/pull/3436) — bounds internal OTLP trace request bodies and decompression. Open; not merged.
+- [AgenTrust PR #132](https://github.com/agentrust-io/agentrust-telemetry/pull/132) — adds source-classification inheritance for derived data flows. Open; not merged.
 
 ### Available for focused collaborations
 
