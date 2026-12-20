@@ -122,6 +122,8 @@ The public-data workflow downloads both matrices, checks their sample mappings a
 
 [Run the public GEO validation workflow](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/workflows/cellvibe-public-geo-validation.yml)
 
+[Read the actual public U251 GEO exploratory results](reports/public-geo-exploratory-summary.md)
+
 See [transcriptomics analysis contract](docs/analysis-contracts.md#4-transcriptomics-contract) and the [public GEO dataset notes](references/public-u251-reference-sources.md).
 
 ## CSV format
