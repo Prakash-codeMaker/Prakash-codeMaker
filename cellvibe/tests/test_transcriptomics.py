@@ -250,6 +250,10 @@ def test_blank_value_skip_policy_reports_missing_without_zero_imputation(tmp_pat
     assert report["matrix"]["imputed_zero_count"] == 0
     assert report["matrix"]["blank_value_policy"] == "skip"
     assert report["matrix"]["sample_totals"] == {"S1": 10.0, "S2": 5.0}
+    assert report["matrix"]["per_sample_qc"]["S1"]["observed_value_count"] == 1
+    assert report["matrix"]["per_sample_qc"]["S1"]["missing_value_count"] == 1
+    assert report["matrix"]["per_sample_qc"]["S2"]["observed_value_count"] == 1
+    assert report["matrix"]["sample_totals_semantics"].startswith("Descriptive sums")
     assert any("were skipped, not treated as zero" in item for item in report["warnings"])
 
 
@@ -266,4 +270,6 @@ def test_blank_value_zero_policy_is_explicit_and_reported(tmp_path):
     assert report["matrix"]["missing_value_count"] == 1
     assert report["matrix"]["imputed_zero_count"] == 1
     assert report["matrix"]["sample_totals"] == {"S1": 0.0}
+    assert report["matrix"]["per_sample_qc"]["S1"]["missing_value_count"] == 1
+    assert report["matrix"]["per_sample_qc"]["S1"]["imputed_zero_count"] == 1
     assert any("explicitly filled with zero" in item for item in report["warnings"])
