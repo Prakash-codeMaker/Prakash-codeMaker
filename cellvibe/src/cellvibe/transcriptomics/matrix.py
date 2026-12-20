@@ -227,6 +227,19 @@ def inspect_expression_matrix(
             missing_values = 0
             imputed_zero_values = 0
             sample_totals = {sample_id: 0.0 for sample_id in selected_ids}
+            per_sample_qc = {
+                sample_id: {
+                    "observed_value_count": 0,
+                    "included_value_count": 0,
+                    "missing_value_count": 0,
+                    "imputed_zero_count": 0,
+                    "negative_value_count": 0,
+                    "fractional_value_count": 0,
+                    "minimum_value": None,
+                    "maximum_value": None,
+                }
+                for sample_id in selected_ids
+            }
             group_counts: Counter[str] = Counter(
                 row.get("group", "").strip() or "UNSPECIFIED"
                 for row in metadata_rows
@@ -255,8 +268,10 @@ def inspect_expression_matrix(
                 for sample_id in selected_ids:
                     matrix_column = sample_to_matrix_column[sample_id]
                     raw_value = values[sample_index[matrix_column]].strip()
+                    sample_stats = per_sample_qc[sample_id]
                     if not raw_value:
                         missing_values += 1
+                        sample_stats["missing_value_count"] += 1
                         if blank_value_policy == "error":
                             raise TranscriptomicsValidationError(
                                 f"Line {row_number}: blank value for sample {sample_id}"
@@ -265,7 +280,9 @@ def inspect_expression_matrix(
                             continue
                         numeric_value = 0.0
                         imputed_zero_values += 1
+                        sample_stats["imputed_zero_count"] += 1
                     else:
+                        sample_stats["observed_value_count"] += 1
                         try:
                             numeric_value = float(raw_value)
                         except ValueError as exc:
@@ -276,14 +293,17 @@ def inspect_expression_matrix(
                         raise TranscriptomicsValidationError(
                             f"Line {row_number}: expression values must be finite"
                         )
+                    sample_stats["included_value_count"] += 1
                     if numeric_value < 0:
                         negative_values += 1
+                        sample_stats["negative_value_count"] += 1
                         if data_kind in {"raw_counts", "estimated_counts"}:
                             raise TranscriptomicsValidationError(
                                 f"Line {row_number}: count-like values must be non-negative"
                             )
                     if not numeric_value.is_integer():
                         fractional_values += 1
+                        sample_stats["fractional_value_count"] += 1
                     if data_kind == "raw_counts" and not numeric_value.is_integer():
                         raise TranscriptomicsValidationError(
                             f"Line {row_number}: raw_counts must be integer-valued; "
@@ -296,6 +316,14 @@ def inspect_expression_matrix(
                     minimum = numeric_value if minimum is None else min(minimum, numeric_value)
                     maximum = numeric_value if maximum is None else max(maximum, numeric_value)
                     sample_totals[sample_id] += numeric_value
+                    current_min = sample_stats["minimum_value"]
+                    current_max = sample_stats["maximum_value"]
+                    sample_stats["minimum_value"] = (
+                        numeric_value if current_min is None else min(current_min, numeric_value)
+                    )
+                    sample_stats["maximum_value"] = (
+                        numeric_value if current_max is None else max(current_max, numeric_value)
+                    )
 
     except UnicodeDecodeError as exc:
         raise TranscriptomicsValidationError(
@@ -398,10 +426,11 @@ def inspect_expression_matrix(
             "imputed_zero_count": imputed_zero_values,
             "sample_totals": sample_totals,
             "sample_totals_semantics": (
-                "Descriptive sums of observed numeric matrix entries only; not interpreted as "
+                "Descriptive sums of included numeric matrix entries only; not interpreted as "
                 "library sizes or biological endpoints. With blank_value_policy='skip', missing "
                 "cells are excluded from these sums."
             ),
+            "per_sample_qc": per_sample_qc,
             "selected_sample_ids": selected_ids,
             "selected_matrix_columns": {
                 sample_id: sample_to_matrix_column[sample_id]
