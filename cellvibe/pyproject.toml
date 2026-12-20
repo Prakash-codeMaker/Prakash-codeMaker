@@ -17,6 +17,9 @@ dependencies = []
 dev = [
   "pytest>=8.0"
 ]
+excel = [
+  "openpyxl>=3.1"
+]
 
 [project.scripts]
 cellvibe-qc = "cellvibe.cli:main"
