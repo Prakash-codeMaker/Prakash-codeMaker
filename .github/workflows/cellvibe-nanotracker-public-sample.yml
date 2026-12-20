@@ -9,6 +9,8 @@ on:
       - "cellvibe/src/cellvibe/modalities/nanotracker_spectrum.py"
       - "cellvibe/src/cellvibe/modalities/nanotracker_spectrum_cli.py"
       - "cellvibe/examples/public-data/harvard_u251_nanotracker_excerpt.txt"
+      - "cellvibe/references/harvard_dataverse_u251_optical_tweezers_manifest.tsv"
+      - "cellvibe/reports/harvard-dataverse-u251-optical-tweezers.md"
   workflow_dispatch:
 
 permissions:
@@ -51,6 +53,37 @@ jobs:
       - name: Verify the second Dataverse MD5 checksum
         run: |
           echo "a4902baff45996f9312433f38fc455ab  $RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" | md5sum --check
+
+      - name: Download second small-size U251 export candidate
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            --output "$RUNNER_TEMP/force-save-2025.01.15-15.18.28.250.txt" \
+            "https://dataverse.harvard.edu/api/access/datafile/13106474"
+
+      - name: Verify second small-size candidate against Dataverse MD5
+        run: |
+          echo "0ac76d188ed4423ee2c4a439160663e1  $RUNNER_TEMP/force-save-2025.01.15-15.18.28.250.txt" | md5sum --check
+
+      - name: Parse second small-size candidate and emit its QC summary
+        run: |
+          cellvibe-nanotracker-inspect \
+            "$RUNNER_TEMP/force-save-2025.01.15-15.18.28.250.txt" \
+            --output "$RUNNER_TEMP/cellvibe-nanotracker-qc-second-small-candidate.json"
+          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc-second-small-candidate.json" <<'PY'
+          import json
+          import sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          print(json.dumps({
+              "dataverse_file_id": 13106474,
+              "source": report["source"],
+              "declared_point_count": report["declared_point_count"],
+              "actual_point_count": report["actual_point_count"],
+              "elapsed_time_span_s": report["time"]["elapsed_time_span_s"],
+              "estimated_sampling_rate_hz": report["time"]["estimated_sampling_rate_hz"],
+              "warnings": report["warnings"],
+              "interpretation": "file-size anomaly screening only; parser findings are reported without assuming truncation"
+          }, indent=2))
+          PY
 
       - name: Parse the complete public JPK NanoTracker file
         run: |
