@@ -164,3 +164,10 @@ def test_download_rejects_byte_count_mismatch(tmp_path):
             )
 
     assert not destination.exists()
+
+
+def test_sample_size_respects_runner_safety_cap():
+    rows = [manifest_row(str(i), i) for i in range(21)]
+
+    with pytest.raises(ValueError, match="safety limit of 20"):
+        select_systematic_time_sample(rows, 21)
