@@ -14,6 +14,7 @@ from cellvibe.inspect import (
     inspect_hdf5_file,
     inspect_mat_file,
 )
+from cellvibe.modalities.microscopy import inspect_tiff_metadata
 
 
 def main() -> int:
@@ -82,6 +83,12 @@ def main() -> int:
                 args.input,
                 include_preview=args.include_preview,
             )
+        elif suffix in {".tif", ".tiff"}:
+            if args.include_preview:
+                raise FileInspectionError(
+                    "--include-preview is not supported for microscopy image files"
+                )
+            report = inspect_tiff_metadata(args.input)
         elif suffix == ".mat":
             if args.include_preview:
                 raise FileInspectionError(
