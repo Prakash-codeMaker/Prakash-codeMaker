@@ -45,6 +45,10 @@ def main() -> int:
         help="How to handle blank matrix cells (default: error; skip keeps them missing)",
     )
     parser.add_argument(
+        "--normalization-method",
+        help="Document the source normalization (e.g. 'log2 counts per million') for normalized_expression",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=Path("cellvibe_rnaseq_qc.json"),
@@ -65,6 +69,7 @@ def main() -> int:
             series_accession=args.series_accession,
             organism=args.organism,
             blank_value_policy=args.blank_value_policy,
+            normalization_method=args.normalization_method,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
