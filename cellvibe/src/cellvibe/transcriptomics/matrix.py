@@ -19,7 +19,7 @@ class TranscriptomicsValidationError(ValueError):
     """Raised when an expression matrix or sample sheet fails validation."""
 
 
-_ALLOWED_DATA_KINDS = {"raw_counts", "estimated_counts", "normalized_expression"}
+_ALLOWED_DATA_KINDS = {"raw_counts", "estimated_counts", "normalized_expression", "unverified_expression"}
 
 
 
@@ -117,7 +117,7 @@ def inspect_expression_matrix(
         raise TranscriptomicsValidationError(f"Expression matrix does not exist: {source}")
     if data_kind not in _ALLOWED_DATA_KINDS:
         raise TranscriptomicsValidationError(
-            "data_kind must be one of: raw_counts, estimated_counts, normalized_expression"
+            "data_kind must be one of: raw_counts, estimated_counts, normalized_expression, unverified_expression"
         )
 
     metadata_rows: list[dict[str, str]] = []
@@ -135,6 +135,17 @@ def inspect_expression_matrix(
             header_line, header_text = first
             headers = next(csv.reader([header_text], delimiter="\t"))
             headers = [header.strip() for header in headers]
+            header_warnings: list[str] = []
+            if headers and not headers[0]:
+                headers[0] = "feature_id"
+                header_warnings.append(
+                    "The first matrix column had a blank header; it is named feature_id "
+                    "for structural inspection only. Confirm the feature identifier type from the source."
+                )
+            if any(not name for name in headers):
+                raise TranscriptomicsValidationError(
+                    "Expression matrix contains a blank non-feature header"
+                )
             if len(headers) < 2:
                 raise TranscriptomicsValidationError(
                     "Expression matrix must have a feature ID column and at least one sample column"
@@ -143,6 +154,7 @@ def inspect_expression_matrix(
                 raise TranscriptomicsValidationError("Expression matrix contains a blank header")
             if len(headers) != len(set(headers)):
                 raise TranscriptomicsValidationError("Expression matrix contains duplicate column names")
+            warnings: list[str] = list(header_warnings)
 
             id_column = gene_id_column or headers[0]
             if id_column not in headers:
@@ -205,6 +217,8 @@ def inspect_expression_matrix(
             total_values = 0
             minimum: float | None = None
             maximum: float | None = None
+            negative_values = 0
+            fractional_values = 0
             sample_totals = {sample_id: 0.0 for sample_id in selected_ids}
             group_counts: Counter[str] = Counter(
                 row.get("group", "").strip() or "UNSPECIFIED"
@@ -249,9 +263,13 @@ def inspect_expression_matrix(
                             f"Line {row_number}: expression values must be finite"
                         )
                     if numeric_value < 0:
-                        raise TranscriptomicsValidationError(
-                            f"Line {row_number}: expression values must be non-negative"
-                        )
+                        negative_values += 1
+                        if data_kind in {"raw_counts", "estimated_counts"}:
+                            raise TranscriptomicsValidationError(
+                                f"Line {row_number}: count-like values must be non-negative"
+                            )
+                    if not numeric_value.is_integer():
+                        fractional_values += 1
                     if data_kind == "raw_counts" and not numeric_value.is_integer():
                         raise TranscriptomicsValidationError(
                             f"Line {row_number}: raw_counts must be integer-valued; "
@@ -306,6 +324,16 @@ def inspect_expression_matrix(
         warnings.append(
             "Values are labelled normalized expression by the caller; this report does not identify the normalization method."
         )
+        if negative_values:
+            warnings.append(
+                "Negative values were observed. This cannot be untransformed CPM/TPM/FPKM; "
+                "verify whether the source matrix is log-transformed, centered or otherwise processed."
+            )
+    if data_kind == "unverified_expression":
+        warnings.append(
+            "Expression scale is unverified. Do not use this matrix for count-based or normalized-expression inference "
+            "until its processing and units are confirmed from the submitter or analysis methods."
+        )
     if data_kind == "estimated_counts":
         warnings.append(
             "Estimated counts may be fractional; confirm the quantifier and downstream method before inference."
@@ -332,6 +360,10 @@ def inspect_expression_matrix(
             "minimum_value": minimum,
             "maximum_value": maximum,
             "zero_fraction": zero_values / total_values if total_values else None,
+            "negative_value_count": negative_values,
+            "negative_value_fraction": negative_values / total_values if total_values else None,
+            "fractional_value_count": fractional_values,
+            "fractional_value_fraction": fractional_values / total_values if total_values else None,
             "sample_totals": sample_totals,
             "selected_sample_ids": selected_ids,
             "selected_matrix_columns": {
