@@ -26,6 +26,7 @@ from cellvibe.modalities.jpk_nanotracker import read_jpk_nanotracker_text
 
 
 DEFAULT_EXCLUDED_IDS = ("13106613", "13106148", "13106474")
+MAX_SAMPLE_SIZE = 20  # Keeps a single GitHub-hosted runner audit below roughly 3–3.5 GB.
 MD5_PATTERN = re.compile(r"^[0-9a-fA-F]{32}$")
 REQUIRED_COLUMNS = {
     "file_id",
@@ -146,6 +147,8 @@ def select_systematic_time_sample(
         raise TypeError("sample_size must be an integer")
     if sample_size < 1:
         raise ValueError("sample_size must be at least 1")
+    if sample_size > MAX_SAMPLE_SIZE:
+        raise ValueError(f"sample_size cannot exceed the safety limit of {MAX_SAMPLE_SIZE}")
     if sample_size > len(rows):
         raise ValueError(
             f"Requested {sample_size} files, but only {len(rows)} eligible files remain"
@@ -250,6 +253,7 @@ def validate_sample(
         "sample_design": {
             "method": "systematic, equally spaced positions after filename-time sorting",
             "sample_size": sample_size,
+            "max_sample_size": MAX_SAMPLE_SIZE,
             "sort_key": "filename (contains acquisition timestamp)",
             "randomized": False,
             "excluded_previously_validated_file_ids": sorted(excluded_file_ids),
