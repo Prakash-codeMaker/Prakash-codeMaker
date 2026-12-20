@@ -90,7 +90,7 @@ Highest median observed numeric values (descriptive ranking only):
 | hsa-miR-21-5p | 296,097.000 | 4 |
 | hsa-miR-125a-5p | 282,211.500 | 4 |
 
-These are rankings of the deposited numeric values, not asserted normalized abundance estimates. The associated paper describes these as basal U-251 miRNA-seq samples; its radiation-response experiments use separate qRT-PCR and AGO2-RIP endpoints. No irradiated sequencing group appears in the currently visible GEO sample list.
+These are rankings of the deposited numeric values, not asserted normalized abundance estimates. The top ten by median observed matrix value contain six Let-7 family features, matching in count the associated paper's statement that six of its ten most abundant U-251 miRNAs were Let-7 family members. Because the downloaded matrix's exact processing state remains unresolved, this is only a qualitative consistency check—not independent biological validation. The associated paper describes these as basal U-251 miRNA-seq samples; its radiation-response experiments use separate qRT-PCR and AGO2-RIP endpoints. No irradiated sequencing group appears in the currently visible GEO sample list.
 
 ## 3. Interpretation boundaries
 
