@@ -258,3 +258,54 @@ These public resources show why CellVibe must keep measurement types distinct:
 | Time-lapse microscopy | U251 Cell Stiffness and Migration catalogue | Image sequences of EGFP-actin | Image-sequence pipeline with pixel-size and frame-time metadata |
 
 A common CSV/Excel inspector can list structure and numeric ranges across several formats, but it does not make these endpoints scientifically equivalent. A signal importer, modulus estimator and biological endpoint need separately defined schemas, calibration and validation.
+
+## 14. Downloadable T98G glioblastoma live-cell microscopy time-lapse (not U251)
+
+- Dataset: [spaCR example data — T98G cells in an electric field](https://huggingface.co/datasets/einarolafsson/spacr-example-timelapse-mammalian).
+- License: CC BY 4.0 (as stated on the Hugging Face dataset card).
+- Cell line: T98G glioblastoma cells, not U251.
+- Modality: phase-contrast time-lapse microscopy.
+- Contents: 37 TIFF image frames (`t98g_t000.tif` to `t98g_t036.tif`), per-frame ground-truth instance masks, and published lineage information; the dataset card describes roughly 70 cells per frame, images of 1022 × 1024 pixels and 101 tracked cells.
+- Context: cells migrate under a direct-current electric field. This is not an ultrasound exposure study.
+- The Hub's generated dataset viewer currently reports a dataset-generation error, but the repository card and file tree still list the source TAR and individual TIFF/mask entries. Verify direct file access and revision before automated download or reproducibility claims.
+
+This is a useful real glioblastoma TIFF/segmentation test fixture candidate for microscopy metadata and image-stack workflow development. It is not U251 and should not be used as a biological comparator for CellVibe pilot cells.
+
+## 15. OME-TIFF development fixtures and image repository
+
+- Official sample files: [OME-TIFF sample data](https://ome-model.readthedocs.io/en/latest/ome-tiff/data.html).
+- The Open Microscopy Environment publishes developer-focused OME-TIFF test datasets, including Tubhiswt 2D, 3D and 4D sample bundles; the documentation lists example dimensions of 512 × 512 × 1 × 2 × 1, 512 × 512 × 1 × 2 × 20, and 512 × 512 × 10 × 2 × 43 in XYZCT order.
+- The sample data are available under CC BY 4.0 unless a specific sample is marked otherwise.
+- [Image Data Resource (IDR)](https://idr.openmicroscopy.org/) is an open image repository with access through OMERO APIs. Its current guidance says it is transitioning toward OME-Zarr; non-Zarr images remain downloadable for local viewing.
+
+These sources can exercise OME metadata handling and dimensionality reporting. They are not glioblastoma-specific nor CellVibe experiments.
+
+## 16. Additional open ultrasound signal datasets (non-cellular)
+
+### 16a. CHORUS multi-receiver ultrasonic waveform corpus (2026)
+
+- Dataset: [CHORUS Ultrasonic 1TX-4RX Localization Corpora](https://zenodo.org/records/22133687), published 2026-08-27.
+- Contents: raw four-channel air-coupled pulse-echo waveforms from a 54 kHz transmitter and a 2 × 2 MEMS microphone array, sampled at 1.2 MSPS with signed 8-bit streaming; the record describes about 15,000 frames across 166 poses and includes 3D ground truth.
+- This is a non-biological acoustic localisation dataset, not focused-ultrasound cell exposure. It is useful for testing multi-channel waveform container handling and timing metadata only.
+
+### 16b. Ultrasound plane-wave raw channel data (2023)
+
+- Dataset: [Ultrasound Plane Wave Raw Data 75 Angles](https://zenodo.org/records/7986407), published 2023-06-19.
+- Contents: 220 breast-mimicking phantom samples plus calibration phantom data, acquired on a Verasonics Vantage T256 R256 system with an L12-5 linear array at 7.8 MHz; 75 steering angles from -16° to +16°; acquisition scripts are provided.
+- This is phantom imaging data, not U251 or a hydrophone pressure trace. It is suitable for channel-data and MATLAB-array schema tests if the actual archive is retrieved and its dimensions verified.
+
+### 16c. Open access raw ultrasound signals for breast lesions
+
+- Dataset: [Open access database of raw ultrasonic signals acquired from malignant and benign breast lesions](https://zenodo.org/records/545928), published 2017.
+- Public file: `OASBUD.mat`, listed at approximately 296.8 MB.
+- This is clinical breast-ultrasound data, not cell-culture exposure or hydrophone calibration. It is a potential MATLAB file-inventory and large-array metadata test case, not a source of CellVibe physical parameters.
+
+### 16d. Focused-ultrasound bubble-drive waveform dataset (restricted)
+
+- Dataset: [Source data for “Shell viscosity estimation of lipid-coated microbubbles”](https://zenodo.org/records/21265764), published 2026-07-08.
+- The record describes experimental ultrasound waveforms used to drive lipid-coated microbubbles and corresponding radius-time curves, with 100 ns interframe time for the video-derived series.
+- Zenodo currently labels this dataset **Restricted**. It is not openly downloadable without permission, and it is not cell-culture data.
+
+## Search boundary update
+
+The accessible public sources now include a real glioblastoma (T98G) microscopy example, official OME-TIFF developer fixtures, AFM text/native-format examples from non-U251 live cells, and several non-cellular raw ultrasound datasets. These are suitable only for validating parsers, array inventory and metadata handling within their own modalities. The current search still has not located a downloadable native U251 acoustic waveform or the five CellVibe pilot recordings.
