@@ -244,11 +244,12 @@ class WorkspaceStore:
         experiment_id = str(uuid.uuid4())
         now = utc_now()
         default_config = {
-            "analysis_method": "Descriptive QC using the selected CellVibe Python parser.",
-            "predeclared_qc_rules": "Review all parser warnings; no automatic sample exclusion.",
+            "analysis_method": "DRAFT PLACEHOLDER — define the study-specific analysis method before locking the design.",
+            "predeclared_qc_rules": "DRAFT PLACEHOLDER — define review and exclusion rules before locking; no automatic sample exclusion.",
             "review_notes": "",
             "qc_policy": "flag_only_no_automatic_exclusion",
             "spectrum_requested": False,
+            "is_placeholder": True,
         }
         config_json = canonical_json(default_config)
         config_hash = hashlib.sha256(config_json.encode("utf-8")).hexdigest()
@@ -455,7 +456,7 @@ class WorkspaceStore:
         if not isinstance(payload, dict):
             raise ValueError("Analysis configuration must be a JSON object.")
         analysis_method = _require_text(payload.get("analysis_method"), "analysis_method", max_length=1_000, required=True)
-        qc_rules = _require_text(payload.get("predeclared_qc_rules"), "predeclared_qc_rules", max_length=2_000)
+        qc_rules = _require_text(payload.get("predeclared_qc_rules"), "predeclared_qc_rules", max_length=2_000, required=True)
         review_notes = _require_text(payload.get("review_notes"), "review_notes", max_length=2_000)
         reason = _require_text(payload.get("change_reason"), "change_reason", max_length=500, required=True)
         spectrum_requested = payload.get("spectrum_requested", False)
@@ -482,6 +483,7 @@ class WorkspaceStore:
                 "review_notes": review_notes,
                 "qc_policy": "flag_only_no_automatic_exclusion",
                 "spectrum_requested": spectrum_requested,
+                "is_placeholder": False,
             }
             config_json = canonical_json(config)
             config_hash = hashlib.sha256(config_json.encode("utf-8")).hexdigest()
@@ -512,12 +514,23 @@ class WorkspaceStore:
         now = utc_now()
         with self._connect() as db:
             experiment = db.execute(
-                "SELECT design_locked FROM experiments WHERE id=?", (experiment_id,)
+                "SELECT design_locked,objective FROM experiments WHERE id=?", (experiment_id,)
             ).fetchone()
             if experiment is None:
                 raise ValueError("Experiment was not found.")
             if experiment["design_locked"]:
                 raise ValueError("The experiment design is already locked.")
+            if not (experiment["objective"] or "").strip():
+                raise ValueError("Add a study-specific objective before locking the design.")
+            latest_config = db.execute(
+                "SELECT config_json FROM analysis_configs WHERE experiment_id=? ORDER BY version DESC LIMIT 1",
+                (experiment_id,),
+            ).fetchone()
+            if latest_config is None:
+                raise ValueError("Create a study-specific analysis configuration before locking.")
+            config = json.loads(latest_config["config_json"])
+            if config.get("is_placeholder") or not config.get("analysis_method") or not config.get("predeclared_qc_rules"):
+                raise ValueError("Replace the draft configuration with a study-specific analysis method and predeclared QC rules before locking.")
             sample_count = db.execute(
                 "SELECT COUNT(*) AS count FROM samples WHERE experiment_id=?", (experiment_id,)
             ).fetchone()["count"]
