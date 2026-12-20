@@ -409,3 +409,14 @@ The CellVibe public-data integration workflow retrieves the two official NCBI GE
 - CellVibe therefore records the matrix as `unverified_expression`. For the public integration QC, blank cells are handled using the explicit `skip` policy: they are counted as missing and excluded from observed-value sample sums, not replaced with zero. The real QC report records the missing-cell fraction.
 
 These two matrix files are now suitable as real-format regression fixtures for the transcriptomics parser, once the QC report artifacts are retained. They are **not** evidence for a treatment effect. GSE261187 has an unbalanced and very small U251 design, and GSE290025's currently displayed sample list remains DMSO-only.
+
+
+## 20. Paper-level processing methods verified for the two U251 GEO series
+
+### GSE261187 — log2 CPM confirmed by the associated bulk RNA-seq paper
+
+The associated paper is [Epigenetic Induction of Cancer-Testis Antigens and Endogenous Retroviruses at Single-Cell Level Enhances Immune Recognition and Response in Glioma](https://pmc.ncbi.nlm.nih.gov/articles/PMC11275559/) (PMID 38856710). Its bulk RNA-seq Methods section states that gene-level counts were generated with HTSeq-count and that **log2 counts per million** were used as normalized gene-expression values. GEO sample records label the supplementary file as a combined CPM matrix. The actual negative values in `GSE261187_CPM.txt.gz` are consistent with a log2-CPM scale, rather than raw CPM. CellVibe's manifest and real-data workflow now classify it as normalized expression with the stated log2-CPM method.
+
+### GSE290025 — baseline U-251 miRNA sequencing, with normalization-file ambiguity retained
+
+The associated paper is [Radiation Modifies Let-7 miRNA Binding to AGO2 Independent of Changes in Transcription to Influence Tumor Cell Radiosensitivity](https://pmc.ncbi.nlm.nih.gov/articles/PMC12429687/) (PMID 40943404). The Results section says miRNA-seq was performed to determine the **basal** U-251 miRNA profile; the subsequent radiation response was investigated using RT-qPCR and AGO2-RIP assays. The Methods say raw mature-miRNA counts were imported into edgeR and upper-quartile normalized. The GEO supplementary file is named `miRseq_raw_read_counts.tsv.gz`, but the retrieved matrix contains fractional values and blank cells. The accessible public documentation does not establish whether the downloadable table is before or after upper-quartile normalization or explain the fractional values; CellVibe therefore retains `unverified_expression` rather than claiming it is a conventional integer raw-count matrix. The currently visible GEO sample list contains four DMSO U-251 samples only.
