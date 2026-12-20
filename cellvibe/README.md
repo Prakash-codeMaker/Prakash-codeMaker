@@ -319,3 +319,24 @@ The Workbench includes a local experiment registry for blinded sample codes, bio
 ## CVP reproducibility references
 
 CellVibe now keeps the 2025 five-cell/bead CVP study separate from the 2026 403-file U251 reference cohort. Read [the CVP reproducibility protocol registry](docs/cvp-reproducibility-protocols.md) and inspect the machine-readable [method profiles](references/cvp_method_profiles.json) before reproducing spectra or fitting models. These profiles document source-reported parameters and unresolved choices; they are not a claim of exact VSAS or PLS-DA reproduction.
+
+
+## Independent 2025 CVP processing engine
+
+An experimental cellvibe-cvp-2025 command is now available for the original five-cell U251 / polystyrene-bead CVP method profile. It streams CSV or JPK NanoTracker TEXT EXPORT input, requires the 20-kHz profile, forms contiguous 5-second windows, applies a Hann window, and computes the paper-defined |FFT|^2 / N power spectrum over 1–5,000 Hz. It also exposes per-segment peak features, ±25-Hz frequency clustering, a 30% segment-prevalence filter and unit-variance feature scaling.
+
+**Important:** the article identifies Coombes-style baseline correction plus van Brakel Z-score peak detection, but the exact VSAS implementation/tuning is not public in the methods. CellVibe's median-baseline/prominence detector is therefore an explicitly labelled independent approximation. This tool does not claim exact reproduction, fit PCA, perform Welch tests, or infer biology. See the 2025 engine implementation notes in docs/cvp-engine-2025.md.
+
+Run a JPK NanoTracker text export:
+
+~~~powershell
+cellvibe-cvp-2025 path\to\recording.txt --output reports\cvp_report.json --features-output reports\features.csv --peaks-output reports\peaks.csv
+~~~
+
+Run a CSV with explicit elapsed seconds and signal units:
+
+~~~powershell
+cellvibe-cvp-2025 path\to\recording.csv --format csv --time-column time_s --signal-column signal --signal-unit N
+~~~
+
+The engine rejects data that do not match the 20-kHz profile; in particular, do not pass the 100-kHz 2026 Dataverse cohort to this 2025 workflow. The 2025 supplementary files have not yet been ingested, and the private CellVibe pilot recordings remain unanalyzed.
