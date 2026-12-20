@@ -1,0 +1,29 @@
+name: CellVibe Python test suite
+
+on:
+  push:
+    paths:
+      - "cellvibe/**"
+      - ".github/workflows/cellvibe-python-tests.yml"
+  pull_request:
+    paths:
+      - "cellvibe/**"
+      - ".github/workflows/cellvibe-python-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cellvibe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: cellvibe/pyproject.toml
+      - name: Install project and test extras
+        run: python -m pip install -e ".[dev,excel,scientific,imaging]"
+      - name: Run test suite
+        run: python -m pytest
