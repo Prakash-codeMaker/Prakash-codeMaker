@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from cellvibe.transcriptomics.matrix import inspect_expression_matrix
+
+
+def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
+    manifest = Path("examples/geo/GSE261187_U251_sample_metadata.tsv")
+    assert manifest.is_file()
+
+    rows = manifest.read_text(encoding="utf-8").splitlines()
+    sample_ids = [row.split("\t", 1)[0] for row in rows[1:]]
+    header = "gene_id\t" + "\t".join(sample_ids)
+    values = "ENSG00000000001\t" + "\t".join("1.0" for _ in sample_ids)
+    matrix = tmp_path / "synthetic_cpm.tsv"
+    matrix.write_text(header + "\n" + values + "\n", encoding="utf-8")
+
+    report = inspect_expression_matrix(
+        matrix,
+        data_kind="normalized_expression",
+        sample_metadata_path=manifest,
+        series_accession="GSE261187",
+        organism="Homo sapiens",
+    )
+
+    assert report["matrix"]["selected_sample_count"] == 6
+    assert report["sample_metadata"]["group_counts"] == {
+        "U251_DAC_2d": 1,
+        "U251_DAC_4d": 3,
+        "U251_DMSO_4d": 2,
+    }
+    assert len(report["input"]["sha256"]) == 64
+    assert len(report["sample_metadata"]["sha256"]) == 64
+    assert any("fewer than two samples" in item for item in report["warnings"])
+    assert any("only two samples" in item for item in report["warnings"])
