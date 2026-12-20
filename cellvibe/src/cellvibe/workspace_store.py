@@ -396,8 +396,8 @@ class WorkspaceStore:
         sample_code = _safe_code(payload.get("blinded_sample_code"), "blinded_sample_code")
         blind_group = _safe_code(payload.get("blind_group_code"), "blind_group_code", required=False)
         role = _require_text(payload.get("sample_role", "biological"), "sample_role", max_length=32, required=True)
-        if role not in {"biological", "technical", "reference", "blank", "control"}:
-            raise ValueError("sample_role must be biological, technical, reference, blank or control.")
+        if role not in {"biological", "technical", "reference", "blank"}:
+            raise ValueError("sample_role must be biological, technical, reference or blank.")
         bio_rep = _safe_code(payload.get("biological_replicate_code"), "biological_replicate_code", required=False)
         tech_rep = payload.get("technical_replicate_number")
         run_order = payload.get("run_order")
