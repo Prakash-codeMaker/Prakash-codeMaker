@@ -29,7 +29,7 @@ Python 3.10 or later is required.
 cd cellvibe
 python -m venv .venv
 # Windows:
-.venv\Scripts\activate
+.venv\\Scripts\\activate
 # macOS / Linux:
 source .venv/bin/activate
 
@@ -75,12 +75,18 @@ Before applying this starter to any U251 recording, document at least:
 
 Do not upload identifiable, confidential or institution-restricted experimental data to this public repository. Keep raw files under the relevant data-governance rules and publish only data that is explicitly cleared for sharing.
 
+## Public U251 references
+
+I located public U251 research relevant to ultrasound exposure and cell-mechanics imaging. These are literature/data references, **not the five CellVibe pilot recordings**, and they are not interchangeable with numeric sensor traces. See [public U251 reference sources and data-quality cautions](references/public-u251-reference-sources.md).
+
 ## Repository structure
 
 ~~~text
 cellvibe/
 ├── examples/
 │   └── synthetic_signal.csv
+├── references/
+│   └── public-u251-reference-sources.md
 ├── src/
 │   └── cellvibe/
 │       ├── __init__.py
