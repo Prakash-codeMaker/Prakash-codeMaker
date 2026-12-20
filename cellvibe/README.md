@@ -42,7 +42,7 @@ The example command produces a report for the included synthetic waveform only.
 
 ## CSV format
 
-The required columns are:
+The following is the **starter's synthetic demonstration schema only**. It has not been verified against the instrument-native U251 recording export.
 
 ~~~csv
 time_s,signal
@@ -54,7 +54,7 @@ time_s,signal
 - time_s: elapsed time in seconds.
 - signal: numeric recorded value in the acquisition's native units. This starter does not assume or assign a physical unit.
 
-Timestamps must be strictly increasing. The reader requires at least three valid samples. Do not overwrite raw acquisition files with processed outputs.
+Timestamps must be strictly increasing. The reader requires at least three valid samples. Do not overwrite raw acquisition files with processed outputs. Do not run this importer on pilot recordings until the actual export headers, time units and signal units have been confirmed. See [recording intake and format confirmation](docs/recording-intake.md) and the [metadata template](recording_metadata.template.json).
 
 ## Output interpretation
 
