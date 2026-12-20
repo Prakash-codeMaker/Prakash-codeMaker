@@ -157,7 +157,7 @@ The parser reports per-channel mean, population standard deviation, raw RMS, min
 
 The Harvard Dataverse dataset `10.7910/DVN/G7ZSG7` contains 403 timestamp-named U251 exports (59.154 GiB). The associated paper reports 15-second recordings at 100 kHz using a 500-mW optical trap and QPD detection, with samples maintained at 37°C. It also describes force calibration using the optical-tweezers measurement chain; calibration is detector- and axis-specific. The paper says its U251 recordings were the reference/control class used in PLS-DA models against A549 recordings under altered chamber, synchronization and viscosity conditions.
 
-The Dataverse U251 folder inventory has no per-file context field in its file labels or descriptions. The published paper's role for the cohort is known, but the mapping of each timestamp-named recording to individual replicate/acquisition metadata remains unresolved. Do not infer these labels from file order or timestamp. The inventory in `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv` records all source file IDs, byte sizes and MD5 checksums; it does not claim the full raw signals were downloaded.
+The published paper identifies the 403 U251 files as one control/reference cell-line cohort reused against A549 samples from separate chamber, cell-cycle and viscosity experiments. These are cohort-level labels only: they do not assign the U251 recordings to those A549 experimental arms. The Dataverse API exposes no per-file sample key or context description for the 403 U251 exports; the mapping of each timestamp-named recording to biological replicate, acquisition batch and subcondition remains unresolved. Do not infer these labels from file order or timestamp. The inventory in `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv` records all source file IDs, byte sizes and MD5 checksums; it does not claim the full raw signals were downloaded.
 
 ### Modality separation
 
@@ -166,7 +166,7 @@ Optical-tweezers force fluctuations, AFM indentation force curves and acoustic/h
 
 ### Real-file validation
 
-The two-file validation workflow downloads one small and one typical-size U251 recording from Harvard Dataverse and checks each file's MD5 before parsing. One file is flagged because it contains only 97,485 of 1,500,000 declared points and spans 0.975 seconds; the typical-size file contains all 1.5 million points over 14.99999 seconds. This confirms that the parser can distinguish a short source export from a complete declared segment, but it does not establish the completeness of the remaining 401 files.
+The validation workflow downloads selected small and typical-size U251 recordings from Harvard Dataverse and checks each file's MD5 before parsing. A full-folder size scan found two files under 50 MiB; file size alone is not treated as evidence of truncation. One file is flagged because it contains only 97,485 of 1,500,000 declared points and spans 0.975 seconds; the typical-size file contains all 1.5 million points over 14.99999 seconds. This confirms that the parser can distinguish a short source export from a complete declared segment, but it does not establish the completeness of the remaining 401 files.
 
 
 
