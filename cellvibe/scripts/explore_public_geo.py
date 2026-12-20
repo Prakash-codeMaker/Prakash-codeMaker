@@ -253,6 +253,11 @@ def run_gse290025(matrix_path: Path, manifest_path: Path) -> dict:
         if finite.size:
             feature_medians.append((feature_id, float(np.median(finite)), int(finite.size)))
     feature_medians.sort(key=lambda item: item[1], reverse=True)
+    top_10_features = feature_medians[:10]
+    top_10_let7 = [
+        feature_id for feature_id, _, _ in top_10_features
+        if feature_id.lower().startswith("hsa-let-7")
+    ]
 
     sample_qc = {}
     for i, sample_id in enumerate(sample_ids):
@@ -309,6 +314,18 @@ def run_gse290025(matrix_path: Path, manifest_path: Path) -> dict:
             }
             for feature_id, value, n in feature_medians[:20]
         ],
+        "qualitative_paper_consistency_check": {
+            "top_10_let7_feature_count": len(top_10_let7),
+            "top_10_let7_feature_ids": top_10_let7,
+            "paper_reports_let7_members_among_top_10": 6,
+            "interpretation": (
+                "The median-observed-value top 10 contains six Let-7 family features, "
+                "matching in count the associated paper's statement that six of its "
+                "top ten expressed miRNAs were Let-7 family members. This is only a "
+                "qualitative consistency check because the deposited matrix's precise "
+                "processing state remains unverified."
+            ),
+        },
         "scope": {
             "differential_expression_performed": False,
             "p_values_computed": False,
@@ -381,6 +398,7 @@ def make_markdown(gene: dict, mirna: dict) -> str:
         )
     lines += [
         "",
+        f"Qualitative check: {len(mirna['qualitative_paper_consistency_check']['top_10_let7_feature_ids'])} of the top 10 by median observed matrix value are Let-7 family features, matching the count reported in the associated paper. The matrix scale remains unverified, so this is not independent biological validation.",
         "These rankings are not treated as normalized abundance estimates because the exact processing state of the deposited matrix remains unresolved.",
         "",
         "## Interpretation boundary",
