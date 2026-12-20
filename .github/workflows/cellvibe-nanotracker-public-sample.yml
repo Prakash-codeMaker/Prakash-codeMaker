@@ -92,7 +92,7 @@ jobs:
           assert spectrum["sample_count"] == 1500000
           assert abs(spectrum["estimated_sampling_rate_hz"] - 100000) < 0.01
           assert spectrum["frequency_resolution_hz"] > 0
-          assert spectrum["top_local_peaks_above_1hz"], "missing peaks above 1 Hz"
+          assert spectrum["top_local_peaks_at_or_above_1hz"], "missing peaks above 1 Hz"
           assert spectrum["spectral_power_parseval_relative_difference"] < 1e-10
 
           result = {
@@ -120,7 +120,7 @@ jobs:
                   "parseval_relative_difference": spectrum["spectral_power_parseval_relative_difference"],
                   "band_integrated_power": spectrum["band_integrated_power"],
                   "largest_local_peak": spectrum["top_local_peaks"][0],
-                  "top_local_peaks_above_1hz": spectrum["top_local_peaks_above_1hz"][:10],
+                  "top_local_peaks_at_or_above_1hz": spectrum["top_local_peaks_at_or_above_1hz"][:10],
               },
               "scope": "two public U251 recordings; one short file and one complete file; single-file spectrum only; no biological inference",
           }
