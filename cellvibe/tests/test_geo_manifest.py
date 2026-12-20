@@ -65,4 +65,4 @@ def test_committed_gse290025_manifest_is_dms0_only_raw_count_example(tmp_path):
     assert report["matrix"]["selected_sample_count"] == 4
     assert report["sample_metadata"]["group_counts"] == {"U251_DMSO_only": 4}
     assert report["matrix"]["data_kind"] == "raw_counts"
-    assert any("normalized" not in warning for warning in report["warnings"]) is True
+    assert report["warnings"] == []
