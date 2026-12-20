@@ -10,7 +10,7 @@ import math
 from typing import Sequence
 
 import numpy as np
-from scipy.signal import find_peaks, periodogram
+from scipy.signal import find_peaks, get_window, periodogram
 
 
 DEFAULT_BANDS_HZ = (
@@ -96,7 +96,23 @@ def compute_x_force_periodogram(
         }
 
     variance = float(np.mean(centered_signal * centered_signal))
+    window = get_window("hann", centered_signal.size, fftbins=True)
+    windowed_signal_power = float(
+        np.sum((centered_signal * window) ** 2) / np.sum(window ** 2)
+    )
     spectral_power_sum = float(np.sum(psd) * frequency_resolution)
+    parseval_relative_difference = (
+        abs(spectral_power_sum - windowed_signal_power) / windowed_signal_power
+        if windowed_signal_power > 0 else 0.0
+    )
+    peaks_above_1hz = [item for item in top_peaks if frequencies[item] >= 1.0]
+    top_peaks_above_1hz = [
+        {
+            "frequency_hz": float(frequencies[i]),
+            "psd_force_squared_per_hz": float(psd[i]),
+        }
+        for i in peaks_above_1hz[:max_peaks]
+    ]
     return {
         "sample_count": int(signal.size),
         "elapsed_time_span_s": float(times[-1] - times[0]),
@@ -110,13 +126,13 @@ def compute_x_force_periodogram(
         "force_sd_native": float(np.std(signal, ddof=0)),
         "force_peak_to_peak_native": float(np.max(signal) - np.min(signal)),
         "force_variance_native_squared": variance,
+        "hann_windowed_signal_power_native_squared": windowed_signal_power,
         "integrated_spectral_power_native_squared": spectral_power_sum,
-        "spectral_power_parseval_relative_difference": (
-            abs(spectral_power_sum - variance) / variance if variance > 0 else 0.0
-        ),
+        "spectral_power_parseval_relative_difference": parseval_relative_difference,
         "power_spectral_density_unit": "force_unit^2/Hz",
         "band_integrated_power": band_power,
         "top_local_peaks": top_peaks,
+        "top_local_peaks_at_or_above_1hz": top_peaks_above_1hz,
         "scope": {
             "single_recording_only": True,
             "cohort_comparison_performed": False,
