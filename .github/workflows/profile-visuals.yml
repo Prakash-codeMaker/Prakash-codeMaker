@@ -5,32 +5,71 @@ on:
   schedule:
     - cron: "0 18 * * *"
 
+# Default to read-only. The only write-capable job is the final publisher.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   generate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Generate 3D contribution profile
-        uses: yoshi389111/github-profile-3d-contrib@latest
+        uses: yoshi389111/github-profile-3d-contrib@7d95e7d4cdc028dd1e1cbd957d65f35efb12ae39 # v0.9.3
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           USERNAME: ${{ github.repository_owner }}
           MAX_REPOS: 100
 
       - name: Generate contribution snake
-        uses: Platane/snk/svg-only@v3
+        uses: Platane/snk@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             profile-assets/github-snake.svg?palette=github-dark&color_snake=#22d3ee&color_dots=#0b1220,#164e63,#155e75,#0e7490,#0891b2
 
-      - name: Commit generated visuals
-        uses: stefanzweifel/git-auto-commit-action@v7
+      - name: Upload generated visuals
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          commit_message: "chore: refresh profile visuals"
-          file_pattern: "profile-3d-contrib/** profile-assets/**"
+          name: profile-visuals
+          path: |
+            profile-3d-contrib/
+            profile-assets/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download generated visuals
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: profile-visuals
+          path: .
+
+      - name: Commit generated visuals
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- profile-3d-contrib profile-assets
+          if git diff --cached --quiet; then
+            echo "No generated visual changes to publish."
+            exit 0
+          fi
+          git commit -m "chore: refresh profile visuals"
+          git push
