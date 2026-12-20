@@ -6,7 +6,7 @@ from cellvibe.transcriptomics.matrix import inspect_expression_matrix
 
 
 def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
-    manifest = Path("examples/geo/GSE261187_U251_sample_metadata.tsv")
+    manifest = Path(__file__).resolve().parents[1] / "examples" / "geo" / "GSE261187_U251_sample_metadata.tsv"
     assert manifest.is_file()
 
     rows = manifest.read_text(encoding="utf-8").splitlines()
