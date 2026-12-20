@@ -297,8 +297,8 @@
 <script>
 (function(){
 "use strict";
-const MAX_FILE_BYTES=20*1024*1024,MAX_PYTHON_BYTES=512*1024*1024,MAX_ROWS=250000,MAX_FFT=131072,APP_VERSION="0.2.0",PYTHON_BRIDGE="http://127.0.0.1:8765";
-let current=null,currentReport=null,currentSpectrum=null,currentFileName="",selectedFile=null,pythonConnected=false,currentPythonReport=null;
+const MAX_FILE_BYTES=20*1024*1024,MAX_PYTHON_BYTES=512*1024*1024,MAX_ROWS=250000,MAX_FFT=131072,APP_VERSION="0.3.0",PYTHON_BRIDGE="http://127.0.0.1:8765";
+let current=null,currentReport=null,currentSpectrum=null,currentFileName="",selectedFile=null,pythonConnected=false,currentPythonReport=null,workspaceToken="",currentExperiment=null,workspaceExperiments=[];
 const $=id=>document.getElementById(id);
 const fileInput=$("fileInput"),drop=$("dropZone"),status=$("status");
 
@@ -487,6 +487,134 @@ function demo(){
 }
 function download(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function setBridgeStatus(message,kind){$("bridgeStatus").textContent=message;$("bridgeStatus").className="statusline"+(kind?" "+kind:"");}
+function setWorkspaceStatus(message,kind){$("workspaceStatus").textContent=message;$("workspaceStatus").className="statusline"+(kind?" "+kind:"");}
+async function workspaceCall(path,options){
+  if(!workspaceToken)throw new Error("Connect the experiment workspace with the token printed by cellvibe-serve.");
+  const opts=options||{},headers=Object.assign({"X-CellVibe-Token":workspaceToken},opts.headers||{});
+  const response=await fetch(PYTHON_BRIDGE+path,Object.assign({},opts,{mode:"cors",cache:"no-store",headers}));
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"Workspace request failed with HTTP "+response.status);
+  return payload;
+}
+async function connectWorkspace(){
+  workspaceToken=$("workspaceToken").value.trim();
+  if(!workspaceToken){setWorkspaceStatus("Paste the access token printed by the local Python service.","error");return;}
+  setWorkspaceStatus("Authenticating with the local experiment database…");
+  try{
+    await loadWorkspace();
+    $("workspaceTools").classList.remove("hidden");
+    $("workspaceRefreshBtn").disabled=false;
+    setWorkspaceStatus("Connected to the local experiment database. Records remain on this computer.","success");
+  }catch(e){
+    workspaceToken="";$("workspaceTools").classList.add("hidden");$("workspaceRefreshBtn").disabled=true;
+    setWorkspaceStatus(e&&e.message?e.message:"Could not connect to the local experiment workspace.","error");
+  }
+}
+async function loadWorkspace(preselectedId){
+  const payload=await workspaceCall("/api/workspace",{method:"GET"});
+  workspaceExperiments=payload.experiments||[];
+  const select=$("experimentSelect"),previous=preselectedId||select.value;
+  select.innerHTML='<option value="">Select an experiment</option>'+workspaceExperiments.map(e=>'<option value="'+escapeHtml(e.id)+'">'+escapeHtml(e.study_code)+" · "+escapeHtml(e.title)+'</option>').join("");
+  const next=workspaceExperiments.some(e=>e.id===previous)?previous:(workspaceExperiments[0]?.id||"");
+  select.value=next;
+  if(next)await loadExperiment(next);
+  else{currentExperiment=null;$("experimentSummary").textContent="No experiment yet. Create a study to register blinded samples and analysis settings.";$("sampleSelect").innerHTML='<option value="">No samples registered</option>';$("configSelect").innerHTML='<option value="1">Version 1</option>';$("lockDesignBtn").disabled=true;$("addSampleBtn").disabled=true;$("createConfigBtn").disabled=true;}
+}
+async function loadExperiment(experimentId){
+  if(!experimentId){currentExperiment=null;return;}
+  currentExperiment=await workspaceCall("/api/experiments/"+encodeURIComponent(experimentId),{method:"GET"});
+  renderExperiment(currentExperiment);
+}
+function renderExperiment(exp){
+  const samples=exp.samples||[],configs=exp.configs||[],runs=exp.runs||[];
+  $("experimentSummary").innerHTML='<div><strong>'+escapeHtml(exp.study_code)+'</strong> · '+escapeHtml(exp.title)+'</div>'+
+    '<div style="margin-top:5px">Cell model: '+escapeHtml(exp.cell_model||"not recorded")+' · Protocol: '+escapeHtml(exp.protocol_version||"not recorded")+'</div>'+
+    '<div style="margin-top:5px">Samples: '+samples.length+' · Saved runs: '+runs.length+' · '+(exp.design_locked?"<strong>Design locked</strong>":"Design open")+'</div>'+
+    '<div style="margin-top:5px">Audit chain: '+(exp.audit_chain_valid?"verified":"not verified")+'</div>'+
+    (exp.objective?'<div style="margin-top:7px">'+escapeHtml(exp.objective)+'</div>':"");
+  $("sampleSelect").innerHTML='<option value="">Select a blinded sample</option>'+samples.map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.blinded_sample_code)+' · '+escapeHtml(s.sample_role)+'</option>').join("");
+  $("configSelect").innerHTML=configs.map(c=>'<option value="'+c.version+'">v'+c.version+' · '+escapeHtml(c.analysis_method.slice(0,72))+'</option>').join("");
+  if(configs.length)$("configSelect").value=String(configs[configs.length-1].version);
+  $("addSampleBtn").disabled=exp.design_locked;
+  $("createConfigBtn").disabled=exp.design_locked;
+  $("lockDesignBtn").disabled=exp.design_locked||samples.length===0;
+  $("lockDesignBtn").textContent=exp.design_locked?"Design locked":"Lock experiment design";
+  $("auditBadge").className="badge "+(exp.audit_chain_valid?"good":"bad");
+  $("auditBadge").textContent=exp.audit_chain_valid?"Audit chain verified":"Audit chain invalid";
+  $("workspaceRunList").innerHTML=runs.length?runs.slice(0,12).map(r=>'<div class="run-row"><strong>Run #'+r.run_number+' · '+escapeHtml(r.blinded_sample_code)+'</strong><small>'+escapeHtml(r.pipeline)+' · config v'+r.config_version+' · '+escapeHtml(r.created_at)+'</small><small class="recording-hash">SHA-256 '+escapeHtml(r.report_sha256)+'</small></div>').join(""):'<div class="ledger-row"><span class="ledger-icon">i</span><span>No analysis runs saved yet.</span></div>';
+}
+function optionalInt(id){
+  const raw=$(id).value.trim();if(!raw)return null;
+  const value=Number(raw);if(!Number.isInteger(value)||value<1)throw new Error($(id).previousElementSibling?.textContent+" must be a positive integer.");
+  return value;
+}
+async function createExperiment(){
+  const body={
+    study_code:$("newStudyCode").value.trim(),title:$("newStudyTitle").value.trim(),
+    objective:$("newStudyObjective").value.trim(),cell_model:$("newCellModel").value.trim(),
+    protocol_version:$("newProtocolVersion").value.trim(),notes:$("newStudyNotes").value.trim()
+  };
+  try{
+    const exp=await workspaceCall("/api/experiments",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    $("newStudyCode").value="";$("newStudyTitle").value="";$("newStudyObjective").value="";$("newStudyNotes").value="";
+    await loadWorkspace(exp.id);setWorkspaceStatus("Experiment "+exp.study_code+" created. Its initial analysis configuration is v1.","success");
+  }catch(e){setWorkspaceStatus(e.message,"error");}
+}
+async function addSample(){
+  if(!currentExperiment)return;
+  try{
+    const body={
+      blinded_sample_code:$("newBlindSampleCode").value.trim(),blind_group_code:$("newBlindGroupCode").value.trim(),
+      sample_role:$("newSampleRole").value,biological_replicate_code:$("newBioRep").value.trim(),
+      technical_replicate_number:optionalInt("newTechRep"),run_order:optionalInt("newRunOrder"),
+      cell_model:$("newCellModel").value.trim(),passage:$("newPassage").value.trim(),
+      preparation_protocol_id:$("newPreparationProtocol").value.trim(),notes:$("newSampleNotes").value.trim()
+    };
+    await workspaceCall("/api/experiments/"+encodeURIComponent(currentExperiment.id)+"/samples",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    $("newBlindSampleCode").value="";$("newBlindGroupCode").value="";$("newBioRep").value="";$("newTechRep").value="";$("newRunOrder").value="";$("newPassage").value="";$("newPreparationProtocol").value="";$("newSampleNotes").value="";
+    await loadExperiment(currentExperiment.id);setWorkspaceStatus("Blinded sample registered. No treatment label was recorded.","success");
+  }catch(e){setWorkspaceStatus(e.message,"error");}
+}
+async function createConfig(){
+  if(!currentExperiment)return;
+  try{
+    const body={
+      analysis_method:$("newAnalysisMethod").value.trim(),predeclared_qc_rules:$("newQcRules").value.trim(),
+      review_notes:$("newConfigReviewNotes").value.trim(),change_reason:$("newConfigReason").value.trim(),
+      spectrum_requested:$("newConfigSpectrum").checked
+    };
+    await workspaceCall("/api/experiments/"+encodeURIComponent(currentExperiment.id)+"/configs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    $("newConfigReason").value="";await loadExperiment(currentExperiment.id);setWorkspaceStatus("New immutable analysis configuration created.","success");
+  }catch(e){setWorkspaceStatus(e.message,"error");}
+}
+async function lockDesign(){
+  if(!currentExperiment)return;
+  const reason=$("designLockReason").value.trim();
+  if(!reason){setWorkspaceStatus("Add a reason before locking the design.","error");return;}
+  try{
+    await workspaceCall("/api/experiments/"+encodeURIComponent(currentExperiment.id)+"/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason})});
+    await loadExperiment(currentExperiment.id);setWorkspaceStatus("Design locked. Samples and analysis configurations can no longer be edited or added.","success");
+  }catch(e){setWorkspaceStatus(e.message,"error");}
+}
+function acquisitionMetadata(){
+  const values={
+    instrument_type:$("acqInstrument").value.trim(),manufacturer:$("acqManufacturer").value.trim(),
+    model:$("acqModel").value.trim(),software:$("acqSoftware").value.trim(),
+    software_version:$("acqSoftwareVersion").value.trim(),time_unit:$("acqTimeUnit").value.trim(),
+    signal_unit:$("acqSignalUnit").value.trim(),calibration_reference:$("acqCalibration").value.trim(),
+    notes:$("acqNotes").value.trim(),source_classification:$("sourceType").value,
+    user_declared_signal_unit:$("signalUnit").value.trim(),sample_label:$("sampleLabel").value.trim()
+  };
+  const rate=$("acqSamplingRate").value.trim();
+  if(rate){const n=Number(rate);if(!Number.isFinite(n)||n<=0)throw new Error("Configured sampling rate must be a positive number.");values.configured_sampling_rate_hz=n;}
+  Object.keys(values).forEach(k=>{if(values[k]==="")delete values[k];});
+  return values;
+}
+function encodeJsonHeader(value){
+  const bytes=new TextEncoder().encode(JSON.stringify(value));let binary="";
+  for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
 async function connectPython(){
   setBridgeStatus("Checking the Python service on this computer…");
   try{
@@ -497,6 +625,7 @@ async function connectPython(){
     $("connectPythonBtn").textContent="Reconnect local Python";
     $("connectPythonBtn").classList.add("primary");
     setBridgeStatus("Connected · Python "+health.python_version+" · CellVibe package "+health.cellvibe_package_version,"success");
+    if($("workspaceToken").value.trim())await connectWorkspace();
   }catch(e){
     pythonConnected=false;$("runPythonBtn").disabled=true;
     setBridgeStatus("Could not connect. Start the bridge with cellvibe-serve and keep its terminal open. "+(e&&e.message?e.message:""),"error");
@@ -562,20 +691,43 @@ async function runPythonAnalysis(){
   const mode=$("pythonMode").value;
   if(mode==="csv"&&!selectedFile.name.toLowerCase().endsWith(".csv")){setBridgeStatus("CSV mode requires a .csv file.","error");return;}
   if(mode==="nanotracker"&&!/[.](txt|dat)$/i.test(selectedFile.name)){setBridgeStatus("NanoTracker mode requires a JPK TEXT EXPORT .txt or .dat file.","error");return;}
+  const saveToWorkspace=$("saveRunInWorkspace").checked;
+  if(saveToWorkspace&&(!workspaceToken||!currentExperiment||!$("sampleSelect").value)){
+    setBridgeStatus("Connect the experiment workspace and select an experiment and blinded sample before saving a run.","error");return;
+  }
   $("runPythonBtn").disabled=true;$("runPythonBtn").textContent="Running Python…";
-  setBridgeStatus("Sending the file to 127.0.0.1. It is processed on this computer, not in the cloud…");
+  setBridgeStatus(saveToWorkspace?"Processing locally and saving the immutable run record…":"Sending the file to 127.0.0.1. It is processed on this computer, not in the cloud…");
   try{
-    const query="?mode="+encodeURIComponent(mode)+"&spectrum="+($("includePythonSpectrum").checked?"1":"0");
-    const response=await fetch(PYTHON_BRIDGE+"/api/analyze"+query,{
-      method:"POST",mode:"cors",cache:"no-store",
-      headers:{"Content-Type":"application/octet-stream","X-CellVibe-Filename":encodeURIComponent(selectedFile.name)},
-      body:selectedFile
+    const spectrum=$("includePythonSpectrum").checked;
+    const query="?mode="+encodeURIComponent(mode)+"&spectrum="+(spectrum?"1":"0");
+    const metadata=saveToWorkspace?acquisitionMetadata():null;
+    const path=saveToWorkspace
+      ?"/api/experiments/"+encodeURIComponent(currentExperiment.id)+"/recordings"+query+"&sample_id="+encodeURIComponent($("sampleSelect").value)
+      :"/api/analyze"+query;
+    const headers={"Content-Type":"application/octet-stream","X-CellVibe-Filename":encodeURIComponent(selectedFile.name)};
+    if(saveToWorkspace){
+      headers["X-CellVibe-Token"]=workspaceToken;
+      headers["X-CellVibe-Config-Version"]=$("configSelect").value||"1";
+      headers["X-CellVibe-Acquisition-Metadata"]=encodeJsonHeader(metadata);
+    }
+    const response=await fetch(PYTHON_BRIDGE+path,{
+      method:"POST",mode:"cors",cache:"no-store",headers,body:selectedFile
     });
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||"Python analysis failed with HTTP "+response.status);
-    payload.user_declared_context={source_classification:$("sourceType").value,signal_unit:$("signalUnit").value.trim()||null,sample_label:$("sampleLabel").value.trim()||null};
-    renderPythonReport(payload,mode);
-    setBridgeStatus("Python analysis complete. The local bridge processed the input and removed its temporary copy.","success");
+    const report=saveToWorkspace?payload.report:payload;
+    if(!report)throw new Error("The local service did not return an analysis report.");
+    report.user_declared_context=metadata||{
+      source_classification:$("sourceType").value,signal_unit:$("signalUnit").value.trim()||null,
+      sample_label:$("sampleLabel").value.trim()||null
+    };
+    renderPythonReport(report,mode);
+    if(saveToWorkspace){
+      setBridgeStatus("Saved run #"+payload.run_number+" · report SHA-256 "+payload.report_sha256+". Raw recording was not retained.","success");
+      await loadExperiment(currentExperiment.id);
+    }else{
+      setBridgeStatus("Python analysis complete. The local bridge processed the input and removed its temporary copy.","success");
+    }
   }catch(e){
     setBridgeStatus("Python analysis failed: "+(e&&e.message?e.message:"Could not reach the local service."),"error");
   }finally{
@@ -587,6 +739,13 @@ fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
 $("analyseBtn").addEventListener("click",()=>{if(selectedFile)loadFile(selectedFile);});
 $("connectPythonBtn").addEventListener("click",connectPython);
 $("runPythonBtn").addEventListener("click",runPythonAnalysis);
+$("workspaceConnectBtn").addEventListener("click",connectWorkspace);
+$("workspaceRefreshBtn").addEventListener("click",()=>loadWorkspace().then(()=>setWorkspaceStatus("Workspace refreshed.","success")).catch(e=>setWorkspaceStatus(e.message,"error")));
+$("createExperimentBtn").addEventListener("click",createExperiment);
+$("experimentSelect").addEventListener("change",e=>loadExperiment(e.target.value).catch(err=>setWorkspaceStatus(err.message,"error")));
+$("addSampleBtn").addEventListener("click",addSample);
+$("createConfigBtn").addEventListener("click",createConfig);
+$("lockDesignBtn").addEventListener("click",lockDesign);
 $("pythonMode").addEventListener("change",()=>{$("spectrumOption").classList.toggle("hidden",$("pythonMode").value!=="nanotracker");});
 $("downloadPythonReport").addEventListener("click",()=>{if(currentPythonReport)download("cellvibe_python_qc_report.json",JSON.stringify(currentPythonReport,null,2)+"\n","application/json");});
 $("demoBtn").addEventListener("click",demo);
