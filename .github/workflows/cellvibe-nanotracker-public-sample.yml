@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install CellVibe
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev,scientific]"
 
       - name: Download one small public U251 NanoTracker export
         run: |
@@ -62,6 +62,12 @@ jobs:
             "$RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" \
             --output "$RUNNER_TEMP/cellvibe-nanotracker-qc-typical.json"
 
+      - name: Generate a single-recording X-force periodogram
+        run: |
+          cellvibe-nanotracker-spectrum \
+            "$RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" \
+            --output "$RUNNER_TEMP/cellvibe-nanotracker-spectrum-typical.json"
+
       - name: Print key validation results
         run: |
           python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" <<'PY'
@@ -88,6 +94,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cellvibe-public-u251-nanotracker-sample-qc
-          path: ${{ runner.temp }}/cellvibe-nanotracker-qc*.json
+          path: ${{ runner.temp }}/cellvibe-nanotracker-*.json
           if-no-files-found: error
           retention-days: 30
