@@ -354,3 +354,34 @@ These datasets expand the publicly available U251 molecular-response literature.
 - The accessible sample snippets show inconsistent assembly metadata in some records; inspect series-level annotations and raw-data metadata before quantitative reuse.
 
 These datasets can inform a separate molecular-context literature review and a transcriptomic data-ingestion path if needed. None validates CellVibe's acoustic measurement, AFM endpoint, microscopy analysis or pilot results.
+
+## 18. Transcriptomics ingestion example and dataset-design cautions
+
+### GSE261187 — U251 bulk RNA-seq, processed CPM
+
+- GEO series: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE261187
+- GEO lists a supplementary file `GSE261187_CPM.txt.gz` (~1.9 MB) and states that it is a combined matrix containing CPM. It is a **normalized expression matrix**, not raw integer counts. <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE261187>
+- The U251 sample records visible on GEO are:
+  - GSM8137104: U251.DAC.2d (1.0 µM decitabine, 2 days)
+  - GSM8137105: U251.DAC.4d.3 (1.0 µM decitabine, 4 days)
+  - GSM8137106: U251.DAC.4d.2 (1.0 µM decitabine, 4 days)
+  - GSM8137107: U251.DAC.4d.1 (1.0 µM decitabine, 4 days)
+  - GSM8137108: U251.DMSO.2 (vehicle, 4 days)
+  - GSM8137109: U251.DMSO.1 (vehicle, 4 days)
+- The six-sample manifest is included at `examples/geo/GSE261187_U251_sample_metadata.tsv`.
+- Group sizes from these visible records: DAC 2d = 1; DAC 4d = 3; DMSO 4d = 2. The visible 2-day U251 record has no matched 2-day DMSO sample. The four-day contrast has small groups. Do not claim that this provides a robust general treatment-response result.
+- The raw FASTQ runs are available through SRA, but no raw-read reprocessing has been performed in this project.
+- The GEO matrix download itself was not retrieved or parsed in this project session; the new parser has been validated with synthetic fixtures and its sample manifest is based on the GEO sample records. Confirm actual downloaded matrix column headers match GSM accessions before running.
+
+### GSE290025 — U251 miRNA-seq
+
+- GEO series: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290025
+- GEO's overall-design text says "4 samples per group"; however, the currently displayed public sample list lists only four U251+DMSO biological replicates (GSM8804001–GSM8804004). <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290025>
+- A small supplementary raw read-count TSV is listed, but a treatment/control contrast must not be inferred until the missing group or full sample design is reconciled.
+
+### GSE338105 — U251N xenograft RNA-seq following LITT
+
+- GEO series: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE338105
+- The study describes U251N orthotopic xenografts in rats; human graft and rat host reads are separated. The listed 10 samples include one in-vitro culture reference, three in-vivo controls, three primary/pre-LITT tumours and three recurrent/post-LITT tumours. <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE338105>
+- The supplementary file name is `GSE338105_salmon.merged.gene_counts.tsv.gz`. Confirm which organism-specific output it contains and exact sample columns before treating it as a matrix. These xenograft samples are not routine cultured U251MG replicates.
+
