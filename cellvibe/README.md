@@ -29,7 +29,7 @@ Python 3.10 or later is required.
 cd cellvibe
 python -m venv .venv
 # Windows:
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 # macOS / Linux:
 source .venv/bin/activate
 
