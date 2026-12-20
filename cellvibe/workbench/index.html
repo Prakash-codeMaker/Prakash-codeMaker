@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101412">
+<meta name="description" content="CellVibe Workbench — privacy-first, local signal quality control and exploratory spectrum preview.">
+<title>CellVibe Workbench — Signal QC</title>
+<style>
+:root{color-scheme:dark;--bg:#0c100e;--panel:#121916;--panel2:#17211c;--ink:#eef4ef;--muted:#94a39a;--line:#29372f;--accent:#b5f36f;--accent2:#78c8a5;--bad:#ff927f;--warn:#f0c674;--good:#9be0a8;--grid:#26342c;--shadow:0 18px 60px rgba(0,0,0,.25)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f5f1;--panel:#fff;--panel2:#f6f8f5;--ink:#152019;--muted:#627066;--line:#dbe4dc;--accent:#306c45;--accent2:#267c69;--bad:#b64231;--warn:#926515;--good:#267344;--grid:#e5ece6;--shadow:0 18px 60px rgba(35,55,40,.08)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}button,input,select{font:inherit}.shell{width:min(1440px,calc(100% - 48px));margin:auto}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.03em}.mark{width:30px;height:30px;border:1px solid var(--accent);border-radius:9px;display:grid;place-items:center;color:var(--accent);font-size:16px}.brand small{display:block;color:var(--muted);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:9px}.top-actions{display:flex;align-items:center;gap:10px}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 15%,transparent)}.iconbtn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;transition:.18s ease}.iconbtn{width:38px;height:38px;display:grid;place-items:center}.btn:hover,.iconbtn:hover{border-color:var(--accent);transform:translateY(-1px)}.btn.primary{background:var(--accent);color:#101810;border-color:var(--accent);font-weight:700}.btn.ghost{background:transparent}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}.hero{padding:42px 0 28px;display:flex;align-items:flex-end;justify-content:space-between;gap:26px}.eyebrow{color:var(--accent);font-weight:700;font-size:10px;letter-spacing:.17em;text-transform:uppercase}.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.03;letter-spacing:-.065em;margin:10px 0 12px;font-weight:650}.hero p{max-width:680px;color:var(--muted);margin:0;font-size:15px}.hero-meta{min-width:210px;text-align:right;color:var(--muted);font-size:11px}.hero-meta strong{display:block;color:var(--ink);font-size:13px}.notice{border:1px solid color-mix(in srgb,var(--accent2) 36%,var(--line));border-left:3px solid var(--accent2);border-radius:12px;background:var(--panel);padding:13px 16px;color:var(--muted);font-size:12px;margin-bottom:22px}.notice strong{color:var(--ink)}.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel-head{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h2{margin:0;font-size:13px;letter-spacing:-.02em}.panel-body{padding:18px}.step{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase}.drop{border:1px dashed #53675a;border-radius:13px;background:var(--panel2);padding:23px 16px;text-align:center;transition:.18s}.drop.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel2))}.drop .glyph{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;margin:0 auto 12px;color:var(--accent);font-size:19px}.drop strong{display:block;font-size:13px}.drop p{font-size:11px;color:var(--muted);margin:5px 0 13px}.file-meta{font-size:11px;color:var(--muted);margin-top:10px;overflow-wrap:anywhere}.field{margin-top:17px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 11px;outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}.field .hint{color:var(--muted);font-size:10px;margin-top:5px}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.actions .btn{flex:1}.smallprint{font-size:10px;color:var(--muted);margin:14px 0 0;line-height:1.55}.smallprint strong{color:var(--ink)}.statusline{margin-top:12px;font-size:11px;color:var(--muted);min-height:18px}.statusline.error{color:var(--bad)}.statusline.success{color:var(--good)}.maincol{display:grid;gap:18px}.empty{min-height:360px;display:grid;place-items:center;text-align:center;padding:35px}.empty .glyph{font-size:32px;color:var(--accent);margin-bottom:10px}.empty h2{margin:0 0 6px;font-size:18px}.empty p{max-width:420px;color:var(--muted);font-size:12px;margin:0}.results{display:none}.results.visible{display:grid;gap:18px}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.metric label{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}.metric strong{display:block;font-size:20px;font-weight:650;letter-spacing:-.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chart-panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.chart-title{padding:15px 16px 2px;display:flex;justify-content:space-between;gap:10px;align-items:center}.chart-title h3{font-size:12px;margin:0}.chart-title span{font-size:10px;color:var(--muted)}.chart-wrap{padding:8px 12px 12px}.chart-wrap canvas{display:block;width:100%;height:225px}.chart-foot{border-top:1px solid var(--line);padding:9px 14px;color:var(--muted);font-size:10px}.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.subpanel{padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.subpanel h3{margin:0 0 12px;font-size:12px}.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.kv strong{text-align:right;font-weight:600;overflow-wrap:anywhere}.badge{display:inline-flex;padding:4px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:10px}.badge.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}.band-list{display:grid;gap:8px}.band{display:grid;grid-template-columns:110px 1fr 48px;gap:10px;align-items:center;font-size:10px}.bar{height:7px;border-radius:10px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent2);border-radius:10px}.band strong{text-align:right}.ledger{display:grid;gap:8px}.ledger-row{display:flex;gap:9px;align-items:flex-start;font-size:11px;color:var(--muted)}.ledger-row b{color:var(--ink);font-weight:600}.ledger-icon{flex:0 0 18px;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:var(--panel2);color:var(--accent);font-size:10px}.bottom-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bottom-actions p{font-size:10px;color:var(--muted);margin:0}.download-row{display:flex;gap:8px;flex-wrap:wrap}.footer{padding:35px 0 45px;margin-top:32px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:10px}.footer a{color:var(--muted)}.hidden{display:none!important}input[type=file]{display:none}@media(max-width:1000px){.layout{grid-template-columns:290px minmax(0,1fr)}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.shell{width:min(100% - 28px,720px)}.hero{display:block;padding:32px 0 20px}.hero-meta{text-align:left;margin-top:18px}.layout{grid-template-columns:1fr}.chart-grid,.data-grid{grid-template-columns:1fr}.chart-wrap canvas{height:210px}.topbar{height:62px}.pill{display:none}.footer{display:block}.footer span{display:block;margin-top:8px}}@media(max-width:420px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:17px}.field-row{grid-template-columns:1fr}.top-actions .btn{padding:8px 9px;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <a class="brand" href="https://pcj-portfolio.vercel.app/cellvibe.html" aria-label="CellVibe project home">
+    <span class="mark">C</span><span>CellVibe<small>Workbench / signal QC</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="pill"><i class="dot"></i> Runs locally in your browser</span>
+    <a class="btn ghost" href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe" target="_blank" rel="noopener">Source code ↗</a>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle light and dark theme" title="Toggle theme">☼</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="eyebrow">Research software · local analysis</div>
+    <h1>Measure first.<br>Interpret carefully.</h1>
+    <p>Inspect a time-series CSV, validate its structure and sampling, and generate a descriptive quality-control report. Your file stays in this browser tab.</p>
+  </div>
+  <div class="hero-meta"><strong>Workbench 0.1.0</strong>CSV contract: <code>time_s, signal</code><br>Analysis mode: descriptive QC only</div>
+</section>
+
+<div class="notice"><strong>Evidence boundary.</strong> This workspace calculates file-level descriptive statistics and an exploratory FFT preview. It does not calibrate an instrument, filter or normalize the signal, infer cell mechanics, or establish a biological effect. The spectrum preview uses a bounded segment for browser responsiveness and is not a substitute for the Python reference pipeline.</div>
+
+<div class="layout">
+  <aside class="panel">
+    <div class="panel-head"><h2><span class="step">01 / Input</span> &nbsp;Load a signal</h2><span class="badge">CSV</span></div>
+    <div class="panel-body">
+      <div class="drop" id="dropZone">
+        <div class="glyph">↥</div>
+        <strong>Drop a CSV file here</strong>
+        <p>or choose a file from this device</p>
+        <button class="btn" id="chooseBtn" type="button">Choose CSV</button>
+        <input type="file" id="fileInput" accept=".csv,text/csv">
+        <div class="file-meta" id="fileMeta">No file selected · max 20 MB / 250,000 rows</div>
+      </div>
+      <div class="field">
+        <label for="sourceType">Data source classification</label>
+        <select id="sourceType">
+          <option value="unspecified">Not specified</option>
+          <option value="synthetic">Synthetic data</option>
+          <option value="experimental">Experimental data</option>
+          <option value="public_reference">Public reference data</option>
+        </select>
+        <div class="hint">A declaration supplied by you; never inferred from the file.</div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="signalUnit">Signal unit (optional)</label>
+          <input id="signalUnit" type="text" maxlength="32" placeholder="e.g. V, N">
+        </div>
+        <div class="field">
+          <label for="sampleLabel">Sample label (optional)</label>
+          <input id="sampleLabel" type="text" maxlength="64" placeholder="e.g. run-01">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="analyseBtn" type="button" disabled>Validate & analyse</button>
+        <button class="btn" id="demoBtn" type="button">Load demo</button>
+      </div>
+      <div class="statusline" id="status" role="status" aria-live="polite">Ready. Your data is not uploaded.</div>
+      <p class="smallprint"><strong>Required columns:</strong> <code>time_s</code> (seconds) and <code>signal</code> (native units). Timestamps must be finite and strictly increasing. Missing or invalid rows are rejected, not silently removed.</p>
+      <p class="smallprint">Privacy: file parsing, hashing, plotting and report creation happen client-side. No analysis API, analytics SDK or tracking pixel is used by this page.</p>
+    </div>
+  </aside>
+
+  <main class="maincol">
+    <section class="panel empty" id="emptyState">
+      <div><div class="glyph">⌁</div><h2>Your analysis workspace is ready</h2><p>Load a CSV or generate a clearly labelled synthetic example. The results area will show input integrity, sampling diagnostics, waveform and an exploratory frequency preview.</p></div>
+    </section>
+
+    <section class="results" id="results">
+      <div class="panel">
+        <div class="panel-head"><h2><span class="step">02 / Summary</span> &nbsp;Descriptive signal QC</h2><span class="badge good" id="qcBadge">Validated</span></div>
+        <div class="panel-body">
+          <div class="metric-grid">
+            <div class="metric"><label>Valid samples</label><strong id="mSamples">—</strong><small>Rows accepted</small></div>
+            <div class="metric"><label>Duration</label><strong id="mDuration">—</strong><small>Last minus first timestamp</small></div>
+            <div class="metric"><label>Estimated sample rate</label><strong id="mRate">—</strong><small>1 / median interval</small></div>
+            <div class="metric"><label>Interval CV</label><strong id="mCV">—</strong><small>Population SD / mean interval</small></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <section class="chart-panel">
+          <div class="chart-title"><h3>Time-domain signal</h3><span id="waveSub">Full recording · preview</span></div>
+          <div class="chart-wrap"><canvas id="waveCanvas" aria-label="Waveform chart"></canvas></div>
+          <div class="chart-foot">Original values · display decimated only · no smoothing or filtering</div>
+        </section>
+        <section class="chart-panel">
+          <div class="chart-title"><h3>Frequency preview</h3><span id="fftSub">Hann window · FFT</span></div>
+          <div class="chart-wrap"><canvas id="fftCanvas" aria-label="Frequency spectrum chart"></canvas></div>
+          <div class="chart-foot" id="fftFoot">Requires at least 16 samples and interval CV ≤ 1%.</div>
+        </section>
+      </div>
+
+      <div class="data-grid">
+        <section class="subpanel">
+          <h3>Sampling & signal statistics</h3>
+          <div class="kv"><span>Median sample interval</span><strong id="vInterval">—</strong></div>
+          <div class="kv"><span>Mean signal</span><strong id="vMean">—</strong></div>
+          <div class="kv"><span>Population standard deviation</span><strong id="vStd">—</strong></div>
+          <div class="kv"><span>Minimum / maximum</span><strong id="vMinMax">—</strong></div>
+          <div class="kv"><span>Peak-to-peak</span><strong id="vP2P">—</strong></div>
+          <div class="kv"><span>SHA-256</span><strong id="vHash" style="max-width:190px;font-size:9px">—</strong></div>
+        </section>
+        <section class="subpanel">
+          <h3>FFT preview · integrated power bands</h3>
+          <div class="ledger" id="fftUnavailable"><div class="ledger-row"><span class="ledger-icon">i</span><span>Run QC on a uniformly sampled signal to calculate the preview spectrum.</span></div></div>
+          <div class="band-list hidden" id="bandList"></div>
+          <div class="smallprint" id="fftMeta"></div>
+        </section>
+      </div>
+
+      <section class="subpanel">
+        <h3>Evidence & provenance ledger</h3>
+        <div class="ledger" id="ledger"></div>
+      </section>
+      <div class="bottom-actions">
+        <p id="scopeText">Descriptive quality control only · no biological interpretation performed.</p>
+        <div class="download-row">
+          <button class="btn" id="downloadSpectrum" type="button" disabled>Export spectrum CSV</button>
+          <button class="btn primary" id="downloadReport" type="button" disabled>Download QC report ↧</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <span>CellVibe Workbench · early research software · version 0.1.0</span>
+  <span><a href="https://pcj-portfolio.vercel.app/cellvibe.html">Project overview</a> &nbsp;·&nbsp; <a href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe">Python package</a> &nbsp;·&nbsp; <a href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/main/cellvibe/docs/analysis-contracts.md">Analysis contracts</a></span>
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const MAX_FILE_BYTES=20*1024*1024,MAX_ROWS=250000,MAX_FFT=131072,APP_VERSION="0.1.0";
+let current=null,currentReport=null,currentSpectrum=null,currentFileName="";
+const $=id=>document.getElementById(id);
+const fileInput=$("fileInput"),drop=$("dropZone"),status=$("status");
+
+function setStatus(message,kind){status.textContent=message;status.className="statusline"+(kind?" "+kind:"");}
+function fmt(x,digits){if(!Number.isFinite(x))return "—";const a=Math.abs(x);if(a!==0&&(a>=1e6||a<1e-4))return x.toExponential(3);return x.toLocaleString(undefined,{maximumFractionDigits:digits===undefined?5:digits});}
+function fmtRate(x){return Number.isFinite(x)?(x>=1000?fmt(x/1000,3)+" kHz":fmt(x,3)+" Hz"):"—";}
+function median(a){const s=a.slice().sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function parseCSV(text){
+  const rows=[];let row=[],field="",quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"'){quoted=false;}else{field+=c;}}
+    else if(c==='"'){if(field.length)throw new Error("Unexpected quote in CSV field at character "+(i+1));quoted=true;}
+    else if(c===","){row.push(field);field="";}
+    else if(c==="\n"){row.push(field);rows.push(row);row=[];field="";}
+    else if(c!=="\r"){field+=c;}
+  }
+  if(quoted)throw new Error("CSV ends inside a quoted field.");
+  if(field.length||row.length){row.push(field);rows.push(row);}
+  if(!rows.length)throw new Error("CSV is empty.");
+  const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\uFEFF/,"").trim():v.trim());
+  if(new Set(headers).size!==headers.length)throw new Error("CSV contains duplicate column names.");
+  const ti=headers.indexOf("time_s"),si=headers.indexOf("signal");
+  if(ti<0||si<0)throw new Error("Required columns not found. Header must include time_s and signal.");
+  if(rows.length>MAX_ROWS)throw new Error("This browser workspace supports up to "+MAX_ROWS.toLocaleString()+" rows per file.");
+  const times=new Float64Array(rows.length),values=new Float64Array(rows.length);
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i],rt=(r[ti]||"").trim(),rv=(r[si]||"").trim(),n=i+2;
+    if(!rt||!rv)throw new Error("Row "+n+": time_s and signal must both be present.");
+    const t=Number(rt),v=Number(rv);
+    if(!Number.isFinite(t)||!Number.isFinite(v))throw new Error("Row "+n+": time_s and signal must be finite numeric values.");
+    if(i&&t<=times[i-1])throw new Error("Row "+n+": time_s must be strictly increasing.");
+    times[i]=t;values[i]=v;
+  }
+  if(rows.length<3)throw new Error("At least 3 valid samples are required; found "+rows.length+".");
+  return {times:times,values:values};
+}
+function summarise(times,values){
+  const n=values.length,intervals=new Float64Array(n-1);let isum=0,mean=0,m2=0,min=Infinity,max=-Infinity;
+  for(let i=0;i<n;i++){const v=values[i];if(v<min)min=v;if(v>max)max=v;const delta=v-mean;mean+=delta/(i+1);m2+=delta*(v-mean);}
+  for(let i=1;i<n;i++){intervals[i-1]=times[i]-times[i-1];isum+=intervals[i-1];}
+  const meanDt=isum/intervals.length;let cv2=0;
+  for(let i=0;i<intervals.length;i++){const d=intervals[i]-meanDt;cv2+=d*d;}
+  const cv=Math.sqrt(cv2/intervals.length)/meanDt,med=median(Array.from(intervals));
+  return {sample_count:n,duration_s:times[n-1]-times[0],median_sample_interval_s:med,estimated_sampling_rate_hz:1/med,sample_interval_cv:cv,mean_signal:mean,population_std_signal:Math.sqrt(m2/n),min_signal:min,max_signal:max,peak_to_peak:max-min,mean_sample_interval_s:meanDt};
+}
+async function sha256(file){if(!crypto||!crypto.subtle) return null;const bytes=await file.arrayBuffer();const digest=await crypto.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,"0")).join("");}
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let tr=re[i];re[i]=re[j];re[j]=tr;tr=im[i];im[i]=im[j];im[j]=tr;}}
+  for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wlenR=Math.cos(angle),wlenI=Math.sin(angle);
+    for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const u=i+j,v=i+j+len/2,vr=re[v]*wr-im[v]*wi,vi=re[v]*wi+im[v]*wr;re[v]=re[u]-vr;im[v]=im[u]-vi;re[u]+=vr;im[u]+=vi;const nwr=wr*wlenR-wi*wlenI;wi=wr*wlenI+wi*wlenR;wr=nwr;}}
+  }
+}
+function calcSpectrum(times,values){
+  const cv=summarise(times,values).sample_interval_cv;
+  if(values.length<16)return {available:false,reason:"At least 16 samples are required for the spectrum preview."};
+  if(cv>0.01)return {available:false,reason:"Sampling interval CV is above 1%; the spectrum preview is withheld because this implementation assumes near-uniform sampling."};
+  let n=1;const cap=Math.min(values.length,MAX_FFT);while((n<<1)<=cap)n<<=1;
+  if(n<16)return {available:false,reason:"Not enough samples for the selected FFT window."};
+  const dt=median(Array.from({length:Math.min(times.length-1,8192)},(_,i)=>times[i+1]-times[i]));
+  const fs=1/dt,df=fs/n,nyquist=fs/2,re=new Float64Array(n),im=new Float64Array(n);
+  let mean=0;for(let i=0;i<n;i++)mean+=values[i]/n;
+  let windowPower=0,windowSquare=0;
+  for(let i=0;i<n;i++){const w=0.5-0.5*Math.cos(2*Math.PI*i/n),x=values[i]-mean;re[i]=x*w;windowSquare+=w*w;windowPower+=(x*w)*(x*w);}
+  fft(re,im);
+  const psd=new Float64Array(n/2+1);
+  for(let k=0;k<psd.length;k++){let p=(re[k]*re[k]+im[k]*im[k])/(fs*windowSquare);if(k!==0&&k!==n/2)p*=2;psd[k]=p;}
+  let integrated=0;for(let k=0;k<psd.length;k++)integrated+=psd[k]*df;
+  const winSignalPower=windowPower/windowSquare,relDiff=winSignalPower?Math.abs(integrated-winSignalPower)/winSignalPower:0;
+  const peaks=[];for(let k=2;k<psd.length-1;k++)if(psd[k]>psd[k-1]&&psd[k]>=psd[k+1])peaks.push({frequency_hz:k*df,psd:psd[k]});
+  peaks.sort((a,b)=>b.psd-a.psd);
+  const bands=[["0–100 Hz",0,100],["100–1,000 Hz",100,1000],["1,000–15,000 Hz",1000,15000],["15,000–50,000 Hz",15000,50000]];
+  const total=integrated,bandData=bands.map(([label,lo,hi])=>{let p=0,count=0;const end=Math.min(hi,nyquist);for(let k=0;k<psd.length;k++){const f=k*df;if(f>=lo&&f<end){p+=psd[k]*df;count++;}}return {label,lower_hz:lo,upper_hz:end,power:p,bins:count,fraction:total?p/total:0};});
+  return {available:true,sample_count:n,source_sample_count:values.length,segment_duration_s:(n-1)*dt,estimated_sampling_rate_hz:fs,nyquist_frequency_hz:nyquist,frequency_resolution_hz:df,window:"periodic Hann",detrending:"constant mean removed before FFT",psd_unit:"signal_unit^2/Hz",integrated_spectral_power_native_squared:integrated,windowed_time_domain_power_native_squared:winSignalPower,parseval_relative_difference:relDiff,band_integrated_power:bandData,top_local_peaks:peaks.slice(0,10),frequencies:Array.from({length:psd.length},(_,k)=>k*df),psd:Array.from(psd)};
+}
+function drawChart(canvas,x,y,opts){
+  const rect=canvas.getBoundingClientRect(),dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1)),w=Math.max(260,rect.width),h=Math.max(180,rect.height);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const c=canvas.getContext("2d");c.scale(dpr,dpr);
+  const css=getComputedStyle(document.documentElement),muted=css.getPropertyValue("--muted").trim(),grid=css.getPropertyValue("--grid").trim(),accent=css.getPropertyValue("--accent").trim(),accent2=css.getPropertyValue("--accent2").trim();
+  c.clearRect(0,0,w,h);const m={l:48,r:12,t:12,b:29},pw=w-m.l-m.r,ph=h-m.t-m.b;
+  c.font="10px system-ui";c.fillStyle=muted;c.strokeStyle=grid;c.lineWidth=1;
+  const xMin=opts.xMin===undefined?Math.min(...x):opts.xMin,xMax=opts.xMax===undefined?Math.max(...x):opts.xMax;
+  let yMin=opts.log?Math.min(...y.filter(Number.isFinite).map(v=>Math.log10(Math.max(v,1e-300)))):Math.min(...y),yMax=opts.log?Math.max(...y.filter(Number.isFinite).map(v=>Math.log10(Math.max(v,1e-300)))):Math.max(...y);
+  if(!Number.isFinite(yMin)||!Number.isFinite(yMax)){yMin=0;yMax=1;}if(yMax===yMin){yMax+=1;yMin-=1;}
+  const xp=v=>m.l+(v-xMin)/(xMax-xMin||1)*pw,yp=v=>m.t+ph-( (opts.log?Math.log10(Math.max(v,1e-300)):v)-yMin)/(yMax-yMin)*ph;
+  for(let i=0;i<=4;i++){const yy=m.t+ph*i/4;c.beginPath();c.moveTo(m.l,yy);c.lineTo(w-m.r,yy);c.stroke();c.textAlign="right";c.fillText(opts.log?((yMax-(yMax-yMin)*i/4).toFixed(1)):(yMax-(yMax-yMin)*i/4).toPrecision(3),m.l-8,yy+3);}
+  for(let i=0;i<=4;i++){const xx=m.l+pw*i/4;c.beginPath();c.moveTo(xx,m.t);c.lineTo(xx,m.t+ph);c.stroke();c.textAlign="center";c.fillText(fmt(xMin+(xMax-xMin)*i/4,2),xx,h-8);}
+  c.strokeStyle=accent2;c.lineWidth=1.6;c.beginPath();let started=false;
+  for(let i=0;i<x.length;i++){const xx=xp(x[i]),yy=yp(y[i]);if(!Number.isFinite(xx)||!Number.isFinite(yy))continue;if(!started){c.moveTo(xx,yy);started=true;}else c.lineTo(xx,yy);}c.stroke();
+  c.fillStyle=accent;c.fillRect(m.l,m.t,22,2);c.fillStyle=muted;c.textAlign="left";c.fillText(opts.xLabel||"",m.l+28,m.t+5);
+}
+function renderWave(times,values){
+  const max=1800,step=Math.max(1,Math.ceil(values.length/max)),x=[],y=[];
+  for(let i=0;i<values.length;i+=step){x.push(times[i]-times[0]);y.push(values[i]);}
+  if(x[x.length-1]!==times[times.length-1]-times[0]){x.push(times[times.length-1]-times[0]);y.push(values[values.length-1]);}
+  drawChart($("waveCanvas"),x,y,{xLabel:"time · seconds"});
+}
+function renderSpectrum(spec){
+  if(!spec||!spec.available){$("fftUnavailable").classList.remove("hidden");$("bandList").classList.add("hidden");$("fftUnavailable").innerHTML='<div class="ledger-row"><span class="ledger-icon">!</span><span>'+escapeHtml(spec?spec.reason:"Spectrum unavailable")+'</span></div>';$("fftSub").textContent="Not available";$("fftFoot").textContent="No spectrum was calculated.";return;}
+  $("fftUnavailable").classList.add("hidden");$("bandList").classList.remove("hidden");$("fftSub").textContent="Hann · "+spec.sample_count.toLocaleString()+" samples";
+  const step=Math.max(1,Math.ceil(spec.frequencies.length/2200)),x=[],y=[];
+  for(let i=1;i<spec.frequencies.length;i+=step){x.push(spec.frequencies[i]);y.push(spec.psd[i]);}
+  drawChart($("fftCanvas"),x,y,{xLabel:"frequency · Hz",log:true});
+  $("fftFoot").textContent="Preview segment: "+fmt(spec.segment_duration_s,4)+" s · resolution "+fmt(spec.frequency_resolution_hz,5)+" Hz · "+(spec.source_sample_count>spec.sample_count?"truncated to first "+spec.sample_count.toLocaleString()+" samples":"all available samples");
+  $("bandList").innerHTML=spec.band_integrated_power.map(b=>'<div class="band"><span>'+b.label+'</span><div class="bar"><i style="width:'+Math.max(0,Math.min(100,b.fraction*100))+'%"></i></div><strong>'+fmt(b.fraction*100,1)+'%</strong></div>').join("");
+  $("fftMeta").textContent="Integrated PSD vs windowed time-domain power relative difference: "+fmt(spec.parseval_relative_difference,6)+". Values remain in native signal units; no calibration is applied.";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function renderLedger(data,spec,hash){
+  const type=$("sourceType").value,source=type==="unspecified"?"Not declared by user":type.replace("_"," ");
+  const items=[
+    ["✓","Input parsed in this browser; raw file is not modified."],
+    ["✓","SHA-256 "+(hash?"calculated from uploaded bytes":"unavailable in this browser context")],
+    ["i","Data source classification: "+source+"."],
+    ["i","Signal unit declaration: "+($("signalUnit").value.trim()||"not supplied")+"; unit not inferred."],
+    ["!","No filtering, normalization, calibration or biological interpretation."],
+    ["!","No cellular phenotype, mechanical-integrity score or treatment effect is inferred."]
+  ];
+  if(spec&&spec.available)items.push(["i","Spectrum is a browser preview computed from "+spec.sample_count.toLocaleString()+" initial samples using a periodic Hann window; it is not the complete Python/SciPy pipeline."]);
+  $("ledger").innerHTML=items.map(it=>'<div class="ledger-row"><span class="ledger-icon">'+it[0]+'</span><span>'+escapeHtml(it[1])+'</span></div>').join("");
+}
+function buildReport(fileName,hash,data,spec){
+  const source=$("sourceType").value,unit=$("signalUnit").value.trim(),label=$("sampleLabel").value.trim();
+  return {
+    report_schema_version:"1.0",
+    tool:"cellvibe-workbench",
+    tool_version:APP_VERSION,
+    generated_at:new Date().toISOString(),
+    input:{filename:fileName,sha256:hash,sample_count:data.summary.sample_count,source_classification_declared_by_user:source,signal_unit_declared_by_user:unit||null,sample_label:label||null},
+    summary:{sample_count:data.summary.sample_count,duration_s:data.summary.duration_s,median_sample_interval_s:data.summary.median_sample_interval_s,estimated_sampling_rate_hz:data.summary.estimated_sampling_rate_hz,sample_interval_cv:data.summary.sample_interval_cv,mean_signal:data.summary.mean_signal,population_std_signal:data.summary.population_std_signal,min_signal:data.summary.min_signal,max_signal:data.summary.max_signal,peak_to_peak:data.summary.peak_to_peak},
+    spectrum_preview:spec&&spec.available?{sample_count:spec.sample_count,source_sample_count:spec.source_sample_count,segment_duration_s:spec.segment_duration_s,estimated_sampling_rate_hz:spec.estimated_sampling_rate_hz,nyquist_frequency_hz:spec.nyquist_frequency_hz,frequency_resolution_hz:spec.frequency_resolution_hz,window:spec.window,detrending:spec.detrending,psd_unit:unit?unit+"^2/Hz":"signal_unit^2/Hz",integrated_spectral_power_native_squared:spec.integrated_spectral_power_native_squared,windowed_time_domain_power_native_squared:spec.windowed_time_domain_power_native_squared,parseval_relative_difference:spec.parseval_relative_difference,band_integrated_power:spec.band_integrated_power,top_local_peaks:spec.top_local_peaks}:null,
+    provenance:{processing_location:"browser_only",raw_input_modified:false,network_upload_performed:false,analysis_implementation:"JavaScript preview; see Python package for the reference descriptive QC and NanoTracker spectrum implementations."},
+    scope:{analysis_type:"descriptive_signal_quality_control",biological_interpretation_performed:false,biological_effect_demonstrated:false,filtering_performed:false,normalization_performed:false,calibration_performed:false,cellular_integrity_score_calculated:false,source_classification_inferred:false,limitations:["This report contains descriptive file-level statistics only.","No filtering, normalization, calibration or biological metric is applied.","The spectrum is an exploratory browser preview calculated from at most the first 131072 samples using a periodic Hann window.","The browser preview is not a replacement for the Python reference pipeline or SciPy NanoTracker periodogram.","The report does not establish a cellular response, phenotype, or treatment effect.","Signal units and acquisition validity must be established separately."]}
+  };
+}
+function render(data,hash,spec,fileName){
+  current={times:data.times,values:data.values,summary:data.summary};currentSpectrum=spec;currentFileName=fileName;
+  $("emptyState").classList.add("hidden");$("results").classList.add("visible");
+  const s=data.summary;
+  $("mSamples").textContent=s.sample_count.toLocaleString();$("mDuration").textContent=fmt(s.duration_s,4)+" s";$("mRate").textContent=fmtRate(s.estimated_sampling_rate_hz);$("mCV").textContent=fmt(s.sample_interval_cv*100,4)+"%";
+  $("vInterval").textContent=fmt(s.median_sample_interval_s,8)+" s";$("vMean").textContent=fmt(s.mean_signal,7);$("vStd").textContent=fmt(s.population_std_signal,7);$("vMinMax").textContent=fmt(s.min_signal,6)+" / "+fmt(s.max_signal,6);$("vP2P").textContent=fmt(s.peak_to_peak,7);$("vHash").textContent=hash||"Web Crypto unavailable";
+  $("qcBadge").className="badge "+(s.sample_interval_cv<=.01?"good":"warn");$("qcBadge").textContent=s.sample_interval_cv<=.01?"Validated · regular intervals":"Validated · inspect timing";
+  $("waveSub").textContent=s.sample_count.toLocaleString()+" samples · "+(s.sample_count>1800?"decimated display":"all samples");
+  renderWave(data.times,data.values);renderSpectrum(spec);renderLedger(data,spec,hash);
+  currentReport=buildReport(fileName,hash,{summary:s},spec);
+  $("downloadReport").disabled=false;$("downloadSpectrum").disabled=!(spec&&spec.available);
+  $("scopeText").textContent="Descriptive QC only · "+(spec&&spec.available?"exploratory FFT preview available":"spectrum preview withheld")+".";
+}
+async function analyseText(text,fileName,file){
+  setStatus("Parsing and validating CSV…");
+  const data=parseCSV(text);const summary=summarise(data.times,data.values);data.summary=summary;
+  setStatus("Calculating SHA-256 locally…");
+  const hash=file?await sha256(file):await sha256(new Blob([text],{type:"text/csv"}));
+  setStatus("Computing descriptive QC and spectrum preview…");
+  const spec=calcSpectrum(data.times,data.values);
+  render(data,hash,spec,fileName);
+  $("fileMeta").textContent=fileName+" · "+(file?fmt(file.size,1)+" bytes":"generated in browser")+" · "+summary.sample_count.toLocaleString()+" rows";
+  setStatus("Analysis complete. Raw input was not modified or uploaded.","success");
+}
+async function loadFile(file){
+  if(!file)return;
+  if(file.size>MAX_FILE_BYTES){setStatus("File exceeds 20 MB. Use the Python package for larger files.","error");return;}
+  if(!file.name.toLowerCase().endsWith(".csv")&&file.type!=="text/csv"){setStatus("Please choose a CSV file.","error");return;}
+  $("analyseBtn").disabled=true;$("fileMeta").textContent=file.name+" · "+fmt(file.size,1)+" bytes";
+  try{const text=await file.text();await analyseText(text,file.name,file);}
+  catch(e){setStatus(e&&e.message?e.message:"Could not analyse the selected file.","error");}
+  finally{$("analyseBtn").disabled=false;}
+}
+function demo(){
+  const n=4096,fs=1000,rows=["time_s,signal"];
+  let seed=73491;
+  for(let i=0;i<n;i++){seed=(seed*1664525+1013904223)>>>0;const noise=((seed/4294967296)-.5)*.12;const v=.72*Math.sin(2*Math.PI*24*i/fs)+.24*Math.sin(2*Math.PI*83*i/fs)+noise;rows.push((i/fs).toFixed(6)+","+v.toFixed(9));}
+  $("sourceType").value="synthetic";$("signalUnit").value="a.u.";$("sampleLabel").value="synthetic-demo-24hz-83hz";$("fileMeta").textContent="Generated synthetic example · "+n.toLocaleString()+" rows";
+  $("analyseBtn").disabled=true;analyseText(rows.join("\n"),"cellvibe_synthetic_demo.csv",null).catch(e=>setStatus(e.message,"error")).finally(()=>$("analyseBtn").disabled=false);
+}
+function download(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$("chooseBtn").addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
+$("analyseBtn").addEventListener("click",()=>{const f=fileInput.files[0];if(f)loadFile(f);});
+$("demoBtn").addEventListener("click",demo);
+$("downloadReport").addEventListener("click",()=>{if(!currentReport)return;currentReport=buildReport(currentFileName,currentReport.input.sha256,current,currentSpectrum);download("cellvibe_qc_report.json",JSON.stringify(currentReport,null,2)+"\n","application/json");});
+$("downloadSpectrum").addEventListener("click",()=>{if(!currentSpectrum||!currentSpectrum.available)return;const s=currentSpectrum,lines=["frequency_hz,psd_native_squared_per_hz"];for(let i=0;i<s.frequencies.length;i++)lines.push(s.frequencies[i]+","+s.psd[i]);download("cellvibe_spectrum_preview.csv",lines.join("\n")+"\n","text/csv");});
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("drag");});
+drop.addEventListener("dragleave",()=>drop.classList.remove("drag"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("drag");loadFile(e.dataTransfer.files[0]);});
+$("themeBtn").addEventListener("click",()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";$("themeBtn").textContent=root.dataset.theme==="dark"?"☼":"◐";if(current){renderWave(current.times,current.values);renderSpectrum(currentSpectrum);}});
+window.addEventListener("resize",()=>{if(current){renderWave(current.times,current.values);renderSpectrum(currentSpectrum);}});
+})();
+</script>
+</body>
+</html>
