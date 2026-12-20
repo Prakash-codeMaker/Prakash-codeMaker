@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/cellvibe-lifu-source-audit.yml"
       - "cellvibe/scripts/audit_lifu_geo.py"
+      - "cellvibe/scripts/explore_lifu_geo.py"
+      - "cellvibe/examples/geo/GSE314685_U251_LIFU_sample_metadata.tsv"
   workflow_dispatch:
 
 permissions:
@@ -40,6 +42,16 @@ jobs:
             --gene-count "$RUNNER_TEMP/GSE314685_gene_count.txt.gz" \
             --fpkm "$RUNNER_TEMP/GSE314685_gene_fpkm.txt.gz" \
             --output-dir "$RUNNER_TEMP/cellvibe-gse314685-audit"
+
+      - name: Install NumPy for exploratory matrix summaries
+        run: python -m pip install "numpy>=1.24"
+
+      - name: Generate descriptive U251 LIFU sample and marker profiles
+        run: |
+          python cellvibe/scripts/explore_lifu_geo.py \
+            --gene-count "$RUNNER_TEMP/GSE314685_gene_count.txt.gz" \
+            --fpkm "$RUNNER_TEMP/GSE314685_gene_fpkm.txt.gz" \
+            --output-dir "$RUNNER_TEMP/cellvibe-gse314685-audit/exploratory"
 
       - name: Upload source audit
         uses: actions/upload-artifact@v4
