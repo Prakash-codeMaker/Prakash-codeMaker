@@ -136,3 +136,53 @@ def test_too_short_csv_is_rejected(tmp_path):
     source.write_text("time_s,signal\n0,1\n0.00005,2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="at least 100000"):
         analyze_csv_2025(source, signal_unit="N")
+
+
+
+def _write_jpk_fixture(path, *, sample_rate_hz: int, sample_count: int):
+    dt = 1.0 / sample_rate_hz
+    duration = sample_count / sample_rate_hz
+    header = (
+        "# TEXT EXPORT\n"
+        "# data-description.instrument: JPK10039\n"
+        "# data-description.source-software: 6.1.201\n"
+        f"# settings.segment.0.duration: {duration}\n"
+        f"# settings.segment.0.num-points: {sample_count}\n"
+        "# columns: xSignal1 ySignal1 zSignal1 xLaserOutput1 yLaserOutput1 time seriesTime distance trapDistance xPiezoOutput\n"
+        "# calibrationSlots: force force force distance distance elapsed elapsed distance distance distance\n"
+        "# units: N N N m m s s m m m\n"
+    )
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(header)
+        for index in range(sample_count):
+            timestamp = index * dt
+            value = 1e-12 * np.sin(2 * np.pi * 400.0 * timestamp)
+            handle.write(
+                f"{value} 0 0 -2.5e-5 1.5e-5 {timestamp} {timestamp} "
+                "0 3.35e-5 -4.5e-6\n"
+            )
+
+
+def test_jpk_text_export_uses_declared_2025_rate_and_force_units(tmp_path):
+    from cellvibe.modalities.cvp_2025 import analyze_jpk_nanotracker_2025
+
+    source = tmp_path / "twenty_khz.txt"
+    _write_jpk_fixture(source, sample_rate_hz=20_000, sample_count=1_000)
+    config = CVP2025Config(segment_duration_s=0.05)
+
+    report = analyze_jpk_nanotracker_2025(source, config=config)
+
+    assert report["source"]["format"] == "jpk_nanotracker_text_export"
+    assert report["acquisition"]["signal_unit"] == "N"
+    assert report["acquisition"]["estimated_sampling_rate_hz"] == pytest.approx(20_000)
+    assert report["acquisition"]["complete_segment_count"] == 1
+
+
+def test_jpk_hundred_khz_export_is_rejected_by_2025_profile(tmp_path):
+    from cellvibe.modalities.cvp_2025 import analyze_jpk_nanotracker_2025
+
+    source = tmp_path / "hundred_khz.txt"
+    _write_jpk_fixture(source, sample_rate_hz=100_000, sample_count=1_000)
+
+    with pytest.raises(ValueError, match="the 2025 profile requires"):
+        analyze_jpk_nanotracker_2025(source)
