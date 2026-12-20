@@ -137,7 +137,7 @@ def test_workspace_store_versions_and_preserves_blinded_records(tmp_path: Path) 
     assert full["runs"][0]["blinded_sample_code"] == "BLIND-001"
     assert "condition_name" not in json.dumps(full).lower()
     assert full["audit_chain_valid"] is True
-    assert len(full["audit_events"]) == 4
+    assert len(full["audit_events"]) == 5
     run = store.get_run(saved["analysis_run_id"])
     assert run["report"]["experiment_record"]["analysis_config_version"] == 2
 
