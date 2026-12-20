@@ -75,16 +75,101 @@
       },
       "replication_gaps": [
         "Exact segment overlap/stride is not fully specified in the accessible methods text.",
-        "The full VSAS implementation and every peak-detector tuning parameter have not yet been independently inspected.",
-        "The supplementary single-cell model workbook, detected-peaks CSV, and RMS code/data ZIP are listed, but their contents have not yet been ingested into CellVibe.",
-        "The original continuous force-time traces were not confirmed as available in the public supplementary package."
+        "The full VSAS implementation and every peak-detector tuning parameter are not fully disclosed in the paper's methods.",
+        "The mmc2 PCA workbook and mmc3 detected-peaks CSV have now been inspected as derived references; the mmc4 RMS archive is inventoried but its workbooks and scripts are not yet extracted.",
+        "The original continuous force-time traces remain unconfirmed as publicly downloadable; the new engine has not been run on the original 2025 recordings.",
+        "The PCA workbook does not by itself expose enough preprocessing and model-fitting detail to guarantee exact PCA reconstruction."
       ],
       "statistical_caution": "The paper describes 801 cell and 945 bead power-spectrum segments for Welch tests, nested within five cell and five bead recordings. Reproduction should preserve recording identity and include a cell/bead-level or hierarchical sensitivity analysis rather than assuming every segment is an independent biological replicate.",
       "raw_data_status": "raw continuous traces not confirmed publicly; derived supplementary materials are listed",
       "source_urls": [
         "https://doi.org/10.1016/j.bpj.2024.11.003",
-        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11739874/"
-      ]
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11739874/",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc2.xlsx",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc3.csv",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc4.zip"
+      ],
+      "supplementary_data_status": {
+        "audited_at": "2026-12-20",
+        "mmc2_pca_workbook": {
+          "status": "publisher_spreadsheet_representation_parsed",
+          "worksheets": 1,
+          "cell1_score_rows": 171,
+          "pretreatment_rows": 9,
+          "post_treatment_rows": 162,
+          "principal_components": 13,
+          "frequency_loading_rows": 13,
+          "note": "Scores and loadings are derived reference outputs; preprocessing and fitted model configuration are not fully reconstructable from the workbook alone."
+        },
+        "mmc3_detected_peaks_csv": {
+          "status": "downloaded_and_inspected",
+          "sha256": "e431d9da9d3d0640917a165533abdd63de6edde4eef96ec4f810e710a3fe91ce",
+          "bytes": 19018,
+          "populated_cell1_segments": 171,
+          "frequency_columns_hz": [
+            402.6,
+            523,
+            1045.8,
+            1254.6,
+            1489,
+            1764.8,
+            1909,
+            1934.8,
+            2169.4,
+            2568.94,
+            3462.8,
+            3829.6,
+            4839.8
+          ],
+          "roi_segment_counts": [
+            {
+              "region_s": "1-46",
+              "state": "non-treated",
+              "segments": 9
+            },
+            {
+              "region_s": "390-680",
+              "state": "treated",
+              "segments": 57
+            },
+            {
+              "region_s": "687-967",
+              "state": "post-treatment",
+              "segments": 55
+            },
+            {
+              "region_s": "974-1169",
+              "state": "post-treatment",
+              "segments": 38
+            },
+            {
+              "region_s": "1200-1260",
+              "state": "post-treatment",
+              "segments": 12
+            }
+          ],
+          "numeric_value_coverage": 0.6554206027890238,
+          "note": "The trailing empty interval label is excluded; NA cells remain missing and are not zero-imputed."
+        },
+        "mmc4_rms_archive": {
+          "status": "archive_entry_names_inspected_not_extracted",
+          "entries": [
+            "Bead-RMS.xlsx",
+            "Cell 1-RMS.xlsx",
+            "Cell 2-RMS.xlsx",
+            "Cell 3-RMS.xlsx",
+            "Cell 4-RMS.xlsx",
+            "76.R",
+            "8.r",
+            "x.R"
+          ],
+          "note": "RMS workbook values and R scripts have not yet been inspected."
+        },
+        "raw_recordings": {
+          "status": "not_obtained",
+          "note": "The supplements inspected provide processed peaks/PCA/RMS materials, not the original continuous 20-kHz force-time traces. Do not claim raw-signal benchmarking."
+        }
+      }
     },
     {
       "id": "topham_2026_cohort_cvp",
