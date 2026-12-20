@@ -33,7 +33,7 @@ python -m venv .venv
 # macOS / Linux:
 source .venv/bin/activate
 
-python -m pip install -e ".[dev,excel,scientific]"
+python -m pip install -e ".[dev,excel,scientific,imaging]"
 pytest
 python -m cellvibe.cli examples/synthetic_signal.csv --output reports/synthetic_qc.json
 ~~~
@@ -49,13 +49,24 @@ cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json
 cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4
 cellvibe-inspect path/to/ScanData.mat --output reports/mat_structure.json
 cellvibe-inspect path/to/channel_data.h5 --output reports/hdf5_structure.json
+cellvibe-inspect path/to/timelapse.ome.tif --output reports/microscopy_metadata.json
 # Optional: include up to five raw rows in the report (may expose sensitive values)
 cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4 --include-preview
 ~~~
 
 The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text, `.xlsx` / `.xlsm` workbooks, classic MATLAB `.mat`, MATLAB v7.3/HDF5 `.mat`, and `.h5` / `.hdf5` containers. For MATLAB/HDF5 files it lists variable/dataset names, shapes, dtypes and storage metadata without reading array payloads into memory. For Excel it reports worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts and numeric ranges. Use `--header-row` when an Excel export has metadata rows before the actual column headings; formulas are counted but never evaluated. Header-name matches are only candidate hints; the inspector does not select a time or signal column, infer units, resample, transform or biologically interpret data. Raw delimited/Excel preview values are omitted unless `--include-preview` is explicitly supplied.
 
-Excel support uses optional `openpyxl`; MATLAB/HDF5 support uses optional `scipy` and `h5py`. Install all inspection extras with `python -m pip install -e ".[excel,scientific]"`. The inspector does not support proprietary binary exports, legacy `.xls`, or vendor-specific `.jpk` binary files. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
+Excel support uses optional `openpyxl`; MATLAB/HDF5 support uses optional `scipy` and `h5py`. Install all inspection extras with `python -m pip install -e ".[excel,scientific]"`. The inspector does not support proprietary binary exports, legacy `.xls`, vendor-specific `.jpk` binary files, or OME-Zarr stores. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
+
+## Separate modality contracts
+
+The `cellvibe.modalities` package intentionally separates three measurement types:
+
+- `acoustic.py`: validates explicitly mapped time/value arrays, checks timestamp spacing against a declared sample rate and preserves signal values in native units. It never converts hydrophone voltage to pressure or intensity.
+- `afm.py`: reads the documented four-column JPK NanoWizard text-export example (height, vertical deflection, series time and segment time). It does not calibrate the cantilever, detect contact, calculate indentation or fit Young’s modulus. Native `.jpk-force` binary files are not parsed.
+- `microscopy.py`: inventories TIFF/OME-TIFF axes, image dimensions, channel names, pixel sizes and frame interval from metadata without loading image pixels or performing segmentation/tracking.
+
+These paths have different units, calibration requirements and endpoints. A shared file inspector does not make their data interchangeable. See [scientific analysis contracts](docs/analysis-contracts.md) before adapting an instrument-specific parser.
 
 ## CSV format
 
@@ -106,6 +117,11 @@ cellvibe/
 │   └── public-u251-reference-sources.md
 ├── src/
 │   └── cellvibe/
+│       ├── modalities/
+│       │   ├── __init__.py
+│       │   ├── acoustic.py
+│       │   ├── afm.py
+│       │   └── microscopy.py
 │       ├── __init__.py
 │       ├── analysis.py
 │       ├── cli.py
@@ -115,7 +131,9 @@ cellvibe/
 │   ├── test_analysis.py
 │   ├── test_inspect.py
 │   ├── test_inspect_excel.py
-│   └── test_inspect_scientific.py
+│   ├── test_inspect_scientific.py
+│   ├── test_modalities.py
+│   └── test_microscopy.py
 └── pyproject.toml
 ~~~
 
