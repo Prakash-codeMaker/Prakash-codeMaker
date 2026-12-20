@@ -90,3 +90,33 @@ The current implementation does not parse OME-Zarr, proprietary microscopy forma
 ## 6. CellVibe pilot status
 
 Five U251 pilot recordings have been selected, but their native export format and acquisition settings have not been verified in the project workspace. No biological effect has been demonstrated. The modality modules are intentionally validation scaffolds until the actual acquisition metadata and files can be checked.
+
+
+## 4. Transcriptomics contract
+
+### Input contract
+
+A gene/feature-by-sample matrix must have:
+- one explicitly identified feature-ID column;
+- one column per sample, with stable identifiers such as GEO GSM accessions;
+- non-empty unique feature IDs and sample IDs;
+- numeric, finite, non-negative expression values;
+- a declared matrix scale: raw integer counts, estimated counts, or normalized expression;
+- a sample metadata TSV with one unique `sample_id` row for each sample selected for analysis.
+
+For reproducibility, record the genome build, quantifier and version, feature annotation/version, gene-ID namespace, strandedness, library preparation, normalization method, filtering and any transcript-to-gene aggregation. Do not infer CPM/TPM/FPKM/raw counts from the magnitude or decimal appearance of values.
+
+### Current code
+
+`cellvibe.transcriptomics.inspect_expression_matrix` inventories a plain or gzip-compressed TSV matrix and can read the tabular section of a GEO Series Matrix file. It validates unique feature IDs, sample columns, numeric values and optional sample metadata mapping. It can select a subset of columns using the metadata manifest.
+
+The module checks integer-valued inputs only when the caller explicitly declares `raw_counts`; fractional estimated counts require `estimated_counts`. It does not normalize, filter, model, test, calculate differential expression, correct p-values, enrich pathways or interpret genes biologically.
+
+A GEO accession or sample title is not by itself a complete experimental design. Replicate identity, biological versus technical replication, treatment dose/time, cell model, batch and matched controls must be checked from the source sample records and paper. Small groups or missing matched controls must be flagged rather than silently pooled.
+
+### Public U251 examples and caveats
+
+- GSE261187 has a processed supplementary matrix described by GEO as CPM. The six U251 records include DAC at 2 days (one sample), DAC at 4 days (three samples) and DMSO at 4 days (two samples). CPM is not raw integer counts. The one-sample 2-day group has no listed matched DMSO comparator; the 4-day groups are small.
+- GSE290025 is titled as U251 miRNA-seq. The currently displayed GEO sample list contains four DMSO-treated U251 samples, although the overall-design description says four samples per group. Treat the apparent missing comparator as unresolved until verified from full metadata/SRA or the submitter. Do not use it for a treatment comparison on the currently visible information.
+- GSE338105 is a U251N orthotopic xenograft study in rats. It has distinct in-vitro reference, in-vivo control, primary and recurrent samples, and the study separates human graft and rat host reads. These are not interchangeable with cultured U251MG samples; check organism-specific count files and sample characteristics before use.
+
