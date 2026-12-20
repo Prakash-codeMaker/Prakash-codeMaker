@@ -74,11 +74,13 @@
         }
       },
       "replication_gaps": [
-        "Exact segment overlap/stride is not fully specified in the accessible methods text.",
-        "The full VSAS implementation and every peak-detector tuning parameter are not fully disclosed in the paper's methods.",
-        "The mmc2 PCA workbook and mmc3 detected-peaks CSV have now been inspected as derived references; the mmc4 RMS archive is inventoried but its workbooks and scripts are not yet extracted.",
-        "The original continuous force-time traces remain unconfirmed as publicly downloadable; the new engine has not been run on the original 2025 recordings.",
-        "The PCA workbook does not by itself expose enough preprocessing and model-fitting detail to guarantee exact PCA reconstruction."
+        "Exact segment overlap/stride for the CVP spectral pipeline is not fully specified in accessible methods text.",
+        "The full VSAS peak detector and every tuning parameter are not fully disclosed in the paper's methods.",
+        "The mmc2 PCA workbook and mmc3 detected-peaks CSV have been inspected as derived references.",
+        "The mmc4 RMS archive and four Python source files have been inspected; rawData/*.dat force-time inputs are not included. Its RMS statistic is distinct from standard time-domain RMS and from CVP |FFT|^2/N features.",
+        "Repeated interval labels in Cell 2, 3, 4 and 5 RMS workbooks and the source code's exclusive frequency-band slice require explicit handling.",
+        "The original continuous force-time traces remain unavailable from the inspected supplements; the CellVibe engine has not been run on the original 2025 recordings.",
+        "The PCA workbook alone does not expose all preprocessing and model-fitting details required for exact PCA reconstruction."
       ],
       "statistical_caution": "The paper describes 801 cell and 945 bead power-spectrum segments for Welch tests, nested within five cell and five bead recordings. Reproduction should preserve recording identity and include a cell/bead-level or hierarchical sensitivity analysis rather than assuming every segment is an independent biological replicate.",
       "raw_data_status": "raw continuous traces not confirmed publicly; derived supplementary materials are listed",
@@ -87,6 +89,7 @@
         "https://pmc.ncbi.nlm.nih.gov/articles/PMC11739874/",
         "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc2.xlsx",
         "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc3.csv",
+        "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc4.zip",
         "https://ars.els-cdn.com/content/image/1-s2.0-S0006349524007124-mmc4.zip"
       ],
       "supplementary_data_status": {
@@ -152,18 +155,87 @@
           "note": "The trailing empty interval label is excluded; NA cells remain missing and are not zero-imputed."
         },
         "mmc4_rms_archive": {
-          "status": "archive_entry_names_inspected_not_extracted",
+          "status": "downloaded_and_inspected",
+          "bytes": 843615,
+          "sha256": "c9d32945f4fcfcffd095631b027630f2d2de9c069a8d7790342b071075362b29",
           "entries": [
             "Bead-RMS.xlsx",
             "Cell 1-RMS.xlsx",
             "Cell 2-RMS.xlsx",
             "Cell 3-RMS.xlsx",
             "Cell 4-RMS.xlsx",
-            "76.R",
-            "8.r",
-            "x.R"
+            "Cell 5-RMS.xlsx",
+            "combined.xlsx",
+            "FFT-Segments-RMS.py",
+            "FFT.py",
+            "fileRead.py",
+            "utils.py"
           ],
-          "note": "RMS workbook values and R scripts have not yet been inspected."
+          "raw_force_time_files_in_archive": false,
+          "workbook_frequency_rows": 200,
+          "workbook_frequency_range_hz": [
+            0,
+            5000
+          ],
+          "workbook_frequency_bin_width_hz": 25,
+          "time_window_seconds": 5,
+          "target_time_separation_seconds": 25,
+          "rms_calculation": {
+            "window": "numpy.hanning(N)",
+            "psd": "abs(FFT)**2, DC removed, Nyquist excluded for even N; not divided by N",
+            "band_statistic": "sqrt(mean(PSD_slice**2))",
+            "interpretation": "root-mean-square of frequency-domain PSD ordinates, not standard time-domain signal RMS and not the CVP |FFT|^2/N power spectrum"
+          },
+          "code_issues": [
+            "Helper default/docstring says 50-Hz bins, but main configuration passes 25-Hz frequencySeparation and workbooks contain 200 25-Hz bins.",
+            "PSD slice uses indexes[0]:indexes[-1] and therefore excludes the final index of each frequency band (exclusive stop-index issue).",
+            "Nearest-segment selection yields duplicate interval labels in Cell 2, Cell 3, Cell 4 and Cell 5 workbooks; repeated columns must not be treated as independent observations."
+          ],
+          "workbook_audit": {
+            "Bead-RMS.xlsx": {
+              "dimension": "A1:AP202",
+              "time_window_columns": 38,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 0
+            },
+            "Cell 1-RMS.xlsx": {
+              "dimension": "A1:AO202",
+              "time_window_columns": 37,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 0
+            },
+            "Cell 2-RMS.xlsx": {
+              "dimension": "A1:AQ202",
+              "time_window_columns": 39,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 19
+            },
+            "Cell 3-RMS.xlsx": {
+              "dimension": "A1:AN202",
+              "time_window_columns": 36,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 14
+            },
+            "Cell 4-RMS.xlsx": {
+              "dimension": "A1:AT202",
+              "time_window_columns": 42,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 1
+            },
+            "Cell 5-RMS.xlsx": {
+              "dimension": "A1:BX202",
+              "time_window_columns": 72,
+              "frequency_rows": 200,
+              "duplicate_time_window_columns": 11
+            },
+            "combined.xlsx": {
+              "dimension": "A1:G201",
+              "frequency_rows": 200,
+              "group_columns": 6
+            }
+          },
+          "interpretation_doc": "docs/2025-supplementary-benchmark-audit.md",
+          "note": "The ZIP contains four Python files, not R scripts. It contains derived RMS sheets and code only; rawData/*.dat inputs are external and absent."
         },
         "raw_recordings": {
           "status": "not_obtained",
