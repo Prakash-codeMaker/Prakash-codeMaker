@@ -340,3 +340,7 @@ cellvibe-cvp-2025 path\to\recording.csv --format csv --time-column time_s --sign
 ~~~
 
 The engine rejects data that do not match the 20-kHz profile; in particular, do not pass the 100-kHz 2026 Dataverse cohort to this 2025 workflow. The 2025 supplementary files have not yet been ingested, and the private CellVibe pilot recordings remain unanalyzed.
+
+## 2025 supplementary benchmark audit
+
+The publisher's 2025 supplementary peak table has been downloaded and audited, and the PCA workbook representation has been inspected. See [the audit](docs/2025-supplementary-benchmark-audit.md) for verified segment/frequency counts, checksums, source URLs, and the boundary between processed reference data and unavailable raw force-time traces.
