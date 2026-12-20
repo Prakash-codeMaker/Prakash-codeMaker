@@ -1,0 +1,11 @@
+sample_id	series_accession	cell_line	condition	treatment	time_value	time_unit	library_strategy	reference_assembly	reprocessing_notes
+GSM8137104	GSE261187	U-251MG	U251_DAC_2d	Decitabine	2	day	RNA-Seq	GRCh38	Paper methods: HISAT2, Picard duplicate removal, HTSeq-count; original annotation states log2 CPM for normalized expression.
+GSM8137105	GSE261187	U-251MG	U251_DAC_4d	Decitabine	4	day	RNA-Seq	GRCh38	Paper methods: HISAT2, Picard duplicate removal, HTSeq-count; original annotation states log2 CPM for normalized expression.
+GSM8137106	GSE261187	U-251MG	U251_DAC_4d	Decitabine	4	day	RNA-Seq	GRCh38	Paper methods: HISAT2, Picard duplicate removal, HTSeq-count; original annotation states log2 CPM for normalized expression.
+GSM8137107	GSE261187	U-251MG	U251_DAC_4d	Decitabine	4	day	RNA-Seq	GRCh38	Paper methods: HISAT2, Picard duplicate removal, HTSeq-count; original annotation states log2 CPM for normalized expression.
+GSM8137108	GSE261187	U-251MG	U251_DMSO_4d	DMSO	4	day	RNA-Seq	GRCh38	Vehicle control; paper methods: HISAT2, Picard duplicate removal, HTSeq-count.
+GSM8137109	GSE261187	U-251MG	U251_DMSO_4d	DMSO	4	day	RNA-Seq	GRCh38	Vehicle control; paper methods: HISAT2, Picard duplicate removal, HTSeq-count.
+GSM8804001	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
+GSM8804002	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
+GSM8804003	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
+GSM8804004	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
