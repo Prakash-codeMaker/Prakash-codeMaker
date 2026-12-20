@@ -6,13 +6,28 @@
     "bytes": 843615,
     "sha256": "c9d32945f4fcfcffd095631b027630f2d2de9c069a8d7790342b071075362b29"
   },
-  "archive_entries": ["Bead-RMS.xlsx","Cell 1-RMS.xlsx","Cell 2-RMS.xlsx","Cell 3-RMS.xlsx","Cell 4-RMS.xlsx","Cell 5-RMS.xlsx","combined.xlsx","FFT-Segments-RMS.py","FFT.py","fileRead.py","utils.py"],
+  "archive_entries": [
+    "Bead-RMS.xlsx",
+    "Cell 1-RMS.xlsx",
+    "Cell 2-RMS.xlsx",
+    "Cell 3-RMS.xlsx",
+    "Cell 4-RMS.xlsx",
+    "Cell 5-RMS.xlsx",
+    "combined.xlsx",
+    "FFT-Segments-RMS.py",
+    "FFT.py",
+    "fileRead.py",
+    "utils.py"
+  ],
   "raw_force_time_files_in_archive": false,
   "algorithm": {
     "time_window_seconds": 5,
     "target_time_separation_seconds": 25,
     "frequency_bin_width_hz": 25,
-    "frequency_range_hz": [0,5000],
+    "frequency_range_hz": [
+      0,
+      5000
+    ],
     "window": "numpy.hanning(N)",
     "fft": "numpy.fft.rfft",
     "psd": "abs(FFT)**2, DC removed, Nyquist excluded for even N; no division by N in this RMS path",
@@ -21,13 +36,47 @@
     "default_vs_actual_bin_width": "calculateRMS default is 50 Hz, while main caller passes 25 Hz"
   },
   "workbooks": {
-    "Bead-RMS.xlsx": {"dimension":"A1:AP202","time_columns":38,"frequency_rows":200,"duplicate_labels":0},
-    "Cell 1-RMS.xlsx": {"dimension":"A1:AO202","time_columns":37,"frequency_rows":200,"duplicate_labels":0},
-    "Cell 2-RMS.xlsx": {"dimension":"A1:AQ202","time_columns":39,"frequency_rows":200,"duplicate_labels":19},
-    "Cell 3-RMS.xlsx": {"dimension":"A1:AN202","time_columns":36,"frequency_rows":200,"duplicate_labels":14},
-    "Cell 4-RMS.xlsx": {"dimension":"A1:AT202","time_columns":42,"frequency_rows":200,"duplicate_labels":1},
-    "Cell 5-RMS.xlsx": {"dimension":"A1:BX202","time_columns":72,"frequency_rows":200,"duplicate_labels":11},
-    "combined.xlsx": {"dimension":"A1:G201","frequency_rows":200,"group_columns":6}
+    "Bead-RMS.xlsx": {
+      "dimension": "A1:AP202",
+      "time_columns": 38,
+      "frequency_rows": 200,
+      "duplicate_labels": 0
+    },
+    "Cell 1-RMS.xlsx": {
+      "dimension": "A1:AO202",
+      "time_columns": 37,
+      "frequency_rows": 200,
+      "duplicate_labels": 0
+    },
+    "Cell 2-RMS.xlsx": {
+      "dimension": "A1:AQ202",
+      "time_columns": 39,
+      "frequency_rows": 200,
+      "duplicate_labels": 17
+    },
+    "Cell 3-RMS.xlsx": {
+      "dimension": "A1:AN202",
+      "time_columns": 36,
+      "frequency_rows": 200,
+      "duplicate_labels": 10
+    },
+    "Cell 4-RMS.xlsx": {
+      "dimension": "A1:AT202",
+      "time_columns": 42,
+      "frequency_rows": 200,
+      "duplicate_labels": 1
+    },
+    "Cell 5-RMS.xlsx": {
+      "dimension": "A1:BX202",
+      "time_columns": 72,
+      "frequency_rows": 200,
+      "duplicate_labels": 7
+    },
+    "combined.xlsx": {
+      "dimension": "A1:G201",
+      "frequency_rows": 200,
+      "group_columns": 6
+    }
   },
   "interpretation": "RMS of frequency-domain PSD ordinates, not standard time-domain signal RMS and not the CVP |FFT|^2/N feature spectrum.",
   "reproducibility_boundary": "No raw .dat force-time recordings are included; rawData/*.dat are external inputs expected by the scripts."
