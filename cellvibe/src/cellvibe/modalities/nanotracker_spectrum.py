@@ -105,13 +105,13 @@ def compute_x_force_periodogram(
         abs(spectral_power_sum - windowed_signal_power) / windowed_signal_power
         if windowed_signal_power > 0 else 0.0
     )
-    peaks_above_1hz = [item for item in top_peaks if frequencies[item] >= 1.0]
+    peak_indices_above_1hz = [i for i in peaks if frequencies[i] >= 1.0]
     top_peaks_above_1hz = [
         {
             "frequency_hz": float(frequencies[i]),
             "psd_force_squared_per_hz": float(psd[i]),
         }
-        for i in peaks_above_1hz[:max_peaks]
+        for i in peak_indices_above_1hz[:max_peaks]
     ]
     return {
         "sample_count": int(signal.size),
