@@ -1,0 +1,79 @@
+{
+  "metadata_schema_version": "0.1.0",
+  "status": "template_only_not_yet_verified_against_instrument_export",
+  "recording_id": "BLINDED_RECORDING_ID",
+  "input_file": {
+    "original_filename": null,
+    "export_filename": null,
+    "file_format": null,
+    "sha256": null
+  },
+  "data_columns": {
+    "time_column": null,
+    "time_unit": null,
+    "sample_index_column": null,
+    "sample_rate_hz": null,
+    "signal_columns": [
+      {
+        "column_name": null,
+        "measurement_name": null,
+        "unit": null,
+        "channel": null
+      }
+    ]
+  },
+  "acquisition": {
+    "instrument_type": null,
+    "manufacturer": null,
+    "model": null,
+    "software": null,
+    "software_version": null,
+    "configured_sampling_rate_hz": null,
+    "channel_count": null,
+    "gain_or_amplification": null,
+    "filter_settings": null,
+    "calibration_reference": null,
+    "clock_origin": null,
+    "trigger_definition": null
+  },
+  "sample": {
+    "cell_line": "U251",
+    "blinded_sample_code": null,
+    "passage": null,
+    "biological_replicate_code": null,
+    "culture_condition": null,
+    "preparation_protocol_id": null
+  },
+  "exposure": {
+    "condition_code": null,
+    "exposure_type": null,
+    "waveform": null,
+    "frequency_hz": null,
+    "intensity_w_cm2": null,
+    "pressure_pa": null,
+    "duty_cycle_percent": null,
+    "pulse_repetition_frequency_hz": null,
+    "duration_s": null,
+    "transducer_model": null,
+    "transducer_distance_mm": null,
+    "coupling_medium": null,
+    "calibration_reference": null,
+    "temperature_before_c": null,
+    "temperature_after_c": null
+  },
+  "imaging": {
+    "modality": null,
+    "instrument_model": null,
+    "objective_magnification": null,
+    "pixel_size_um": null,
+    "frame_interval_s": null,
+    "exposure_time_ms": null,
+    "illumination_or_channel": null
+  },
+  "processing_history": [],
+  "notes": [
+    "Replace null values only with information from the acquisition record or instrument export.",
+    "Do not infer missing units, settings, exposure values or acquisition parameters.",
+    "Keep this metadata file paired with an unchanged copy of the exported recording."
+  ]
+}
