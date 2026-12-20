@@ -71,8 +71,9 @@ def main() -> int:
             "accession": "GSE261187",
             "matrix": args.gse261187,
             "metadata": manifests / "GSE261187_U251_sample_metadata.tsv",
-            "data_kind": "unverified_expression",
-            "source_scale_note": "GEO sample annotations describe CPM, but the downloaded matrix contains negative values; the exact transformation is not stated in the accessible GEO records.",
+            "data_kind": "normalized_expression",
+            "normalization_method": "log2 counts per million (log2 CPM), as stated in the associated paper's bulk RNA-seq methods",
+            "source_scale_note": "GEO sample annotations call the supplementary matrix CPM; the associated paper specifies log2 counts per million as normalized gene-expression values.",
             "expected_samples": [
                 "GSM8137104",
                 "GSM8137105",
@@ -119,6 +120,7 @@ def main() -> int:
             series_accession=spec["accession"],
             organism="Homo sapiens",
             blank_value_policy=spec.get("blank_value_policy", "error"),
+            normalization_method=spec.get("normalization_method"),
         )
 
         report["matrix"]["source_scale_note"] = spec["source_scale_note"]
@@ -149,6 +151,7 @@ def main() -> int:
             "size_bytes": matrix.stat().st_size,
             "sha256": sha256(matrix),
             "data_kind": spec["data_kind"],
+            "normalization_method": spec.get("normalization_method"),
             "expected_sample_ids_verified": True,
             "group_counts": groups,
             "report": f"{spec['accession']}_qc.json",
