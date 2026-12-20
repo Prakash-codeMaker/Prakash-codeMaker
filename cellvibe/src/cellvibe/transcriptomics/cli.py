@@ -39,6 +39,12 @@ def main() -> int:
     parser.add_argument("--series-accession", help="GEO series accession, e.g. GSE261187")
     parser.add_argument("--organism", help="Organism as stated by the source")
     parser.add_argument(
+        "--blank-value-policy",
+        choices=("error", "skip", "zero"),
+        default="error",
+        help="How to handle blank matrix cells (default: error; skip keeps them missing)",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=Path("cellvibe_rnaseq_qc.json"),
@@ -58,6 +64,7 @@ def main() -> int:
             gene_id_column=args.gene_id_column,
             series_accession=args.series_accession,
             organism=args.organism,
+            blank_value_policy=args.blank_value_policy,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
