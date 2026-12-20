@@ -10,6 +10,8 @@
 :root{color-scheme:dark;--bg:#0c100e;--panel:#121916;--panel2:#17211c;--ink:#eef4ef;--muted:#94a39a;--line:#29372f;--accent:#b5f36f;--accent2:#78c8a5;--bad:#ff927f;--warn:#f0c674;--good:#9be0a8;--grid:#26342c;--shadow:0 18px 60px rgba(0,0,0,.25)}
 :root[data-theme="light"]{color-scheme:light;--bg:#f3f5f1;--panel:#fff;--panel2:#f6f8f5;--ink:#152019;--muted:#627066;--line:#dbe4dc;--accent:#306c45;--accent2:#267c69;--bad:#b64231;--warn:#926515;--good:#267344;--grid:#e5ece6;--shadow:0 18px 60px rgba(35,55,40,.08)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:3px}button,input,select{font:inherit}.shell{width:min(1440px,calc(100% - 48px));margin:auto}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.03em}.mark{width:30px;height:30px;border:1px solid var(--accent);border-radius:9px;display:grid;place-items:center;color:var(--accent);font-size:16px}.brand small{display:block;color:var(--muted);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:9px}.top-actions{display:flex;align-items:center;gap:10px}.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:11px}.dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 15%,transparent)}.iconbtn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;transition:.18s ease}.iconbtn{width:38px;height:38px;display:grid;place-items:center}.btn:hover,.iconbtn:hover{border-color:var(--accent);transform:translateY(-1px)}.btn.primary{background:var(--accent);color:#101810;border-color:var(--accent);font-weight:700}.btn.ghost{background:transparent}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}.hero{padding:42px 0 28px;display:flex;align-items:flex-end;justify-content:space-between;gap:26px}.eyebrow{color:var(--accent);font-weight:700;font-size:10px;letter-spacing:.17em;text-transform:uppercase}.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.03;letter-spacing:-.065em;margin:10px 0 12px;font-weight:650}.hero p{max-width:680px;color:var(--muted);margin:0;font-size:15px}.hero-meta{min-width:210px;text-align:right;color:var(--muted);font-size:11px}.hero-meta strong{display:block;color:var(--ink);font-size:13px}.notice{border:1px solid color-mix(in srgb,var(--accent2) 36%,var(--line));border-left:3px solid var(--accent2);border-radius:12px;background:var(--panel);padding:13px 16px;color:var(--muted);font-size:12px;margin-bottom:22px}.notice strong{color:var(--ink)}.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.panel-head{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.panel-head h2{margin:0;font-size:13px;letter-spacing:-.02em}.panel-body{padding:18px}.step{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase}.drop{border:1px dashed #53675a;border-radius:13px;background:var(--panel2);padding:23px 16px;text-align:center;transition:.18s}.drop.drag{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--panel2))}.drop .glyph{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;margin:0 auto 12px;color:var(--accent);font-size:19px}.drop strong{display:block;font-size:13px}.drop p{font-size:11px;color:var(--muted);margin:5px 0 13px}.file-meta{font-size:11px;color:var(--muted);margin-top:10px;overflow-wrap:anywhere}.field{margin-top:17px}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.field input,.field select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 11px;outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}.field .hint{color:var(--muted);font-size:10px;margin-top:5px}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.actions .btn{flex:1}.smallprint{font-size:10px;color:var(--muted);margin:14px 0 0;line-height:1.55}.smallprint strong{color:var(--ink)}.statusline{margin-top:12px;font-size:11px;color:var(--muted);min-height:18px}.statusline.error{color:var(--bad)}.statusline.success{color:var(--good)}.maincol{display:grid;gap:18px}.empty{min-height:360px;display:grid;place-items:center;text-align:center;padding:35px}.empty .glyph{font-size:32px;color:var(--accent);margin-bottom:10px}.empty h2{margin:0 0 6px;font-size:18px}.empty p{max-width:420px;color:var(--muted);font-size:12px;margin:0}.results{display:none}.results.visible{display:grid;gap:18px}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.metric{padding:14px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}.metric label{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}.metric strong{display:block;font-size:20px;font-weight:650;letter-spacing:-.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chart-panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;overflow:hidden}.chart-title{padding:15px 16px 2px;display:flex;justify-content:space-between;gap:10px;align-items:center}.chart-title h3{font-size:12px;margin:0}.chart-title span{font-size:10px;color:var(--muted)}.chart-wrap{padding:8px 12px 12px}.chart-wrap canvas{display:block;width:100%;height:225px}.chart-foot{border-top:1px solid var(--line);padding:9px 14px;color:var(--muted);font-size:10px}.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.subpanel{padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}.subpanel h3{margin:0 0 12px;font-size:12px}.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.kv strong{text-align:right;font-weight:600;overflow-wrap:anywhere}.badge{display:inline-flex;padding:4px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:10px}.badge.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}.band-list{display:grid;gap:8px}.band{display:grid;grid-template-columns:110px 1fr 48px;gap:10px;align-items:center;font-size:10px}.bar{height:7px;border-radius:10px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent2);border-radius:10px}.band strong{text-align:right}.ledger{display:grid;gap:8px}.ledger-row{display:flex;gap:9px;align-items:flex-start;font-size:11px;color:var(--muted)}.ledger-row b{color:var(--ink);font-weight:600}.ledger-icon{flex:0 0 18px;width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:var(--panel2);color:var(--accent);font-size:10px}.bottom-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bottom-actions p{font-size:10px;color:var(--muted);margin:0}.download-row{display:flex;gap:8px;flex-wrap:wrap}.footer{padding:35px 0 45px;margin-top:32px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:10px}.footer a{color:var(--muted)}.hidden{display:none!important}input[type=file]{display:none}@media(max-width:1000px){.layout{grid-template-columns:290px minmax(0,1fr)}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.shell{width:min(100% - 28px,720px)}.hero{display:block;padding:32px 0 20px}.hero-meta{text-align:left;margin-top:18px}.layout{grid-template-columns:1fr}.chart-grid,.data-grid{grid-template-columns:1fr}.chart-wrap canvas{height:210px}.topbar{height:62px}.pill{display:none}.footer{display:block}.footer span{display:block;margin-top:8px}}@media(max-width:420px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:17px}.field-row{grid-template-columns:1fr}.top-actions .btn{padding:8px 9px;font-size:11px}}
+
+.py-report{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--panel2)}.py-report summary{font-size:11px;cursor:pointer;color:var(--accent)}.py-report pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;font-size:10px;color:var(--muted);line-height:1.5}.py-metric{min-width:0}.py-result-panel{margin-top:18px}
 </style>
 </head>
 <body>
@@ -42,11 +44,11 @@
     <div class="panel-body">
       <div class="drop" id="dropZone">
         <div class="glyph">↥</div>
-        <strong>Drop a CSV file here</strong>
+        <strong>Drop a CSV or instrument export</strong>
         <p>or choose a file from this device</p>
-        <button class="btn" id="chooseBtn" type="button">Choose CSV</button>
-        <input type="file" id="fileInput" accept=".csv,text/csv">
-        <div class="file-meta" id="fileMeta">No file selected · max 20 MB / 250,000 rows</div>
+        <button class="btn" id="chooseBtn" type="button">Choose file</button>
+        <input type="file" id="fileInput" accept=".csv,.txt,.dat,text/csv,text/plain">
+        <div class="file-meta" id="fileMeta">No file selected · browser preview 20 MB / 250k rows · Python bridge up to 512 MB</div>
       </div>
       <div class="field">
         <label for="sourceType">Data source classification</label>
@@ -57,6 +59,25 @@
           <option value="public_reference">Public reference data</option>
         </select>
         <div class="hint">A declaration supplied by you; never inferred from the file.</div>
+      </div>
+      <div class="field">
+        <label for="pythonMode">Python analysis format</label>
+        <select id="pythonMode">
+          <option value="csv">Generic CSV · time_s, signal</option>
+          <option value="nanotracker">JPK NanoTracker 2 · TEXT EXPORT</option>
+        </select>
+        <div class="hint">Uses the existing Python QC package on your computer, not a cloud processing API.</div>
+      </div>
+      <div class="field hidden" id="spectrumOption">
+        <label><input id="includePythonSpectrum" type="checkbox" checked style="width:auto;margin-right:7px"> Calculate NanoTracker X-force spectrum (SciPy)</label>
+      </div>
+      <div class="field">
+        <div class="actions">
+          <button class="btn" id="connectPythonBtn" type="button">Connect local Python</button>
+          <button class="btn primary" id="runPythonBtn" type="button" disabled>Run Python analysis</button>
+        </div>
+        <div class="statusline" id="bridgeStatus" role="status" aria-live="polite">Python bridge disconnected. Start it on this computer, then connect.</div>
+        <p class="smallprint"><a href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe#browser-workbench--local-python-bridge" target="_blank" rel="noopener">Setup guide (Windows / macOS / Linux) ↗</a></p>
       </div>
       <div class="field-row">
         <div class="field">
@@ -139,6 +160,19 @@
         </div>
       </div>
     </section>
+
+    <section class="panel hidden py-result-panel" id="pythonPanel">
+      <div class="panel-head"><h2><span class="step">03 / Python</span> &nbsp;Local scientific pipeline result</h2><span class="badge good" id="pythonBadge">Executed locally</span></div>
+      <div class="panel-body">
+        <div class="metric-grid" id="pythonMetrics"></div>
+        <div class="data-grid" style="margin-top:12px">
+          <section class="subpanel"><h3>Execution & provenance</h3><div class="ledger" id="pythonExecution"></div></section>
+          <section class="subpanel"><h3>Warnings & scientific scope</h3><div class="ledger" id="pythonNotes"></div></section>
+        </div>
+        <details class="py-report"><summary>Inspect complete Python report JSON</summary><pre id="pythonJson"></pre></details>
+        <div class="actions"><button class="btn primary" id="downloadPythonReport" type="button">Download Python report ↧</button></div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -151,8 +185,8 @@
 <script>
 (function(){
 "use strict";
-const MAX_FILE_BYTES=20*1024*1024,MAX_ROWS=250000,MAX_FFT=131072,APP_VERSION="0.1.0";
-let current=null,currentReport=null,currentSpectrum=null,currentFileName="";
+const MAX_FILE_BYTES=20*1024*1024,MAX_PYTHON_BYTES=512*1024*1024,MAX_ROWS=250000,MAX_FFT=131072,APP_VERSION="0.2.0",PYTHON_BRIDGE="http://127.0.0.1:8765";
+let current=null,currentReport=null,currentSpectrum=null,currentFileName="",selectedFile=null,pythonConnected=false,currentPythonReport=null;
 const $=id=>document.getElementById(id);
 const fileInput=$("fileInput"),drop=$("dropZone"),status=$("status");
 
@@ -315,25 +349,133 @@ async function analyseText(text,fileName,file){
 }
 async function loadFile(file){
   if(!file)return;
-  if(file.size>MAX_FILE_BYTES){setStatus("File exceeds 20 MB. Use the Python package for larger files.","error");return;}
-  if(!file.name.toLowerCase().endsWith(".csv")&&file.type!=="text/csv"){setStatus("Please choose a CSV file.","error");return;}
-  $("analyseBtn").disabled=true;$("fileMeta").textContent=file.name+" · "+fmt(file.size,1)+" bytes";
-  try{const text=await file.text();await analyseText(text,file.name,file);}
-  catch(e){setStatus(e&&e.message?e.message:"Could not analyse the selected file.","error");}
-  finally{$("analyseBtn").disabled=false;}
+  const lower=file.name.toLowerCase(),isCSV=lower.endsWith(".csv")||file.type==="text/csv",isNano=lower.endsWith(".txt")||lower.endsWith(".dat");
+  if(file.size>MAX_PYTHON_BYTES){setStatus("File exceeds the local Python bridge limit of 512 MB.","error");return;}
+  if(!isCSV&&!isNano){setStatus("Choose a CSV or a JPK NanoTracker TEXT EXPORT (.txt / .dat).","error");return;}
+  selectedFile=file;
+  $("pythonMode").value=isNano?"nanotracker":"csv";
+  $("spectrumOption").classList.toggle("hidden",!isNano);
+  $("runPythonBtn").disabled=!pythonConnected;
+  $("fileMeta").textContent=file.name+" · "+fmt(file.size,1)+" bytes";
+  $("analyseBtn").disabled=true;
+  $("pythonPanel").classList.add("hidden");
+  if(isNano){setStatus("NanoTracker text export selected. Connect local Python and run the instrument-specific parser.");return;}
+  if(file.size>MAX_FILE_BYTES){setStatus("Large CSV selected. Use the local Python pipeline; browser preview is limited to 20 MB.");return;}
+  try{const text=await file.text();await analyseText(text,file.name,file);$("analyseBtn").disabled=false;}
+  catch(e){setStatus((e&&e.message?e.message:"Could not preview the selected CSV.")+" You can still try the Python pipeline.","error");}
 }
 function demo(){
-  fileInput.value="";
+  fileInput.value="";selectedFile=null;currentPythonReport=null;$("runPythonBtn").disabled=true;
   const n=4096,fs=1000,rows=["time_s,signal"];
   let seed=73491;
   for(let i=0;i<n;i++){seed=(seed*1664525+1013904223)>>>0;const noise=((seed/4294967296)-.5)*.12;const v=.72*Math.sin(2*Math.PI*24*i/fs)+.24*Math.sin(2*Math.PI*83*i/fs)+noise;rows.push((i/fs).toFixed(6)+","+v.toFixed(9));}
   $("sourceType").value="synthetic";$("signalUnit").value="a.u.";$("sampleLabel").value="synthetic-demo-24hz-83hz";$("fileMeta").textContent="Generated synthetic example · "+n.toLocaleString()+" rows";
-  $("analyseBtn").disabled=true;analyseText(rows.join("\n"),"cellvibe_synthetic_demo.csv",null).catch(e=>setStatus(e.message,"error")).finally(()=>$("analyseBtn").disabled=false);
+  const csvText=rows.join("\n");selectedFile=new File([csvText],"cellvibe_synthetic_demo.csv",{type:"text/csv"});$("pythonMode").value="csv";$("spectrumOption").classList.add("hidden");$("runPythonBtn").disabled=!pythonConnected;
+  $("analyseBtn").disabled=true;analyseText(csvText,"cellvibe_synthetic_demo.csv",null).catch(e=>setStatus(e.message,"error")).finally(()=>$("analyseBtn").disabled=false);
 }
 function download(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function setBridgeStatus(message,kind){$("bridgeStatus").textContent=message;$("bridgeStatus").className="statusline"+(kind?" "+kind:"");}
+async function connectPython(){
+  setBridgeStatus("Checking the Python service on this computer…");
+  try{
+    const response=await fetch(PYTHON_BRIDGE+"/health",{method:"GET",mode:"cors",cache:"no-store"});
+    const health=await response.json();
+    if(!response.ok||!health.ok)throw new Error(health.error||"Local Python service did not return a healthy response.");
+    pythonConnected=true;$("runPythonBtn").disabled=!selectedFile;
+    $("connectPythonBtn").textContent="Reconnect local Python";
+    $("connectPythonBtn").classList.add("primary");
+    setBridgeStatus("Connected · Python "+health.python_version+" · CellVibe package "+health.cellvibe_package_version,"success");
+  }catch(e){
+    pythonConnected=false;$("runPythonBtn").disabled=true;
+    setBridgeStatus("Could not connect. Start the bridge with cellvibe-serve and keep its terminal open. "+(e&&e.message?e.message:""),"error");
+  }
+}
+function renderPythonReport(report,mode){
+  currentPythonReport=report;
+  const metrics=[];
+  if(mode==="csv"){
+    const s=report.summary||{};
+    metrics.push(["Valid samples",s.sample_count,"Rows accepted by Python"]);
+    metrics.push(["Duration",fmt(s.duration_s,5)+" s","Last minus first timestamp"]);
+    metrics.push(["Sampling rate",fmtRate(s.estimated_sampling_rate_hz),"Median interval estimate"]);
+    metrics.push(["Interval CV",fmt((s.sample_interval_cv||0)*100,5)+"%","Timing variation"]);
+    metrics.push(["Mean signal",fmt(s.mean_signal,7),$("signalUnit").value.trim()||"Native units"]);
+    metrics.push(["Peak-to-peak",fmt(s.peak_to_peak,7),"Descriptive range"]);
+  }else{
+    const s=report.summary||{},t=s.time||{},x=(s.channel_statistics||{}).xSignal1||{};
+    metrics.push(["Parsed points",s.actual_point_count,"Rows read by streaming parser"]);
+    metrics.push(["Duration",fmt(t.elapsed_time_span_s,5)+" s","Observed timestamp span"]);
+    metrics.push(["Sampling rate",fmtRate(t.estimated_sampling_rate_hz),"Timestamp-derived"]);
+    metrics.push(["Interval CV",fmt((t.sample_interval_cv||0)*100,5)+"%","Timing variation"]);
+    metrics.push(["xSignal1 mean",fmt(x.mean,7),x.unit||"Declared unit"]);
+    metrics.push(["xSignal1 peak-to-peak",fmt(x.peak_to_peak,7),x.unit||"Declared unit"]);
+    const period=report.spectrum&&report.spectrum.periodogram;
+    if(period&&period.top_local_peaks&&period.top_local_peaks.length){
+      metrics.push(["Top spectral peak",fmt(period.top_local_peaks[0].frequency_hz,4)+" Hz","Single-recording exploratory spectrum"]);
+      metrics.push(["Frequency resolution",fmt(period.frequency_resolution_hz,6)+" Hz","Python / SciPy periodogram"]);
+    }
+  }
+  $("pythonMetrics").innerHTML=metrics.map(m=>'<div class="metric py-metric"><label>'+escapeHtml(m[0])+'</label><strong>'+escapeHtml(String(m[1]??"—"))+'</strong><small>'+escapeHtml(m[2])+'</small></div>').join("");
+  const execution=report.execution||{};
+  const source=report.input||report.summary?.source||{};
+  const hash=source.sha256||"Unavailable";
+  $("pythonExecution").innerHTML=[
+    ["✓","Engine: "+(execution.engine||"CellVibe Python")],
+    ["✓","Python: "+(execution.python_version||"unknown")+" · package "+(report.tool_version||"unknown")],
+    ["✓","Input: "+(source.filename||"uploaded file")+" · "+fmt(source.size_bytes||0,1)+" bytes"],
+    ["✓","SHA-256: "+hash],
+    ["✓","Processing location: this computer; temporary upload removed after processing."]
+  ].map(x=>'<div class="ledger-row"><span class="ledger-icon">'+x[0]+'</span><span>'+escapeHtml(x[1])+'</span></div>').join("");
+  const warnings=mode==="csv"?(report.scope?.limitations||[]):(report.summary?.warnings||[]);
+  const notes=warnings.map(w=>["!",w]);
+  if(mode==="nanotracker"){
+    const sp=report.spectrum||{};
+    if(sp.status==="computed"){
+      const p=sp.periodogram||{};
+      notes.push(["✓","SciPy periodogram computed for "+(sp.channel||"xSignal1")+" in declared "+(sp.unit||"native")+" units."]);
+      if(p.top_local_peaks?.length)notes.push(["i","Highest local peak: "+fmt(p.top_local_peaks[0].frequency_hz,5)+" Hz."]);
+      notes.push(["!","Single recording only; no cohort comparison or statistical inference."]);
+    }else notes.push(["i",sp.reason||sp.note||"Spectrum not requested."]);
+  }
+  notes.push(["!","No biological interpretation or treatment-effect claim was generated."]);
+  $("pythonNotes").innerHTML=notes.map(x=>'<div class="ledger-row"><span class="ledger-icon">'+x[0]+'</span><span>'+escapeHtml(x[1])+'</span></div>').join("");
+  $("pythonJson").textContent=JSON.stringify(report,null,2);
+  $("pythonPanel").classList.remove("hidden");
+  $("pythonBadge").textContent="Python executed locally";
+}
+async function runPythonAnalysis(){
+  if(!selectedFile){setBridgeStatus("Choose a CSV or NanoTracker file first.","error");return;}
+  if(!pythonConnected){await connectPython();if(!pythonConnected)return;}
+  if(selectedFile.size>MAX_PYTHON_BYTES){setBridgeStatus("File exceeds the 512 MB local bridge limit.","error");return;}
+  const mode=$("pythonMode").value;
+  if(mode==="csv"&&!selectedFile.name.toLowerCase().endsWith(".csv")){setBridgeStatus("CSV mode requires a .csv file.","error");return;}
+  if(mode==="nanotracker"&&!/[.](txt|dat)$/i.test(selectedFile.name)){setBridgeStatus("NanoTracker mode requires a JPK TEXT EXPORT .txt or .dat file.","error");return;}
+  $("runPythonBtn").disabled=true;$("runPythonBtn").textContent="Running Python…";
+  setBridgeStatus("Sending the file to 127.0.0.1. It is processed on this computer, not in the cloud…");
+  try{
+    const query="?mode="+encodeURIComponent(mode)+"&spectrum="+($("includePythonSpectrum").checked?"1":"0");
+    const response=await fetch(PYTHON_BRIDGE+"/api/analyze"+query,{
+      method:"POST",mode:"cors",cache:"no-store",
+      headers:{"Content-Type":"application/octet-stream","X-CellVibe-Filename":encodeURIComponent(selectedFile.name)},
+      body:selectedFile
+    });
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||"Python analysis failed with HTTP "+response.status);
+    renderPythonReport(payload,mode);
+    setBridgeStatus("Python analysis complete. The local bridge processed the input and removed its temporary copy.","success");
+  }catch(e){
+    setBridgeStatus("Python analysis failed: "+(e&&e.message?e.message:"Could not reach the local service."),"error");
+  }finally{
+    $("runPythonBtn").disabled=!selectedFile||!pythonConnected;$("runPythonBtn").textContent="Run Python analysis";
+  }
+}
 $("chooseBtn").addEventListener("click",()=>fileInput.click());
 fileInput.addEventListener("change",e=>loadFile(e.target.files[0]));
-$("analyseBtn").addEventListener("click",()=>{const f=fileInput.files[0];if(f)loadFile(f);});
+$("analyseBtn").addEventListener("click",()=>{if(selectedFile)loadFile(selectedFile);});
+$("connectPythonBtn").addEventListener("click",connectPython);
+$("runPythonBtn").addEventListener("click",runPythonAnalysis);
+$("pythonMode").addEventListener("change",()=>{$("spectrumOption").classList.toggle("hidden",$("pythonMode").value!=="nanotracker");});
+$("downloadPythonReport").addEventListener("click",()=>{if(currentPythonReport)download("cellvibe_python_qc_report.json",JSON.stringify(currentPythonReport,null,2)+"\n","application/json");});
 $("demoBtn").addEventListener("click",demo);
 $("downloadReport").addEventListener("click",()=>{if(!currentReport)return;currentReport=buildReport(currentFileName,currentReport.input.sha256,current,currentSpectrum);download("cellvibe_qc_report.json",JSON.stringify(currentReport,null,2)+"\n","application/json");});
 $("downloadSpectrum").addEventListener("click",()=>{if(!currentSpectrum||!currentSpectrum.available)return;const s=currentSpectrum,lines=["frequency_hz,psd_native_squared_per_hz"];for(let i=0;i<s.frequencies.length;i++)lines.push(s.frequencies[i]+","+s.psd[i]);download("cellvibe_spectrum_preview.csv",lines.join("\n")+"\n","text/csv");});
