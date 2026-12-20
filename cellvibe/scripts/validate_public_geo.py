@@ -7,6 +7,7 @@ against committed sample manifests and writes deterministic JSON QC reports.
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -28,6 +29,23 @@ def write_json(path: Path, value: object) -> None:
         json.dumps(value, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+
+
+def print_matrix_header(path: Path, accession: str) -> None:
+    """Print only the public matrix header to CI logs for sample mapping checks."""
+    opener = gzip.open if path.suffix.lower() == ".gz" else open
+    with opener(path, "rt", encoding="utf-8-sig", newline="") as handle:
+        for line in handle:
+            text = line.rstrip("\r\n")
+            if not text or text.startswith("!") or text.startswith("#"):
+                continue
+            fields = text.split("\t")
+            print(
+                f"{accession} matrix header ({len(fields)} fields): "
+                + json.dumps(fields, ensure_ascii=False)
+            )
+            return
+    raise ValueError(f"{accession}: no data header found in {path}")
 
 
 def main() -> int:
@@ -80,6 +98,7 @@ def main() -> int:
         matrix = spec["matrix"]
         if not matrix.is_file():
             raise FileNotFoundError(f"Downloaded GEO matrix not found: {matrix}")
+        print_matrix_header(matrix, spec["accession"])
         report = inspect_expression_matrix(
             matrix,
             data_kind=spec["data_kind"],
