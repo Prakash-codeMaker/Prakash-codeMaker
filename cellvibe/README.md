@@ -70,33 +70,43 @@ These paths have different units, calibration requirements and endpoints. A shar
 
 ## Transcriptomics matrix inspection
 
-A separate, conservative RNA-seq ingestion path validates gene/feature-by-sample TSV matrices and sample metadata. It supports plain TSV, gzip-compressed TSV and the data-table section of GEO Series Matrix files.
+A separate RNA-seq ingestion path validates gene/feature-by-sample TSV matrices and sample metadata. It supports plain TSV, gzip-compressed TSV and GEO Series Matrix table sections.
 
 Declared matrix scales:
 
 - `raw_counts`: non-negative integer counts only.
 - `estimated_counts`: non-negative fractional or integer estimated counts.
-- `normalized_expression`: processed expression values; negative values are permitted but trigger a warning because the exact transform must be known.
-- `unverified_expression`: finite numeric values whose source scale or transformation has not been established. Do not use this type for count-model or normalized-expression inference.
+- `normalized_expression`: processed expression values. Record the source normalization method; negative values are compatible with documented log-transformed scales such as log2 CPM.
+- `unverified_expression`: finite numeric values whose source scale or processing stage has not been established. Do not use this type for count-model or normalized-expression inference.
 
-The validator also supports explicit `matrix_column` mappings from stable sample IDs (such as GSM accessions) to the actual labels used in a supplementary matrix. A blank first feature-column header is labelled `feature_id` for structural inspection only.
+The validator supports explicit `matrix_column` mappings from stable sample IDs (such as GSM accessions) to the exact titles used in supplementary matrices. A blank first feature-column heading is labelled `feature_id` for structural inspection only.
 
 Blank cells are errors by default. The caller may explicitly choose `--blank-value-policy skip` to leave them missing and report their number, or `zero` to fill them with zero. CellVibe never silently imputes missing expression values.
 
 ### Real public GEO data checks
 
-The first official NCBI downloads uncovered source-file issues that synthetic fixtures did not show:
+The official NCBI supplementary files have been downloaded and inspected:
 
-- **GSE261187:** the supplementary file is called `GSE261187_CPM.txt.gz`. GEO sample annotations call it CPM, while the associated paper's bulk RNA-seq methods explicitly state that normalized gene-expression values were calculated as log₂ counts per million. The negative values in the file are therefore compatible with log₂-CPM values. CellVibe records it as `normalized_expression` with the documented `log2 CPM` method. The six U251 matrix columns are titled `U251.DAC.2d`, `U251.DAC.4d.3`, `U251.DAC.4d.2`, `U251.DAC.4d.1`, `U251.DMSO.2` and `U251.DMSO.1`. The manifest maps each title to its GSM accession.
-- **GSE290025:** the file is named `GSE290025_miRseq_raw_read_counts.tsv.gz`, but the actual matrix uses columns `M_Ctl_1` to `M_Ctl_4`, has a blank first feature-column header, contains fractional values and includes blank cells. These findings make the numeric scale unverified. The manifest maps the four GSM IDs to the actual matrix column titles. In the real-data check, blank cells are skipped and reported, not converted to zero.
+- **GSE261187:** GEO labels the supplementary matrix CPM, and the associated bulk RNA-seq paper explicitly states that the normalized gene-expression values were log2 counts per million. Negative values in the downloaded matrix are therefore consistent with log2 CPM. CellVibe records it as `normalized_expression` with the `log2 counts per million (log2 CPM)` method. Six U251 sample-title columns are explicitly mapped to their GSM accessions.
+- **GSE290025:** the file uses columns `M_Ctl_1` to `M_Ctl_4`, has a blank first feature-column header, fractional values and missing cells. The associated paper describes basal U-251 miRNA sequencing; it says raw mature-miRNA counts were imported into edgeR and upper-quartile normalized, but the public record does not establish whether the deposited file is pre- or post-normalization. CellVibe retains `unverified_expression` and skips/reports blank cells without treating them as zero.
 
-GEO currently lists four DMSO U251 samples for GSE290025 although its overall-design text says four samples per group. No comparator group is present in the displayed sample list. Neither dataset is used here to claim a treatment effect. The GSE261187 2-day DAC group has one sample and no listed matched 2-day DMSO sample; the 4-day groups have three DAC and two DMSO samples.
+GSE261187 has one DAC 2-day sample, three DAC 4-day samples and two DMSO 4-day samples; the 2-day DAC sample has no matched 2-day DMSO sample. GSE290025 has four visible DMSO baseline samples only. The radiation-response experiments in its associated paper were conducted separately using qRT-PCR and AGO2-RIP; no irradiated sequencing group appears in the visible GEO sample list. Neither dataset is used to claim a treatment effect.
 
-The real-data validator downloads both official GEO supplementary files on a GitHub Actions runner, checks sample mappings and group counts, computes file checksums and publishes JSON QC reports as a workflow artifact:
+### Commands
 
-[CellVibe public GEO data validation workflow](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/workflows/cellvibe-public-geo-validation.yml)
+For GSE261187:
 
-Example for a matrix with unresolved numeric semantics:
+~~~bash
+cellvibe-rnaseq-inspect path/to/GSE261187_CPM.txt.gz \
+  --data-kind normalized_expression \
+  --normalization-method "log2 counts per million (log2 CPM)" \
+  --metadata examples/geo/GSE261187_U251_sample_metadata.tsv \
+  --series-accession GSE261187 \
+  --organism "Homo sapiens" \
+  --output reports/GSE261187_qc.json
+~~~
+
+For GSE290025:
 
 ~~~bash
 cellvibe-rnaseq-inspect path/to/GSE290025_miRseq_raw_read_counts.tsv.gz \
@@ -107,6 +117,10 @@ cellvibe-rnaseq-inspect path/to/GSE290025_miRseq_raw_read_counts.tsv.gz \
   --blank-value-policy skip \
   --output reports/GSE290025_qc.json
 ~~~
+
+The public-data workflow downloads both matrices, checks their sample mappings and group counts, writes checksums and QC reports, and generates exploratory sample-level PCA/correlation and missingness-aware miRNA summaries. These outputs are descriptive only; no differential expression or p-values are calculated.
+
+[Run the public GEO validation workflow](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/workflows/cellvibe-public-geo-validation.yml)
 
 See [transcriptomics analysis contract](docs/analysis-contracts.md#4-transcriptomics-contract) and the [public GEO dataset notes](references/public-u251-reference-sources.md).
 
