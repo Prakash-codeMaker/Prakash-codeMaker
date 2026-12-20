@@ -1,0 +1,77 @@
+name: CellVibe public U251 NanoTracker sample validation
+
+on:
+  push:
+    paths:
+      - ".github/workflows/cellvibe-nanotracker-public-sample.yml"
+      - "cellvibe/src/cellvibe/modalities/jpk_nanotracker.py"
+      - "cellvibe/src/cellvibe/modalities/nanotracker_cli.py"
+      - "cellvibe/examples/public-data/harvard_u251_nanotracker_excerpt.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-public-nanotracker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cellvibe
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CellVibe
+        run: python -m pip install -e ".[dev]"
+
+      - name: Download one small public U251 NanoTracker export
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            --output "$RUNNER_TEMP/force-save-2025.01.31-18.12.11.610.txt" \
+            "https://dataverse.harvard.edu/api/access/datafile/13106613"
+
+      - name: Verify the Dataverse MD5 checksum
+        run: |
+          echo "26373c8598172fb4fe14e38101b6a78a  $RUNNER_TEMP/force-save-2025.01.31-18.12.11.610.txt" | md5sum --check
+
+      - name: Parse the complete public JPK NanoTracker file
+        run: |
+          cellvibe-nanotracker-inspect \
+            "$RUNNER_TEMP/force-save-2025.01.31-18.12.11.610.txt" \
+            --output "$RUNNER_TEMP/cellvibe-nanotracker-qc.json"
+
+      - name: Print key validation results
+        run: |
+          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" <<'PY'
+          import json
+          import sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          print(json.dumps({
+              "filename": report["source"]["filename"],
+              "source_size_bytes": report["source"]["size_bytes"],
+              "source_sha256": report["source"]["sha256"],
+              "instrument": report["instrument"],
+              "source_software": report["source_software"],
+              "declared_point_count": report["declared_point_count"],
+              "actual_point_count": report["actual_point_count"],
+              "elapsed_time_span_s": report["time"]["elapsed_time_span_s"],
+              "estimated_sampling_rate_hz": report["time"]["estimated_sampling_rate_hz"],
+              "columns": report["columns"],
+              "units": report["units"],
+              "warnings": report["warnings"],
+          }, indent=2))
+          PY
+
+      - name: Upload real recording QC report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellvibe-public-u251-nanotracker-sample-qc
+          path: ${{ runner.temp }}/cellvibe-nanotracker-qc.json
+          if-no-files-found: error
+          retention-days: 30
