@@ -36,7 +36,7 @@ def inspect_tiff_metadata(path: str | Path) -> dict[str, Any]:
     except ImportError as exc:
         raise ModalityValidationError(
             "TIFF inspection requires tifffile. Install with: "
-            "python -m pip install -e ".[imaging]""
+            "python -m pip install -e \'.[imaging]'"
         ) from exc
 
     try:
