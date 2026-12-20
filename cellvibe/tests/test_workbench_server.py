@@ -97,6 +97,15 @@ def test_workspace_store_versions_and_preserves_blinded_records(tmp_path: Path) 
     sample_id = sample_view["samples"][0]["id"]
     with pytest.raises(ValueError, match="study-specific analysis method"):
         store.lock_design(experiment_id, "Premature lock attempt.")
+    with pytest.raises(ValueError, match="Replace the draft placeholder"):
+        store.add_config(
+            experiment_id,
+            {
+                "analysis_method": "DRAFT PLACEHOLDER — define the method",
+                "predeclared_qc_rules": "DRAFT PLACEHOLDER — define the rules",
+                "change_reason": "Attempt to preserve draft",
+            },
+        )
     versioned = store.add_config(
         experiment_id,
         {
