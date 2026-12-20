@@ -66,23 +66,63 @@ def parse_srx_accessions(geo_soft: str) -> list[str]:
 
 
 def fetch_geo_sample(gsm: str) -> tuple[str, list[str]]:
+    # GEO's native SOFT endpoint exposes the SRA relation directly. E-utilities
+    # does not expose a supported "geo" database on all NCBI mirrors.
+    urls = [
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?"
+        + urllib.parse.urlencode(
+            {"targ": "self", "acc": gsm, "form": "text", "view": "full"}
+        ),
+        "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?"
+        + urllib.parse.urlencode(
+            {"acc": gsm, "targ": "self", "form": "text", "view": "full"}
+        ),
+    ]
+    errors = []
+    for url in urls:
+        try:
+            text = fetch_text(url)
+            accessions = parse_srx_accessions(text)
+            if accessions:
+                return text, accessions
+            errors.append(f"{url}: no SRX accessions found")
+        except Exception as exc:
+            errors.append(f"{url}: {exc}")
+
+    # Last fallback: SRA E-utilities search by linked GEO sample accession.
     params = urllib.parse.urlencode(
-        {"db": "geo", "id": gsm, "rettype": "full", "retmode": "text"}
+        {"db": "sra", "term": gsm, "retmode": "json"}
     )
-    url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?{params}"
-    text = fetch_text(url)
-    accessions = parse_srx_accessions(text)
-    if not accessions:
-        # GEO's own SOFT text endpoint is a fallback if E-utilities omits relations.
-        fallback = (
-            "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?"
-            + urllib.parse.urlencode(
-                {"targ": "self", "acc": gsm, "form": "text", "view": "full"}
+    search_url = f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?{params}"
+    try:
+        payload = json.loads(fetch_text(search_url))
+        ids = payload.get("esearchresult", {}).get("idlist", [])
+        if ids:
+            summary_params = urllib.parse.urlencode(
+                {"db": "sra", "id": ",".join(ids), "retmode": "json"}
             )
-        )
-        text = fetch_text(fallback)
-        accessions = parse_srx_accessions(text)
-    return text, accessions
+            summary_url = (
+                "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
+                + summary_params
+            )
+            summary = json.loads(fetch_text(summary_url))
+            result = summary.get("result", {})
+            accessions = []
+            for uid in ids:
+                item = result.get(uid, {})
+                for key in ("accession", "expaccession", "expxml"):
+                    value = item.get(key, "")
+                    accessions.extend(parse_srx_accessions(str(value)))
+            accessions = list(dict.fromkeys(accessions))
+            if accessions:
+                return json.dumps(summary), accessions
+    except Exception as exc:
+        errors.append(f"SRA E-utilities fallback: {exc}")
+
+    raise ResolutionError(
+        f"Could not resolve {gsm} to an SRA experiment accession. "
+        + " | ".join(errors)
+    )
 
 
 def fetch_ena_runs(srx: str) -> list[dict[str, str]]:
