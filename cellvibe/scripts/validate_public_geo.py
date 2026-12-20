@@ -47,7 +47,7 @@ def print_matrix_header(path: Path, accession: str) -> None:
             for preview_index, preview_line in enumerate(handle, start=2):
                 if preview_index > 4:
                     break
-                preview_fields = preview_line.rstrip("\\r\\n").split("\\t")
+                preview_fields = preview_line.rstrip("\r\n").split("\t")
                 print(
                     f"{accession} preview row {preview_index}: "
                     + json.dumps(preview_fields[: min(len(preview_fields), 8)], ensure_ascii=False)
@@ -71,7 +71,8 @@ def main() -> int:
             "accession": "GSE261187",
             "matrix": args.gse261187,
             "metadata": manifests / "GSE261187_U251_sample_metadata.tsv",
-            "data_kind": "normalized_expression",
+            "data_kind": "unverified_expression",
+            "source_scale_note": "GEO sample annotations describe CPM, but the downloaded matrix contains negative values; the exact transformation is not stated in the accessible GEO records.",
             "expected_samples": [
                 "GSM8137104",
                 "GSM8137105",
@@ -90,7 +91,8 @@ def main() -> int:
             "accession": "GSE290025",
             "matrix": args.gse290025,
             "metadata": manifests / "GSE290025_U251_DMSO_sample_metadata.tsv",
-            "data_kind": "raw_counts",
+            "data_kind": "unverified_expression",
+            "source_scale_note": "The supplementary filename says raw_read_counts, but the downloaded matrix contains fractional values; count weighting or aggregation semantics are not confirmed in the accessible GEO records.",
             "expected_samples": [
                 "GSM8804001",
                 "GSM8804002",
@@ -117,6 +119,7 @@ def main() -> int:
             organism="Homo sapiens",
         )
 
+        report["matrix"]["source_scale_note"] = spec["source_scale_note"]
         selected = report["matrix"]["selected_sample_ids"]
         missing = sorted(set(spec["expected_samples"]) - set(selected))
         extra = sorted(set(selected) - set(spec["expected_samples"]))
