@@ -309,3 +309,8 @@ The bridge listens only on 127.0.0.1:8765, allows the official CellVibe Workbenc
 - **Optional NanoTracker spectrum**: reuses the existing NumPy/SciPy single-recording X-force periodogram. It requires the established time (seconds) and xSignal1 (newtons) columns. If those requirements are not met, the parser report can still succeed while the spectrum is explicitly reported as not computed.
 
 The bridge does not yet support proprietary binary .jpk-force files, AFM curve fitting, microscopy segmentation, transcriptomics differential expression, cohort inference or a biological-integrity score. The full Python package remains the source of truth; the browser FFT is only a preview.
+
+
+## Local experiment workspace
+
+The Workbench includes a local experiment registry for blinded sample codes, biological/technical replicate metadata, acquisition records, immutable analysis configuration versions and numbered result reports. Start cellvibe-serve, paste its terminal token into the Workbench, and use the Study record panel. The SQLite database is local; raw files are temporary and are not retained. Read the experiment workspace guide at docs/experiment-workspace.md for storage, blinding, audit-chain and scope limitations.
