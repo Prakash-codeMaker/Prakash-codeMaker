@@ -37,7 +37,14 @@ def sha256(path: Path) -> str:
 
 def read_matrix(path: Path) -> dict:
     opener = gzip.open if path.suffix.lower() == ".gz" else open
-    with opener(path, "rt", encoding="utf-8-sig", newline="") as handle:
+    # Detect the text encoding from the decompressed byte-order mark.
+    with opener(path, "rb") as probe:
+        prefix = probe.read(4)
+    if prefix.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
+        encoding = "utf-16"
+    else:
+        encoding = "utf-8-sig"
+    with opener(path, "rt", encoding=encoding, newline="") as handle:
         reader = csv.reader(handle, delimiter="\t")
         header = next(reader, None)
         if not header or len(header) < 2:
