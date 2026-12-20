@@ -65,6 +65,7 @@ The `cellvibe.modalities` package intentionally separates three measurement type
 - `acoustic.py`: validates explicitly mapped time/value arrays, checks timestamp spacing against a declared sample rate and preserves signal values in native units. It never converts hydrophone voltage to pressure or intensity.
 - `afm.py`: reads the documented four-column JPK NanoWizard text-export example (height, vertical deflection, series time and segment time). It does not calibrate the cantilever, detect contact, calculate indentation or fit Young’s modulus. Native `.jpk-force` binary files are not parsed.
 - `microscopy.py`: inventories TIFF/OME-TIFF axes, image dimensions, channel names, pixel sizes and frame interval from metadata without loading image pixels or performing segmentation/tracking.
+- `jpk_nanotracker.py`: streams JPK NanoTracker 2 optical-tweezers TEXT EXPORT files, preserves force/displacement channels and native units, checks sample timing and records channel-level descriptive statistics. It is not the AFM parser.
 
 These paths have different units, calibration requirements and endpoints. A shared file inspector does not make their data interchangeable. See [scientific analysis contracts](docs/analysis-contracts.md) before adapting an instrument-specific parser.
 
@@ -215,3 +216,26 @@ See the [public CellVibe project brief](https://pcj-portfolio.vercel.app/cellvib
 ## License
 
 No license has been added yet. All rights remain with the repository owner until a license is selected.
+
+
+## JPK NanoTracker 2 optical-tweezers reference data
+
+CellVibe now has a separate streaming parser for the JPK NanoTracker 2 TEXT EXPORT format found in the Harvard Dataverse U251 optical-tweezers deposit:
+
+- Dataset: [Optical Tweezers Force Spectroscopy Dataset of A549 and U251 Cells Across Chamber, Viscosity, and Cell-Cycle Conditions](https://doi.org/10.7910/DVN/G7ZSG7), CC0 1.0.
+- The U251 folder contains **403** timestamp-named text exports totalling **59.154 GiB**. The repository includes a full manifest of Dataverse file IDs, original file sizes, MD5 checksums and stable download endpoints at `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv`.
+- The article describes 15-second single-cell recordings at 100 kHz on a Bruker/JPK NanoTracker 2 using optical tweezers and a quadrant photodetector. It reports the 403 U251 recordings as a control/reference class in classification models that compare A549 cells under changed chamber, cell-cycle and viscosity conditions. They are not 403 separate U251 treatment conditions.
+- A representative native export header contains ten columns: three force-signal channels (xSignal1, ySignal1, zSignal1; units N), two trap-output channels (m), two elapsed-time channels (s), displacement, trap distance and piezo position. The data export declares 1,500,000 points over 15 s.
+- The Dataverse U251 folder inventory does not expose a reliable per-file subcondition/biological-replicate map. CellVibe records all files as members of the published U251 reference cohort and leaves individual context unresolved; filenames are timestamps, not experimental groups.
+- The parser preserves original units and values. It does not redo QPD/force calibration, infer cell stiffness, calculate Young's modulus, correct Brownian motion, compute a power spectrum or make biological claims.
+
+Inspect an export:
+
+~~~bash
+cellvibe-nanotracker-inspect path/to/force-save.txt \
+  --output reports/nanotracker_qc.json
+~~~
+
+A five-row public header/data excerpt used in regression tests is included at `examples/public-data/harvard_u251_nanotracker_excerpt.txt`. It is explicitly a partial excerpt, not a complete recording. No complete 59-GiB U251 folder was downloaded or analysed in CellVibe.
+
+See [the Harvard Dataverse inventory report](reports/harvard-dataverse-u251-optical-tweezers.md) and [the scientific analysis contract](docs/analysis-contracts.md#6-optical-tweezers--jpk-nanotracker-contract).
