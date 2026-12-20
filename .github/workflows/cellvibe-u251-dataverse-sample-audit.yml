@@ -1,0 +1,72 @@
+name: CellVibe public U251 Dataverse sample audit
+
+on:
+  push:
+    paths:
+      - ".github/workflows/cellvibe-u251-dataverse-sample-audit.yml"
+      - "cellvibe/scripts/validate_dataverse_u251_sample.py"
+      - "cellvibe/tests/test_dataverse_u251_sample.py"
+      - "cellvibe/references/harvard_dataverse_u251_optical_tweezers_manifest.tsv"
+  workflow_dispatch:
+    inputs:
+      sample_size:
+        description: "Number of timestamp-spaced public U251 files to download and validate"
+        required: false
+        default: 10
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cellvibe-u251-dataverse-sample-audit
+  cancel-in-progress: false
+
+jobs:
+  validate-time-spaced-public-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: cellvibe
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: cellvibe/pyproject.toml
+
+      - name: Install CellVibe and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Test sample selection and checksum logic
+        run: python -m pytest tests/test_dataverse_u251_sample.py tests/test_nanotracker.py
+
+      - name: Download, checksum and parse the time-spaced U251 sample
+        id: audit
+        continue-on-error: true
+        env:
+          SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '10' }}
+        run: |
+          python scripts/validate_dataverse_u251_sample.py \
+            --sample-size "$SAMPLE_SIZE" \
+            --output "$RUNNER_TEMP/cellvibe-u251-dataverse-sample-audit.json"
+
+      - name: Upload QC report (raw recordings are not uploaded)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellvibe-u251-dataverse-sample-audit
+          path: ${{ runner.temp }}/cellvibe-u251-dataverse-sample-audit.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Fail workflow when any selected file could not be verified and parsed
+        if: always() && steps.audit.outcome == 'failure'
+        run: |
+          echo "One or more sampled files failed download, integrity verification or parsing."
+          exit 1
