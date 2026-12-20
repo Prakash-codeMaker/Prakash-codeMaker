@@ -1,0 +1,309 @@
+"""Conservative inspection of gene-by-sample expression matrices.
+
+This module validates table shape and sample metadata only. It does not perform
+normalization, differential expression, pathway enrichment or biological inference.
+"""
+
+from __future__ import annotations
+
+import csv
+import gzip
+import math
+from collections import Counter
+from pathlib import Path
+from typing import Any, TextIO
+
+
+class TranscriptomicsValidationError(ValueError):
+    """Raised when an expression matrix or sample sheet fails validation."""
+
+
+_ALLOWED_DATA_KINDS = {"raw_counts", "estimated_counts", "normalized_expression"}
+
+
+def _open_text(path: Path) -> TextIO:
+    """Open a plain-text or gzip-compressed matrix as UTF-8 text."""
+    if path.suffix.lower() == ".gz":
+        return gzip.open(path, "rt", encoding="utf-8-sig", newline="")
+    return path.open("r", encoding="utf-8-sig", newline="")
+
+
+def _table_rows(handle: TextIO):
+    """Yield non-comment data rows, supporting GEO series-matrix sentinels."""
+    in_geo_table = False
+    saw_geo_begin = False
+    for line_number, line in enumerate(handle, start=1):
+        stripped = line.rstrip("\r\n")
+        if not stripped:
+            continue
+        if stripped.strip() == "!series_matrix_table_begin":
+            in_geo_table = True
+            saw_geo_begin = True
+            continue
+        if stripped.strip() == "!series_matrix_table_end":
+            break
+        if stripped.startswith("#"):
+            continue
+        if stripped.startswith("!"):
+            if saw_geo_begin and not in_geo_table:
+                continue
+            if not saw_geo_begin:
+                continue
+        if saw_geo_begin and not in_geo_table:
+            continue
+        yield line_number, stripped
+
+
+def _read_metadata(path: Path) -> tuple[list[dict[str, str]], list[str]]:
+    if not path.is_file():
+        raise TranscriptomicsValidationError(f"Sample metadata file does not exist: {path}")
+    rows: list[dict[str, str]] = []
+    try:
+        with _open_text(path) as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            fields = reader.fieldnames or []
+            if "sample_id" not in fields:
+                raise TranscriptomicsValidationError(
+                    "Sample metadata must contain a 'sample_id' column"
+                )
+            for row_number, row in enumerate(reader, start=2):
+                sample_id = (row.get("sample_id") or "").strip()
+                if not sample_id:
+                    raise TranscriptomicsValidationError(
+                        f"Sample metadata row {row_number}: sample_id is blank"
+                    )
+                rows.append({key: (value or "").strip() for key, value in row.items()})
+    except UnicodeDecodeError as exc:
+        raise TranscriptomicsValidationError("Sample metadata must be UTF-8 TSV") from exc
+    except OSError as exc:
+        raise TranscriptomicsValidationError(f"Could not read sample metadata: {exc}") from exc
+
+    ids = [row["sample_id"] for row in rows]
+    duplicates = sorted(sample_id for sample_id, count in Counter(ids).items() if count > 1)
+    if duplicates:
+        raise TranscriptomicsValidationError(
+            "Duplicate sample_id in metadata: " + ", ".join(duplicates)
+        )
+    return rows, fields
+
+
+def inspect_expression_matrix(
+    path: str | Path,
+    *,
+    data_kind: str,
+    sample_metadata_path: str | Path | None = None,
+    gene_id_column: str | None = None,
+    series_accession: str | None = None,
+    organism: str | None = None,
+) -> dict[str, Any]:
+    """Validate a tab-delimited gene/feature-by-sample matrix.
+
+    data_kind is mandatory because integer raw counts, estimated counts and
+    normalized expression values are not interchangeable. GEO series-matrix
+    sentinels and gzip-compressed TSV files are supported.
+    """
+    source = Path(path)
+    if not source.is_file():
+        raise TranscriptomicsValidationError(f"Expression matrix does not exist: {source}")
+    if data_kind not in _ALLOWED_DATA_KINDS:
+        raise TranscriptomicsValidationError(
+            "data_kind must be one of: raw_counts, estimated_counts, normalized_expression"
+        )
+
+    metadata_rows: list[dict[str, str]] = []
+    metadata_fields: list[str] = []
+    if sample_metadata_path is not None:
+        metadata_rows, metadata_fields = _read_metadata(Path(sample_metadata_path))
+
+    try:
+        with _open_text(source) as handle:
+            data_iterator = iter(_table_rows(handle))
+            first = next(data_iterator, None)
+            if first is None:
+                raise TranscriptomicsValidationError("Expression matrix is empty")
+
+            header_line, header_text = first
+            headers = next(csv.reader([header_text], delimiter="\t"))
+            headers = [header.strip() for header in headers]
+            if len(headers) < 2:
+                raise TranscriptomicsValidationError(
+                    "Expression matrix must have a feature ID column and at least one sample column"
+                )
+            if any(not name for name in headers):
+                raise TranscriptomicsValidationError("Expression matrix contains a blank header")
+            if len(headers) != len(set(headers)):
+                raise TranscriptomicsValidationError("Expression matrix contains duplicate column names")
+
+            id_column = gene_id_column or headers[0]
+            if id_column not in headers:
+                raise TranscriptomicsValidationError(
+                    f"gene_id_column {id_column!r} is not present in the matrix header"
+                )
+            id_index = headers.index(id_column)
+            sample_columns = [
+                name for index, name in enumerate(headers) if index != id_index
+            ]
+            if not sample_columns:
+                raise TranscriptomicsValidationError("No sample columns were found")
+
+            sample_index = {
+                name: index for index, name in enumerate(headers) if index != id_index
+            }
+            metadata_ids = [row["sample_id"] for row in metadata_rows]
+            matrix_id_set = set(sample_columns)
+            missing_from_matrix = sorted(set(metadata_ids) - matrix_id_set)
+            if missing_from_matrix:
+                raise TranscriptomicsValidationError(
+                    "Metadata sample IDs are absent from the matrix: "
+                    + ", ".join(missing_from_matrix)
+                )
+
+            selected_ids = metadata_ids if metadata_rows else sample_columns
+            unannotated_matrix_samples = (
+                sorted(matrix_id_set - set(metadata_ids)) if metadata_rows else []
+            )
+
+            seen_features: set[str] = set()
+            feature_count = 0
+            zero_values = 0
+            total_values = 0
+            minimum: float | None = None
+            maximum: float | None = None
+            sample_totals = {sample_id: 0.0 for sample_id in selected_ids}
+            group_counts: Counter[str] = Counter(
+                row.get("group", "").strip() or "UNSPECIFIED"
+                for row in metadata_rows
+            )
+            warnings: list[str] = []
+
+            for row_number, row_text in data_iterator:
+                values = next(csv.reader([row_text], delimiter="\t"))
+                if len(values) != len(headers):
+                    raise TranscriptomicsValidationError(
+                        f"Line {row_number}: expected {len(headers)} fields, found {len(values)}"
+                    )
+
+                feature_id = values[id_index].strip()
+                if not feature_id:
+                    raise TranscriptomicsValidationError(
+                        f"Line {row_number}: feature ID is blank"
+                    )
+                if feature_id in seen_features:
+                    raise TranscriptomicsValidationError(
+                        f"Line {row_number}: duplicate feature ID {feature_id!r}"
+                    )
+                seen_features.add(feature_id)
+                feature_count += 1
+
+                for sample_id in selected_ids:
+                    raw_value = values[sample_index[sample_id]].strip()
+                    if not raw_value:
+                        raise TranscriptomicsValidationError(
+                            f"Line {row_number}: blank value for sample {sample_id}"
+                        )
+                    try:
+                        numeric_value = float(raw_value)
+                    except ValueError as exc:
+                        raise TranscriptomicsValidationError(
+                            f"Line {row_number}: non-numeric expression value {raw_value!r}"
+                        ) from exc
+                    if not math.isfinite(numeric_value):
+                        raise TranscriptomicsValidationError(
+                            f"Line {row_number}: expression values must be finite"
+                        )
+                    if numeric_value < 0:
+                        raise TranscriptomicsValidationError(
+                            f"Line {row_number}: expression values must be non-negative"
+                        )
+                    if data_kind == "raw_counts" and not numeric_value.is_integer():
+                        raise TranscriptomicsValidationError(
+                            f"Line {row_number}: raw_counts must be integer-valued; "
+                            "use estimated_counts or normalized_expression only when justified by the source"
+                        )
+
+                    total_values += 1
+                    if numeric_value == 0:
+                        zero_values += 1
+                    minimum = numeric_value if minimum is None else min(minimum, numeric_value)
+                    maximum = numeric_value if maximum is None else max(maximum, numeric_value)
+                    sample_totals[sample_id] += numeric_value
+
+    except UnicodeDecodeError as exc:
+        raise TranscriptomicsValidationError(
+            "Expression matrix must be UTF-8 text; retain the original source file"
+        ) from exc
+    except OSError as exc:
+        raise TranscriptomicsValidationError(f"Could not read expression matrix: {exc}") from exc
+
+    if feature_count == 0:
+        raise TranscriptomicsValidationError("Expression matrix contains no feature rows")
+
+    if metadata_rows and "group" not in metadata_fields:
+        warnings.append(
+            "Sample metadata has no 'group' column; group-wise sample counts are unavailable."
+        )
+    if metadata_rows:
+        small_groups = sorted(
+            group for group, count in group_counts.items() if group != "UNSPECIFIED" and count < 2
+        )
+        if small_groups:
+            warnings.append(
+                "Some annotated groups have fewer than two samples: "
+                + ", ".join(small_groups)
+                + ". This is not sufficient for a replicated group-level inference."
+            )
+        if unannotated_matrix_samples:
+            warnings.append(
+                f"{len(unannotated_matrix_samples)} matrix sample(s) were not included in the supplied metadata subset."
+            )
+    if data_kind == "normalized_expression":
+        warnings.append(
+            "Values are labelled normalized expression by the caller; this report does not identify the normalization method."
+        )
+    if data_kind == "estimated_counts":
+        warnings.append(
+            "Estimated counts may be fractional; confirm the quantifier and downstream method before inference."
+        )
+
+    return {
+        "report_schema_version": "1.0",
+        "tool": "cellvibe-rnaseq-inspect",
+        "input": {
+            "filename": source.name,
+            "size_bytes": source.stat().st_size,
+            "series_accession": series_accession,
+            "organism": organism,
+        },
+        "matrix": {
+            "orientation": "features_by_samples",
+            "feature_id_column": id_column,
+            "feature_count": feature_count,
+            "matrix_sample_count": len(sample_columns),
+            "selected_sample_count": len(selected_ids),
+            "data_kind": data_kind,
+            "minimum_value": minimum,
+            "maximum_value": maximum,
+            "zero_fraction": zero_values / total_values if total_values else None,
+            "sample_totals": sample_totals,
+            "selected_sample_ids": selected_ids,
+            "unannotated_matrix_samples": unannotated_matrix_samples,
+        },
+        "sample_metadata": {
+            "provided": sample_metadata_path is not None,
+            "sample_count": len(metadata_rows),
+            "fields": metadata_fields,
+            "group_counts": dict(group_counts) if metadata_rows and "group" in metadata_fields else {},
+        },
+        "warnings": warnings,
+        "scope": {
+            "normalization_performed": False,
+            "differential_expression_performed": False,
+            "multiple_testing_correction_performed": False,
+            "pathway_enrichment_performed": False,
+            "biological_interpretation_performed": False,
+            "note": (
+                "This is matrix and sample-metadata QC only. It does not infer treatment effects. "
+                "A normalized CPM/TPM/FPKM matrix is not raw integer counts."
+            ),
+        },
+    }
