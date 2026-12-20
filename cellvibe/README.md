@@ -226,7 +226,7 @@ CellVibe now has a separate streaming parser for the JPK NanoTracker 2 TEXT EXPO
 - The U251 folder contains **403** timestamp-named text exports totalling **59.154 GiB**. The repository includes a full manifest of Dataverse file IDs, original file sizes, MD5 checksums and stable download endpoints at `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv`.
 - The article describes 15-second single-cell recordings at 100 kHz on a Bruker/JPK NanoTracker 2 using optical tweezers and a quadrant photodetector. It reports the 403 U251 recordings as a control/reference class in classification models that compare A549 cells under changed chamber, cell-cycle and viscosity conditions. They are not 403 separate U251 treatment conditions.
 - A representative native export header contains ten columns: three force-signal channels (xSignal1, ySignal1, zSignal1; units N), two trap-output channels (m), two elapsed-time channels (s), displacement, trap distance and piezo position. The data export declares 1,500,000 points over 15 s.
-- The Dataverse U251 folder inventory does not expose a reliable per-file subcondition/biological-replicate map. CellVibe records all files as members of the published U251 reference cohort and leaves individual context unresolved; filenames are timestamps, not experimental groups.
+- The Dataverse API exposes no per-file sample-key or context descriptions for the 403 U251 records, despite the dataset-level description mentioning accompanying sample/condition identifiers. The cohort-level U251 control role is established by the paper, but individual biological replicate, batch and per-record experimental context remain unresolved. CellVibe records only the cohort label and never infers individual labels from timestamps or file order.
 - The parser preserves original units and values. It does not redo QPD/force calibration, infer cell stiffness, calculate Young's modulus, correct Brownian motion, compute a power spectrum or make biological claims.
 
 Inspect an export:
@@ -259,3 +259,5 @@ In one full public U251 recording, the sample rate was approximately 100 kHz, th
 
 
 [Latest full-file plus spectrum validation run](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50591557210) — MD5 verification, row-count assertions, spectrum-peak field and Parseval threshold all passed.
+
+The 403-record U251 cohort's role and the Dataverse metadata gap are documented in [the updated inventory audit](reports/harvard-dataverse-u251-optical-tweezers.md). A size screen found two files under 50 MiB (IDs 13106613 and 13106474); each must be validated by checksum and actual parsed point count before any integrity judgment.
