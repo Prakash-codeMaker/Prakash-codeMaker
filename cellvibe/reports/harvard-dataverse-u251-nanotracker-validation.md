@@ -92,3 +92,31 @@ The typical-size file (Dataverse ID 13106148) was also analysed with CellVibe's 
 The global largest local peak is at the first non-zero bin (0.0667 Hz). The strongest local peak at or above 1 Hz is at approximately 1,512.93 Hz. A low-frequency peak at the first bin may reflect slow drift or movement as well as a biological fluctuation; a single recording cannot distinguish those explanations. No cell-state, chamber or treatment interpretation is attached to these values.
 
 The periodogram is implemented in `cellvibe.modalities.nanotracker_spectrum` and run by `cellvibe-nanotracker-spectrum`. It is an exploratory single-trace method and has not been calibrated against the full publication pipeline.
+
+
+### Spectral summary of the typical-size recording
+
+A Hann-windowed one-sided periodogram was calculated for the native `xSignal1` force channel from the complete 1,500,000-point recording. The mean was removed before the periodogram. The PSD remains in native `N²/Hz` units; no extra calibration or detrending was applied.
+
+- Sampling rate: 99,999.99999999999 Hz.
+- Nyquist frequency: approximately 50,000 Hz.
+- Frequency resolution: 0.0666667 Hz.
+- Integrated PSD: 7.870183338259317 × 10⁻²⁵ N².
+- Hann-windowed signal mean-square power: 7.8701833382595315 × 10⁻²⁵ N².
+- Relative Parseval difference: 2.73 × 10⁻¹⁴.
+
+| Frequency band | Integrated power fraction |
+|---|---:|
+| 0–100 Hz | 81.93% |
+| 100–1,000 Hz | 0.95% |
+| 1,000–15,000 Hz | 9.20% |
+| 15,000–50,000 Hz | 7.92% |
+
+The global largest local peak is at the first non-zero frequency bin (0.0666667 Hz). The strongest local peak at or above 1 Hz is approximately 1,512.93 Hz. A first-bin peak can reflect slow drift or motion as well as a biological fluctuation. These frequency features come from one U251 recording and must not be presented as a cohort signature, cell-state marker or treatment effect. The analysis is not a reproduction of the paper's pooled/population spectrum or PLS-DA workflow.
+
+Reproduce the descriptive spectrum with:
+
+~~~bash
+cellvibe-nanotracker-spectrum path/to/complete-force-save.txt \\
+  --output reports/nanotracker_xforce_spectrum.json
+~~~
