@@ -10,6 +10,7 @@ import csv
 import hashlib
 import math
 import re
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -279,7 +280,7 @@ def inspect_excel_file(
             data_only=False,
             keep_links=False,
         )
-    except (OSError, ValueError, openpyxl.utils.exceptions.InvalidFileException) as exc:
+    except (OSError, ValueError, zipfile.BadZipFile, openpyxl.utils.exceptions.InvalidFileException) as exc:
         raise FileInspectionError(f"Could not open Excel workbook: {exc}") from exc
 
     sheets: list[dict[str, Any]] = []
