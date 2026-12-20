@@ -2,15 +2,30 @@
 
 **Prakash Chand Jain** · B.Tech Information Technology · Bharati Vidyapeeth (Deemed to be University), College of Engineering, Pune
 
-I am interested in empirical evaluation of intelligent systems: how models behave, where they fail, how learning generalises, and whether performance claims survive careful baselines and reproducible experiments.
+I am interested in empirical evaluation of intelligent systems and scientific software: how systems behave, where they fail, how measurements are validated, and whether claims survive careful baselines and reproducible experiments.
 
-My current interests include reliable language models, representation probing, scientific computing, workload-aware optimization, and robot learning.
-
-This page is an index of selected work. Project status and limitations are stated explicitly; exploratory results should not be read as peer-reviewed findings.
+This page indexes selected work. Project status and limitations are stated explicitly; exploratory results should not be read as peer-reviewed findings.
 
 ---
 
-## 1. Answer-correctness probing in Qwen3-0.6B
+## 1. CellVibe — cellular measurement and acoustic exposure
+
+**Question:** Can a reproducible workflow be established to measure cellular mechanical behaviour alongside controlled acoustic exposure, using imaging, signal acquisition and computational analysis?
+
+**Current status**
+- The Python workflow has been exercised on synthetic signals.
+- Five U251 pilot recordings have been selected but have not yet been analysed.
+- No biological effect has been demonstrated.
+- A small public Python starter is available for CSV validation and descriptive signal QC. It is not the complete analysis pipeline and does not infer biological endpoints.
+
+**Next steps:** confirm the acquisition export format and signal units; document device settings and sample metadata; define blinded QC and exclusion rules before examining outcomes; then run and review the pilot recordings under the relevant data-governance requirements.
+
+- [CellVibe project brief](https://pcj-portfolio.vercel.app/cellvibe.html)
+- [CellVibe QC starter source](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe)
+
+---
+
+## 2. Answer-correctness probing in Qwen3-0.6B
 
 **Question:** Can residual-stream representations help predict whether a multiple-choice answer is correct, and do they provide information beyond the model's answer-choice confidence?
 
@@ -36,7 +51,7 @@ The probe did not outperform the simpler confidence baseline. This is an explora
 
 ---
 
-## 2. VoxelPool Explorer: reproducible workload benchmarking
+## 3. VoxelPool Explorer: reproducible workload benchmarking
 
 **Question:** Can workload characteristics help predict which voxel-pooling accumulation strategy performs best on a held-out workload?
 
@@ -62,23 +77,23 @@ These are preliminary results from a small held-out set, synthetic workloads, an
 
 ---
 
-## 3. Robot learning and imitation learning
+## 4. Robot learning and imitation learning
 
 **Research experience:** ThinkSwiss Research Scholarship · IDSIA / SUPSI · December 2025–January 2026
 
 Work included preparing and augmenting robot-demonstration data for imitation-learning workflows and applying imitation learning to train a robotic-arm policy. I also independently explored Vision-Language-Action (VLA) architectures and their relevance to robot learning.
 
-My interests here include how demonstration quality and diversity affect learned policies, how policies generalize beyond familiar demonstrations, and how visual and language context can be connected to action.
-
 This section describes research experience and areas of exploration; it does not claim a published result.
 
 ---
 
-## 4. LLM safety evaluation
+## 5. LLM safety evaluation
 
 Built an LLM-as-a-Judge evaluation workflow for classifying responses from multiple model providers against adversarial prompts. The project includes multi-provider routing, judge-based scoring, and automated evaluation reports.
 
 The reported 85% safe/unsafe classification accuracy is measured on the project's own test set. It is not an external benchmark result and should not be compared directly with published safety evaluations.
+
+- [LLM Safety Evaluator source](https://github.com/Prakash-codeMaker/llm-safety-evaluator)
 
 ---
 
@@ -95,6 +110,6 @@ The reported 85% safe/unsafe classification accuracy is measured on the project'
 
 - [GitHub profile](https://github.com/Prakash-codeMaker)
 - [LinkedIn](https://www.linkedin.com/in/prakash-chand-jain-coder015675328/)
-- [Portfolio](https://prakash-portfolio.vercel.app/)
+- [Portfolio](https://pcj-portfolio.vercel.app/)
 
 *This page is a living index of exploratory and applied work. It is not a list of peer-reviewed publications.*
