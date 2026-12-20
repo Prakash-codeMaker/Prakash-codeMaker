@@ -534,7 +534,15 @@ function renderExperiment(exp){
     (exp.objective?'<div style="margin-top:7px">'+escapeHtml(exp.objective)+'</div>':"");
   $("sampleSelect").innerHTML='<option value="">Select a blinded sample</option>'+samples.map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.blinded_sample_code)+' · '+escapeHtml(s.sample_role)+'</option>').join("");
   $("configSelect").innerHTML=configs.map(c=>'<option value="'+c.version+'">v'+c.version+' · '+escapeHtml(c.analysis_method.slice(0,72))+'</option>').join("");
-  if(configs.length)$("configSelect").value=String(configs[configs.length-1].version);
+  if(configs.length){
+    const currentConfig=configs[configs.length-1];
+    $("configSelect").value=String(currentConfig.version);
+    $("newAnalysisMethod").value=currentConfig.config.analysis_method||"";
+    $("newQcRules").value=currentConfig.config.predeclared_qc_rules||"";
+    $("newConfigReviewNotes").value=currentConfig.config.review_notes||"";
+    $("newConfigSpectrum").checked=Boolean(currentConfig.config.spectrum_requested);
+    $("includePythonSpectrum").checked=Boolean(currentConfig.config.spectrum_requested);
+  }
   $("addSampleBtn").disabled=exp.design_locked;
   $("createConfigBtn").disabled=exp.design_locked;
   $("lockDesignBtn").disabled=exp.design_locked||samples.length===0;
@@ -567,7 +575,7 @@ async function addSample(){
       blinded_sample_code:$("newBlindSampleCode").value.trim(),blind_group_code:$("newBlindGroupCode").value.trim(),
       sample_role:$("newSampleRole").value,biological_replicate_code:$("newBioRep").value.trim(),
       technical_replicate_number:optionalInt("newTechRep"),run_order:optionalInt("newRunOrder"),
-      cell_model:$("newCellModel").value.trim(),passage:$("newPassage").value.trim(),
+      cell_model:currentExperiment.cell_model||$("newCellModel").value.trim(),passage:$("newPassage").value.trim(),
       preparation_protocol_id:$("newPreparationProtocol").value.trim(),notes:$("newSampleNotes").value.trim()
     };
     await workspaceCall("/api/experiments/"+encodeURIComponent(currentExperiment.id)+"/samples",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -698,7 +706,9 @@ async function runPythonAnalysis(){
   $("runPythonBtn").disabled=true;$("runPythonBtn").textContent="Running Python…";
   setBridgeStatus(saveToWorkspace?"Processing locally and saving the immutable run record…":"Sending the file to 127.0.0.1. It is processed on this computer, not in the cloud…");
   try{
-    const spectrum=$("includePythonSpectrum").checked;
+    const selectedConfig=saveToWorkspace?(currentExperiment.configs||[]).find(c=>String(c.version)===$("configSelect").value):null;
+    if(saveToWorkspace&&!selectedConfig)throw new Error("Choose a valid analysis configuration version first.");
+    const spectrum=saveToWorkspace?Boolean(selectedConfig.config.spectrum_requested):$("includePythonSpectrum").checked;
     const query="?mode="+encodeURIComponent(mode)+"&spectrum="+(spectrum?"1":"0");
     const metadata=saveToWorkspace?acquisitionMetadata():null;
     const path=saveToWorkspace
@@ -743,6 +753,7 @@ $("workspaceConnectBtn").addEventListener("click",connectWorkspace);
 $("workspaceRefreshBtn").addEventListener("click",()=>loadWorkspace().then(()=>setWorkspaceStatus("Workspace refreshed.","success")).catch(e=>setWorkspaceStatus(e.message,"error")));
 $("createExperimentBtn").addEventListener("click",createExperiment);
 $("experimentSelect").addEventListener("change",e=>loadExperiment(e.target.value).catch(err=>setWorkspaceStatus(err.message,"error")));
+$("configSelect").addEventListener("change",e=>{const c=(currentExperiment?.configs||[]).find(x=>String(x.version)===e.target.value);if(c)$("includePythonSpectrum").checked=Boolean(c.config.spectrum_requested);});
 $("addSampleBtn").addEventListener("click",addSample);
 $("createConfigBtn").addEventListener("click",createConfig);
 $("lockDesignBtn").addEventListener("click",lockDesign);
