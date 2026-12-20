@@ -151,6 +151,8 @@ def test_workspace_refuses_duplicate_or_unsafe_blinded_codes(tmp_path: Path) -> 
         store.add_sample(experiment_id, {"blinded_sample_code": "SAMPLE-01"})
     with pytest.raises(ValueError, match="letters, numbers"):
         store.add_sample(experiment_id, {"blinded_sample_code": "Sample One"})
+    with pytest.raises(ValueError, match="sample_role must be"):
+        store.add_sample(experiment_id, {"blinded_sample_code": "BLIND-002", "sample_role": "control"})
 
 
 def test_loopback_http_health_cors_and_csv_analysis(tmp_path: Path) -> None:
