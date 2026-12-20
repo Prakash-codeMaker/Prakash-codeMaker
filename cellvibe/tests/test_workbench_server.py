@@ -95,6 +95,8 @@ def test_workspace_store_versions_and_preserves_blinded_records(tmp_path: Path) 
         },
     )
     sample_id = sample_view["samples"][0]["id"]
+    with pytest.raises(ValueError, match="study-specific analysis method"):
+        store.lock_design(experiment_id, "Premature lock attempt.")
     versioned = store.add_config(
         experiment_id,
         {
