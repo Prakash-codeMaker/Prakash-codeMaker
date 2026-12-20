@@ -6,7 +6,6 @@ reproduction of the publication's pooled PLS-DA pipeline.
 
 from __future__ import annotations
 
-import math
 from typing import Sequence
 
 import numpy as np
@@ -37,11 +36,15 @@ def compute_x_force_periodogram(
         raise ValueError("time_values and force_values must have equal length")
     if len(time_values) < 16:
         raise ValueError("At least 16 samples are required for a useful spectrum")
+    if isinstance(max_peaks, bool) or not isinstance(max_peaks, (int, np.integer)):
+        raise TypeError("max_peaks must be an integer")
     if max_peaks < 1:
         raise ValueError("max_peaks must be positive")
 
     times = np.asarray(time_values, dtype=np.float64)
     signal = np.asarray(force_values, dtype=np.float64)
+    if times.ndim != 1 or signal.ndim != 1:
+        raise ValueError("time_values and force_values must be one-dimensional")
     if not np.all(np.isfinite(times)) or not np.all(np.isfinite(signal)):
         raise ValueError("time and force arrays must contain only finite values")
 
@@ -84,9 +87,30 @@ def compute_x_force_periodogram(
     ]
 
     band_power = {}
-    for name, low, high in DEFAULT_BANDS_HZ:
+    has_nyquist_bin = bool(
+        np.isclose(frequencies[-1], nyquist, rtol=1e-12, atol=0.0)
+    )
+    for band_index, (name, low, high) in enumerate(DEFAULT_BANDS_HZ):
         upper = min(high, nyquist)
         mask = (frequencies >= low) & (frequencies < upper)
+
+        # Keep the bands half-open at internal boundaries so a boundary bin
+        # belongs to the band starting at that frequency. Include the Nyquist
+        # endpoint when it is inside a band, or when it is the final band edge.
+        nyquist_belongs_here = (
+            has_nyquist_bin
+            and low <= nyquist
+            and (
+                nyquist < high
+                or (
+                    band_index == len(DEFAULT_BANDS_HZ) - 1
+                    and nyquist <= high
+                )
+            )
+        )
+        if nyquist_belongs_here:
+            mask[-1] = True
+
         power = float(np.sum(psd[mask]) * frequency_resolution) if np.any(mask) else 0.0
         band_power[name] = {
             "lower_hz": low,
