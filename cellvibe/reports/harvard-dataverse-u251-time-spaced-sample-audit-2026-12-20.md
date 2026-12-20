@@ -3,14 +3,15 @@
 **Audit date:** 2026-12-20  
 **Dataset:** [Optical Tweezers Force Spectroscopy Dataset of A549 and U251 Cells Across Chamber, Viscosity, and Cell-Cycle Conditions](https://doi.org/10.7910/DVN/G7ZSG7)  
 **Dataset version:** 1  
-**Audit workflow:** [GitHub Actions run 50662229841](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50662229841)  
+**Initial audit workflow:** [GitHub Actions run 50662229841](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50662229841)  
+**Repeat audit:** [GitHub Actions run 50662587486](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50662587486)  
 **Audit artifact:** `cellvibe-u251-dataverse-sample-audit` (JSON QC summary; raw recordings are not included)
 
 ## Result
 
 CellVibe downloaded, checksum-verified and parsed **10 additional public U251 NanoTracker exports** selected across the timestamp-sorted manifest. All 10 files passed the Dataverse byte-count and MD5 checks, all 10 parsed to exactly 1,500,000 numeric samples, and the parser emitted no warnings.
 
-This increases the number of individually content-validated public U251 files from three to **13**. It is not a complete audit of the 403-file U251 collection.
+This increases the number of individually content-validated public U251 files from three to **13**. A second run of the capped validator selected the same ten IDs and reproduced the same per-file SHA-256 hashes and QC outcomes, providing a repeatability check. It is not a complete audit of the 403-file U251 collection.
 
 | Check | Result |
 |---|---:|
