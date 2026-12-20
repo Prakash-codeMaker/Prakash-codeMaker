@@ -209,15 +209,15 @@ def test_explicit_matrix_column_mapping_preserves_sample_accession(tmp_path):
     matrix = tmp_path / "expression.tsv"
     write_tsv(
         matrix,
-        "gene_id\\tU251.DAC.2d\\tU251.DMSO.1\\n"
-        "ENSG000001\\t1.2\\t0.8\\n",
+        "gene_id\tU251.DAC.2d\tU251.DMSO.1\n"
+        "ENSG000001\t1.2\t0.8\n",
     )
     metadata = tmp_path / "samples.tsv"
     write_tsv(
         metadata,
-        "sample_id\\tmatrix_column\\tgroup\\n"
-        "GSM8137104\\tU251.DAC.2d\\tDAC\\n"
-        "GSM8137109\\tU251.DMSO.1\\tDMSO\\n",
+        "sample_id\tmatrix_column\tgroup\n"
+        "GSM8137104\tU251.DAC.2d\tDAC\n"
+        "GSM8137109\tU251.DMSO.1\tDMSO\n",
     )
 
     report = inspect_expression_matrix(
