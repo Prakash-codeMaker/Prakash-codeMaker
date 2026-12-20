@@ -2,10 +2,15 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+# The repository's scripts directory is intentionally not an installed package.
+# Add the project root so the test can import the standalone audit entry point.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.validate_dataverse_u251_sample import (
     ManifestValidationError,
