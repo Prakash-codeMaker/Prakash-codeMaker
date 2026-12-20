@@ -20,14 +20,14 @@ from cellvibe.modalities.microscopy import inspect_tiff_metadata
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Inspect delimited text, Excel, MATLAB or HDF5 file structure. "
+            "Inspect delimited text, Excel, TIFF/OME-TIFF, MATLAB or HDF5 file structure. "
             "No columns are selected and no large scientific arrays are loaded."
         )
     )
     parser.add_argument(
         "input",
         type=Path,
-        help="Input .csv/.tsv/.txt/.xlsx/.xlsm/.mat/.h5/.hdf5 file",
+        help="Input .csv/.tsv/.txt/.xlsx/.xlsm/.tif/.tiff/.mat/.h5/.hdf5 file",
     )
     parser.add_argument(
         "--output",
@@ -103,7 +103,7 @@ def main() -> int:
             report = inspect_hdf5_file(args.input, max_objects=args.max_objects)
         else:
             raise FileInspectionError(
-                "Unsupported format. Use UTF-8 CSV/TSV/TXT, .xlsx/.xlsm, .mat or .h5/.hdf5."
+                "Unsupported format. Use UTF-8 CSV/TSV/TXT, .xlsx/.xlsm, .tif/.tiff, .mat or .h5/.hdf5."
             )
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
