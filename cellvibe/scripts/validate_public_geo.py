@@ -44,6 +44,14 @@ def print_matrix_header(path: Path, accession: str) -> None:
                 f"{accession} matrix header ({len(fields)} fields): "
                 + json.dumps(fields, ensure_ascii=False)
             )
+            for preview_index, preview_line in enumerate(handle, start=2):
+                if preview_index > 4:
+                    break
+                preview_fields = preview_line.rstrip("\\r\\n").split("\\t")
+                print(
+                    f"{accession} preview row {preview_index}: "
+                    + json.dumps(preview_fields[: min(len(preview_fields), 8)], ensure_ascii=False)
+                )
             return
     raise ValueError(f"{accession}: no data header found in {path}")
 
