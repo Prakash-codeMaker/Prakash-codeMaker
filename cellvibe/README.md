@@ -314,3 +314,8 @@ The bridge does not yet support proprietary binary .jpk-force files, AFM curve f
 ## Local experiment workspace
 
 The Workbench includes a local experiment registry for blinded sample codes, biological/technical replicate metadata, acquisition records, immutable analysis configuration versions and numbered result reports. Start cellvibe-serve, paste its terminal token into the Workbench, and use the Study record panel. The SQLite database is local; raw files are temporary and are not retained. Read the experiment workspace guide at docs/experiment-workspace.md for storage, blinding, audit-chain and scope limitations.
+
+
+## CVP reproducibility references
+
+CellVibe now keeps the 2025 five-cell/bead CVP study separate from the 2026 403-file U251 reference cohort. Read [the CVP reproducibility protocol registry](docs/cvp-reproducibility-protocols.md) and inspect the machine-readable [method profiles](references/cvp_method_profiles.json) before reproducing spectra or fitting models. These profiles document source-reported parameters and unresolved choices; they are not a claim of exact VSAS or PLS-DA reproduction.
