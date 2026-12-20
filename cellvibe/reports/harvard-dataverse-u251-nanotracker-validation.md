@@ -64,3 +64,31 @@ The export labels xSignal1, ySignal1 and zSignal1 as force channels in newtons. 
 - It does not analyse the five CellVibe pilot recordings.
 
 The associated publication uses the 403 U251 recordings as the control/reference class against which A549 recordings are compared under altered chamber, cell-cycle and viscosity conditions. The U251 folder should therefore not be split into inferred treatment groups from filenames alone.
+
+
+## 5. Single-recording X-force spectrum
+
+The typical-size file (Dataverse ID 13106148) was also analysed with CellVibe's Hann-windowed, one-sided periodogram on the native xSignal1 force channel. This is a single-recording exploratory spectrum; it is not the paper's pooled median-signal spectrum or a comparison across the 403 U251 control recordings.
+
+- Sample count: 1,500,000.
+- Sampling rate: 99,999.99999999999 Hz.
+- Nyquist frequency: 49,999.99999999999 Hz.
+- Frequency resolution: 0.0666667 Hz.
+- Window: Hann; constant mean removed before the periodogram.
+- Force unit: N; PSD unit: N²/Hz.
+- Integrated PSD: 7.87018 × 10⁻²⁵ N².
+- Hann-windowed time-domain power: 7.87018 × 10⁻²⁵ N².
+- Relative Parseval difference: 2.73 × 10⁻¹⁴.
+
+### Integrated spectral power by band
+
+| Frequency band | Power fraction |
+|---|---:|
+| 0–100 Hz | 81.93% |
+| 100–1,000 Hz | 0.95% |
+| 1,000–15,000 Hz | 9.20% |
+| 15,000–50,000 Hz | 7.92% |
+
+The global largest local peak is at the first non-zero bin (0.0667 Hz). The strongest local peak at or above 1 Hz is at approximately 1,512.93 Hz. A low-frequency peak at the first bin may reflect slow drift or movement as well as a biological fluctuation; a single recording cannot distinguish those explanations. No cell-state, chamber or treatment interpretation is attached to these values.
+
+The periodogram is implemented in `cellvibe.modalities.nanotracker_spectrum` and run by `cellvibe-nanotracker-spectrum`. It is an exploratory single-trace method and has not been calibrated against the full publication pipeline.
