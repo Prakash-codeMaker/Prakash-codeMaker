@@ -1,4 +1,4 @@
-"""Command-line interface for inspecting unknown delimited and Excel exports."""
+"""Command-line interface for inspecting unknown scientific exports."""
 
 from __future__ import annotations
 
@@ -11,20 +11,22 @@ from cellvibe.inspect import (
     FileInspectionError,
     inspect_delimited_file,
     inspect_excel_file,
+    inspect_hdf5_file,
+    inspect_mat_file,
 )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Inspect a CSV/TSV or Excel export's headers and value shapes. "
-            "No columns are selected and no data are transformed."
+            "Inspect delimited text, Excel, MATLAB or HDF5 file structure. "
+            "No columns are selected and no large scientific arrays are loaded."
         )
     )
     parser.add_argument(
         "input",
         type=Path,
-        help="Input .csv/.tsv/.txt/.xlsx/.xlsm file; it is never modified",
+        help="Input .csv/.tsv/.txt/.xlsx/.xlsm/.mat/.h5/.hdf5 file",
     )
     parser.add_argument(
         "--output",
@@ -42,6 +44,12 @@ def main() -> int:
         type=int,
         default=1,
         help="1-based header row for Excel files (default: 1)",
+    )
+    parser.add_argument(
+        "--max-objects",
+        type=int,
+        default=1000,
+        help="Maximum MATLAB/HDF5 variables or objects to list (default: 1000)",
     )
     parser.add_argument(
         "--max-rows",
@@ -74,9 +82,21 @@ def main() -> int:
                 args.input,
                 include_preview=args.include_preview,
             )
+        elif suffix == ".mat":
+            if args.include_preview:
+                raise FileInspectionError(
+                    "--include-preview is not supported for MATLAB array files"
+                )
+            report = inspect_mat_file(args.input, max_objects=args.max_objects)
+        elif suffix in {".h5", ".hdf5"}:
+            if args.include_preview:
+                raise FileInspectionError(
+                    "--include-preview is not supported for HDF5 array files"
+                )
+            report = inspect_hdf5_file(args.input, max_objects=args.max_objects)
         else:
             raise FileInspectionError(
-                "Unsupported format. Use UTF-8 CSV/TSV/TXT or .xlsx/.xlsm."
+                "Unsupported format. Use UTF-8 CSV/TSV/TXT, .xlsx/.xlsm, .mat or .h5/.hdf5."
             )
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -89,7 +109,7 @@ def main() -> int:
         return 2
 
     print(f"File inspection written to {args.output}")
-    print("No columns were selected; units and biological meaning were not inferred.")
+    print("No columns were selected and no biological interpretation was performed.")
     if args.include_preview:
         print("Warning: the report includes raw preview values.")
     return 0
