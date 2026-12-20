@@ -167,7 +167,7 @@ jobs:
               },
               "scope": "three public U251 recordings; two short files and one complete file; single-file spectrum only; no biological inference",
           }
-          with open(sys.argv[4], "w", encoding="utf-8") as handle:
+          with open(sys.argv[5], "w", encoding="utf-8") as handle:
               json.dump(result, handle, indent=2, sort_keys=True)
               handle.write("\n")
           print(json.dumps(result, indent=2))
