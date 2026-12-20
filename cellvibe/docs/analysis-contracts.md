@@ -168,3 +168,10 @@ Optical-tweezers force fluctuations, AFM indentation force curves and acoustic/h
 
 The two-file validation workflow downloads one small and one typical-size U251 recording from Harvard Dataverse and checks each file's MD5 before parsing. One file is flagged because it contains only 97,485 of 1,500,000 declared points and spans 0.975 seconds; the typical-size file contains all 1.5 million points over 14.99999 seconds. This confirms that the parser can distinguish a short source export from a complete declared segment, but it does not establish the completeness of the remaining 401 files.
 
+
+
+### Optional single-recording spectral description
+
+`cellvibe.modalities.nanotracker_spectrum.compute_x_force_periodogram` calculates a one-sided Hann-windowed periodogram for one explicitly selected force channel. It checks the timebase for monotonicity and near-uniform intervals, returns the sampling rate, Nyquist frequency, frequency resolution, local peaks and broad-band integrated power, and verifies spectral power against the Hann-windowed time-domain mean-square value. The PSD units are the squared native force unit per hertz. It does not compare recordings, infer cell mechanics, perform a cohort classifier, or reproduce the article's full signal-processing/PLS-DA pipeline.
+
+A 15-second, 100-kHz public U251 trace has 0.0667-Hz resolution. In one verified file, the integrated PSD matched the Hann-windowed signal power to 2.73 × 10⁻¹⁴ relative difference. Its strongest peak was at the first non-zero bin; that can represent slow drift/motion and is not interpreted biologically. Single-recording frequency results are not cohort evidence.
