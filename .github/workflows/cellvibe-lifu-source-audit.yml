@@ -1,0 +1,50 @@
+name: CellVibe GSE314685 LIFU source audit
+
+on:
+  push:
+    paths:
+      - ".github/workflows/cellvibe-lifu-source-audit.yml"
+      - "cellvibe/scripts/audit_lifu_geo.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-lifu-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download official GSE314685 gene-count matrix
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            --output "$RUNNER_TEMP/GSE314685_gene_count.txt.gz" \
+            "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE314nnn/GSE314685/suppl/GSE314685_gene_count.txt.gz"
+
+      - name: Download official GSE314685 FPKM matrix
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            --output "$RUNNER_TEMP/GSE314685_gene_fpkm.txt.gz" \
+            "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE314nnn/GSE314685/suppl/GSE314685_gene_fpkm.txt.gz"
+
+      - name: Audit actual matrix structure and assembly provenance
+        run: |
+          python cellvibe/scripts/audit_lifu_geo.py \
+            --gene-count "$RUNNER_TEMP/GSE314685_gene_count.txt.gz" \
+            --fpkm "$RUNNER_TEMP/GSE314685_gene_fpkm.txt.gz" \
+            --output-dir "$RUNNER_TEMP/cellvibe-gse314685-audit"
+
+      - name: Upload source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellvibe-gse314685-lifu-source-audit
+          path: ${{ runner.temp }}/cellvibe-gse314685-audit/
+          if-no-files-found: error
+          retention-days: 30
