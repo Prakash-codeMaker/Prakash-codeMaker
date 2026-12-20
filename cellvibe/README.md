@@ -1,0 +1,100 @@
+# CellVibe — reproducible signal QC starter
+
+CellVibe is an early-stage project exploring measurable cellular mechanical behaviour alongside controlled acoustic exposure. This directory contains a small, inspectable Python starter for **signal-file validation and descriptive quality-control reporting**.
+
+## Status and evidence boundary
+
+- The Python workflow described in the project brief has been tested with synthetic signals.
+- Five U251 pilot recordings have been selected but have **not yet been analysed**.
+- No biological effect has been demonstrated.
+- This starter is not a validated cellular mechanical-integrity metric and does not infer a biological response.
+- The included example is synthetic and is not an experimental recording.
+
+The code here is a documented QC foundation. It should not be described as the complete or validated CellVibe analysis pipeline.
+
+## What this starter does
+
+1. Reads a CSV containing time_s and signal columns.
+2. Rejects missing, non-numeric, non-finite or non-monotonic samples.
+3. Calculates descriptive signal statistics and sampling-interval diagnostics.
+4. Writes a JSON report that records the input filename, SHA-256 digest, software version and scope limitations.
+
+It deliberately does **not** smooth, filter, normalize, classify or interpret the signal biologically. Those decisions require documented acquisition details and a prespecified analysis plan.
+
+## Quick start
+
+Python 3.10 or later is required.
+
+~~~bash
+cd cellvibe
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
+
+python -m pip install -e ".[dev]"
+pytest
+python -m cellvibe.cli examples/synthetic_signal.csv --output reports/synthetic_qc.json
+~~~
+
+The example command produces a report for the included synthetic waveform only.
+
+## CSV format
+
+The required columns are:
+
+~~~csv
+time_s,signal
+0.00,0.12
+0.01,0.18
+0.02,0.25
+~~~
+
+- time_s: elapsed time in seconds.
+- signal: numeric recorded value in the acquisition's native units. This starter does not assume or assign a physical unit.
+
+Timestamps must be strictly increasing. The reader requires at least three valid samples. Do not overwrite raw acquisition files with processed outputs.
+
+## Output interpretation
+
+The report contains sample count, elapsed duration, median sample interval, estimated sampling rate, interval coefficient of variation, mean, population standard deviation, minimum, maximum and peak-to-peak range.
+
+These are descriptive file-level statistics. They are not a measure of cellular integrity, viability, stiffness, response magnitude or treatment effect.
+
+## Before analysing pilot recordings
+
+Before applying this starter to any U251 recording, document at least:
+
+- the acquisition device and export settings;
+- the meaning and unit of the signal column;
+- sampling frequency and any known dropped-sample behaviour;
+- the experimental condition identifiers and a blinded sample-key procedure;
+- inclusion, exclusion and quality-control criteria chosen before inspecting outcomes;
+- the analysis version and exact configuration used for each recording.
+
+Do not upload identifiable, confidential or institution-restricted experimental data to this public repository. Keep raw files under the relevant data-governance rules and publish only data that is explicitly cleared for sharing.
+
+## Repository structure
+
+~~~text
+cellvibe/
+├── examples/
+│   └── synthetic_signal.csv
+├── src/
+│   └── cellvibe/
+│       ├── __init__.py
+│       ├── analysis.py
+│       └── cli.py
+├── tests/
+│   └── test_analysis.py
+└── pyproject.toml
+~~~
+
+## Research status
+
+See the [public CellVibe project brief](https://pcj-portfolio.vercel.app/cellvibe.html) for the current question, progress and limitations.
+
+## License
+
+No license has been added yet. All rights remain with the repository owner until a license is selected.
