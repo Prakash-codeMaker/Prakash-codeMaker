@@ -243,7 +243,7 @@ See [the Harvard Dataverse inventory report](reports/harvard-dataverse-u251-opti
 
 ### Real-file validation: Harvard U251 optical-tweezers recordings
 
-CellVibe has now downloaded and checksum-verified two individual public files from the Harvard Dataverse U251 folder without downloading the entire 59.154-GiB set. One small export contains 97,485 rows despite a 1.5-million-point/15-second header and is correctly flagged as short. A typical 146.96-MB export contains all 1,500,000 rows, spans 14.99999 seconds and measures 99,999.9999975 Hz, with no warnings. Both files use the JPK NanoTracker 2 native export layout. [Read the real U251 NanoTracker validation report](reports/harvard-dataverse-u251-nanotracker-validation.md).
+CellVibe has now downloaded and checksum-verified two individual public files from the Harvard Dataverse U251 folder without downloading the entire 59.154-GiB set. Two small exports are confirmed short despite 1.5-million-point/15-second headers: one contains 97,485 rows over 0.97484 seconds and another contains 227,661 rows over 2.2766 seconds. A typical 146.96-MB export contains all 1,500,000 rows, spans 14.99999 seconds and measures 99,999.9999975 Hz, with no warnings. Both short exports passed their Dataverse MD5 checks before parsing. Both files use the JPK NanoTracker 2 native export layout. [Read the real U251 NanoTracker validation report](reports/harvard-dataverse-u251-nanotracker-validation.md).
 
 
 ### Single-recording force spectrum
@@ -261,3 +261,5 @@ In one full public U251 recording, the sample rate was approximately 100 kHz, th
 [Latest full-file plus spectrum validation run](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50591557210) — MD5 verification, row-count assertions, spectrum-peak field and Parseval threshold all passed.
 
 The 403-record U251 cohort's role and the Dataverse metadata gap are documented in [the updated inventory audit](reports/harvard-dataverse-u251-optical-tweezers.md). A size screen found two files under 50 MiB (IDs 13106613 and 13106474); each must be validated by checksum and actual parsed point count before any integrity judgment.
+
+The extended workflow now validates the second sub-50-MiB candidate (Dataverse ID 13106474). It passed MD5 verification and contains 227,661 of 1,500,000 declared samples over 2.2766 seconds. Together, the two size-screened short files show why all raw exports need point-count and duration checks rather than relying on file size.
