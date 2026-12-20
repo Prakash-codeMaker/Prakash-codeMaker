@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cellvibe-qc"
 version = "0.1.0"
-description = "A small, reproducible CSV signal validation and descriptive QC starter for CellVibe"
+description = "Early-stage, reproducible multi-modality QC and transcriptomics matrix inspection tools for CellVibe"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
