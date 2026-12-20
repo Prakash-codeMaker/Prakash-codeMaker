@@ -139,7 +139,12 @@ I located public U251 research relevant to ultrasound exposure and cell-mechanic
 ~~~text
 cellvibe/
 ├── examples/
-│   └── synthetic_signal.csv
+│   ├── synthetic_signal.csv
+│   └── geo/
+│       └── GSE261187_U251_sample_metadata.tsv
+├── docs/
+│   ├── analysis-contracts.md
+│   └── recording-intake.md
 ├── references/
 │   └── public-u251-reference-sources.md
 ├── src/
@@ -153,14 +158,19 @@ cellvibe/
 │       ├── analysis.py
 │       ├── cli.py
 │       ├── inspect.py
-│       └── inspect_cli.py
+│       ├── inspect_cli.py
+│       └── transcriptomics/
+│           ├── __init__.py
+│           ├── matrix.py
+│           └── cli.py
 ├── tests/
 │   ├── test_analysis.py
 │   ├── test_inspect.py
 │   ├── test_inspect_excel.py
 │   ├── test_inspect_scientific.py
 │   ├── test_modalities.py
-│   └── test_microscopy.py
+│   ├── test_microscopy.py
+│   └── test_transcriptomics.py
 └── pyproject.toml
 ~~~
 
