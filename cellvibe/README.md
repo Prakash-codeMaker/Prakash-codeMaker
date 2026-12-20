@@ -33,7 +33,7 @@ python -m venv .venv
 # macOS / Linux:
 source .venv/bin/activate
 
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,excel]"
 pytest
 python -m cellvibe.cli examples/synthetic_signal.csv --output reports/synthetic_qc.json
 ~~~
@@ -46,13 +46,14 @@ Before adapting the importer to a real acquisition file, inspect its structure w
 
 ~~~bash
 cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json
+cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4
 # Optional: include up to five raw rows in the report (may expose sensitive values)
-cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json --include-preview
+cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4 --include-preview
 ~~~
 
-The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text. It reports the delimiter, headers, row shape, missing/numeric/non-numeric counts, numeric ranges and SHA-256 digest. Header-name matches are only candidate hints; it does not select a time or signal column, infer units, resample, transform or biologically interpret the data. Raw preview values are omitted unless `--include-preview` is explicitly supplied.
+The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text and `.xlsx` / `.xlsm` workbooks. It reports delimiters, worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts, numeric ranges and SHA-256 digest. Use `--header-row` when an Excel export has metadata rows before the actual column headings. Formula cells are counted but never evaluated. Header-name matches are only candidate hints; it does not select a time or signal column, infer units, resample, transform or biologically interpret the data. Raw preview values are omitted unless `--include-preview` is explicitly supplied.
 
-Keep the original acquisition file unchanged. The inspector is not a substitute for the instrument manual or acquisition metadata, and it does not yet support proprietary binary exports or Excel workbooks.
+Excel support uses the optional `openpyxl` dependency, installed by the `.[excel]` extra. The inspector does not support proprietary binary exports or legacy `.xls` files. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
 
 ## CSV format
 
@@ -105,9 +106,13 @@ cellvibe/
 │   └── cellvibe/
 │       ├── __init__.py
 │       ├── analysis.py
-│       └── cli.py
+│       ├── cli.py
+│       ├── inspect.py
+│       └── inspect_cli.py
 ├── tests/
-│   ├── test_analysis.py\n│   └── test_inspect.py
+│   ├── test_analysis.py
+│   ├── test_inspect.py
+│   └── test_inspect_excel.py
 └── pyproject.toml
 ~~~
 
