@@ -134,15 +134,45 @@ def test_duplicate_metadata_sample_ids_are_rejected(tmp_path):
         )
 
 
-def test_negative_and_non_finite_values_are_rejected(tmp_path):
+def test_negative_values_are_allowed_only_for_non_count_expression_scales(tmp_path):
     matrix = tmp_path / "negative.tsv"
-    write_tsv(matrix, "gene_id\tS1\nG1\t-1\n")
+    write_tsv(matrix, "gene_id\tS1\nG1\t-1.25\n")
+
+    report = inspect_expression_matrix(matrix, data_kind="normalized_expression")
+    assert report["matrix"]["negative_value_count"] == 1
+    assert any("Negative values were observed" in item for item in report["warnings"])
+
     with pytest.raises(TranscriptomicsValidationError, match="non-negative"):
-        inspect_expression_matrix(matrix, data_kind="normalized_expression")
+        inspect_expression_matrix(matrix, data_kind="raw_counts")
+
+    with pytest.raises(TranscriptomicsValidationError, match="non-negative"):
+        inspect_expression_matrix(matrix, data_kind="estimated_counts")
 
     matrix.write_text("gene_id\tS1\nG1\tNaN\n", encoding="utf-8")
     with pytest.raises(TranscriptomicsValidationError, match="finite"):
         inspect_expression_matrix(matrix, data_kind="normalized_expression")
+
+
+def test_unverified_expression_preserves_fractional_and_negative_values(tmp_path):
+    matrix = tmp_path / "unknown_scale.tsv"
+    write_tsv(matrix, "feature_id\tS1\nmiR-1\t-0.25\nmiR-2\t1.333\n")
+
+    report = inspect_expression_matrix(matrix, data_kind="unverified_expression")
+
+    assert report["matrix"]["negative_value_count"] == 1
+    assert report["matrix"]["fractional_value_count"] == 2
+    assert report["matrix"]["minimum_value"] == pytest.approx(-0.25)
+    assert any("scale is unverified" in item for item in report["warnings"])
+
+
+def test_blank_first_header_is_labelled_feature_id_with_warning(tmp_path):
+    matrix = tmp_path / "blank_feature_header.tsv"
+    write_tsv(matrix, "\tS1\nfeature_A\t3\n")
+
+    report = inspect_expression_matrix(matrix, data_kind="raw_counts")
+
+    assert report["matrix"]["feature_id_column"] == "feature_id"
+    assert any("blank header" in item for item in report["warnings"])
 
 
 def test_metadata_requires_sample_id(tmp_path):
