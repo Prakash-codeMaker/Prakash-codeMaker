@@ -150,7 +150,7 @@
                 <div class="field"><label for="newBlindGroupCode">Blinded group code</label><input id="newBlindGroupCode" maxlength="64" placeholder="GROUP-A"></div>
               </div>
               <div class="field-row">
-                <div class="field"><label for="newSampleRole">Sample role</label><select id="newSampleRole"><option value="biological">Biological</option><option value="technical">Technical</option><option value="reference">Reference</option><option value="control">Control (coded)</option><option value="blank">Blank</option></select></div>
+                <div class="field"><label for="newSampleRole">Sample role</label><select id="newSampleRole"><option value="biological">Biological</option><option value="technical">Technical</option><option value="reference">Reference</option><option value="blank">Blank</option></select></div>
                 <div class="field"><label for="newBioRep">Biological replicate code</label><input id="newBioRep" maxlength="64" placeholder="BIO-01"></div>
               </div>
               <div class="field-row">
@@ -196,7 +196,40 @@
                 <div class="field"><label for="acqSignalUnit">Signal unit</label><input id="acqSignalUnit" maxlength="32" placeholder="e.g. N, V"></div>
                 <div class="field"><label for="acqCalibration">Calibration reference</label><input id="acqCalibration" maxlength="200"></div>
               </div>
-              <div class="field"><label for="acqNotes">Acquisition notes</label><textarea id="acqNotes" rows="2" maxlength="2000" placeholder="Trigger, gain, filter settings, clock origin, etc."></textarea></div>
+              <div class="field-row">
+                <div class="field"><label for="acqGain">Gain / amplification</label><input id="acqGain" maxlength="120" placeholder="Only if documented"></div>
+                <div class="field"><label for="acqFilters">Acquisition filters</label><input id="acqFilters" maxlength="240" placeholder="Filter type and settings"></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label for="acqClockOrigin">Clock origin</label><input id="acqClockOrigin" maxlength="160"></div>
+                <div class="field"><label for="acqTrigger">Trigger definition</label><input id="acqTrigger" maxlength="200"></div>
+              </div>
+              <details style="margin-top:12px">
+                <summary style="cursor:pointer;font-size:11px;font-weight:650">Optional acoustic exposure details</summary>
+                <p class="smallprint">Enter only measured or explicitly recorded exposure metadata. These entries are provenance, not calibrated dose calculations.</p>
+                <div class="field-row">
+                  <div class="field"><label for="exposureWaveform">Waveform</label><input id="exposureWaveform" maxlength="80" placeholder="e.g. pulsed sine"></div>
+                  <div class="field"><label for="exposureFrequency">Frequency (Hz)</label><input id="exposureFrequency" type="number" min="0" step="any"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="exposurePressure">Measured pressure (Pa)</label><input id="exposurePressure" type="number" min="0" step="any"></div>
+                  <div class="field"><label for="exposureIntensity">Intensity (W/cm²)</label><input id="exposureIntensity" type="number" min="0" step="any"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="exposureDuty">Duty cycle (%)</label><input id="exposureDuty" type="number" min="0" max="100" step="any"></div>
+                  <div class="field"><label for="exposureDuration">Duration (s)</label><input id="exposureDuration" type="number" min="0" step="any"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="exposureTransducer">Transducer model</label><input id="exposureTransducer" maxlength="120"></div>
+                  <div class="field"><label for="exposureDistance">Transducer distance (mm)</label><input id="exposureDistance" type="number" min="0" step="any"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field"><label for="exposureCoupling">Coupling medium</label><input id="exposureCoupling" maxlength="120"></div>
+                  <div class="field"><label for="exposureTempBefore">Temperature before (°C)</label><input id="exposureTempBefore" type="number" step="any"></div>
+                </div>
+                <div class="field"><label for="exposureTempAfter">Temperature after (°C)</label><input id="exposureTempAfter" type="number" step="any"></div>
+              </details>
+              <div class="field"><label for="acqNotes">Acquisition notes</label><textarea id="acqNotes" rows="2" maxlength="2000" placeholder="Other documented acquisition details"></textarea></div>
               <p class="smallprint">Only details explicitly recorded in the lab log, instrument export or vendor documentation should be entered. Empty values remain unknown.</p>
             </section>
             <section class="subpanel">
@@ -610,11 +643,29 @@ function acquisitionMetadata(){
     model:$("acqModel").value.trim(),software:$("acqSoftware").value.trim(),
     software_version:$("acqSoftwareVersion").value.trim(),time_unit:$("acqTimeUnit").value.trim(),
     signal_unit:$("acqSignalUnit").value.trim(),calibration_reference:$("acqCalibration").value.trim(),
+    gain_or_amplification:$("acqGain").value.trim(),filter_settings:$("acqFilters").value.trim(),
+    clock_origin:$("acqClockOrigin").value.trim(),trigger_definition:$("acqTrigger").value.trim(),
     notes:$("acqNotes").value.trim(),source_classification:$("sourceType").value,
     user_declared_signal_unit:$("signalUnit").value.trim(),sample_label:$("sampleLabel").value.trim()
   };
-  const rate=$("acqSamplingRate").value.trim();
-  if(rate){const n=Number(rate);if(!Number.isFinite(n)||n<=0)throw new Error("Configured sampling rate must be a positive number.");values.configured_sampling_rate_hz=n;}
+  const numericFields=[
+    ["configured_sampling_rate_hz","acqSamplingRate",true],["frequency_hz","exposureFrequency",true],
+    ["pressure_pa","exposurePressure",true],["intensity_w_cm2","exposureIntensity",true],
+    ["duty_cycle_percent","exposureDuty",true],["duration_s","exposureDuration",true],
+    ["transducer_distance_mm","exposureDistance",true],["temperature_before_c","exposureTempBefore",false],
+    ["temperature_after_c","exposureTempAfter",false]
+  ];
+  const exposure={};
+  for(const [key,id,nonNegative] of numericFields){
+    const raw=$(id).value.trim();if(!raw)continue;
+    const n=Number(raw);
+    if(!Number.isFinite(n)||(nonNegative&&n<0))throw new Error(id+" must contain a valid non-negative number.");
+    if(key==="duty_cycle_percent"&&n>100)throw new Error("Duty cycle must be between 0 and 100 percent.");
+    if(key==="configured_sampling_rate_hz")values[key]=n;else exposure[key]=n;
+  }
+  const exposureText={waveform:$("exposureWaveform").value.trim(),transducer_model:$("exposureTransducer").value.trim(),coupling_medium:$("exposureCoupling").value.trim()};
+  Object.keys(exposureText).forEach(k=>{if(exposureText[k])exposure[k]=exposureText[k];});
+  if(Object.keys(exposure).length)values.exposure=exposure;
   Object.keys(values).forEach(k=>{if(values[k]==="")delete values[k];});
   return values;
 }
