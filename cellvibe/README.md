@@ -72,37 +72,41 @@ These paths have different units, calibration requirements and endpoints. A shar
 
 A separate, conservative RNA-seq ingestion path validates gene/feature-by-sample TSV matrices and sample metadata. It supports plain TSV, gzip-compressed TSV and the data-table section of GEO Series Matrix files.
 
-The matrix scale must be declared explicitly:
+Declared matrix scales:
 
-- `raw_counts`: integer-valued counts only.
+- `raw_counts`: non-negative integer counts only.
 - `estimated_counts`: non-negative fractional or integer estimated counts.
-- `normalized_expression`: processed values such as CPM/TPM/FPKM; the normalization method must be recorded from the source.
+- `normalized_expression`: processed expression values; negative values are permitted but trigger a warning because the exact transform must be known.
+- `unverified_expression`: finite numeric values whose source scale or transformation has not been established. Do not use this type for count-model or normalized-expression inference.
 
-Example using the U251 sample manifest included for GEO GSE261187:
+The validator also supports explicit `matrix_column` mappings from stable sample IDs (such as GSM accessions) to the actual labels used in a supplementary matrix. A blank first feature-column header is labelled `feature_id` for structural inspection only.
+
+Blank cells are errors by default. The caller may explicitly choose `--blank-value-policy skip` to leave them missing and report their number, or `zero` to fill them with zero. CellVibe never silently imputes missing expression values.
+
+### Real public GEO data checks
+
+The first official NCBI downloads uncovered source-file issues that synthetic fixtures did not show:
+
+- **GSE261187:** the supplementary file is called `GSE261187_CPM.txt.gz`, and its GSM sample annotations describe CPM, but the downloaded matrix contains negative values. Negative values cannot be untransformed CPM, so the exact transformation remains unresolved. The six U251 matrix columns are titled `U251.DAC.2d`, `U251.DAC.4d.3`, `U251.DAC.4d.2`, `U251.DAC.4d.1`, `U251.DMSO.2` and `U251.DMSO.1`. The manifest maps each title to its GSM accession.
+- **GSE290025:** the file is named `GSE290025_miRseq_raw_read_counts.tsv.gz`, but the actual matrix uses columns `M_Ctl_1` to `M_Ctl_4`, has a blank first feature-column header, contains fractional values and includes blank cells. These findings make the numeric scale unverified. The manifest maps the four GSM IDs to the actual matrix column titles. In the real-data check, blank cells are skipped and reported, not converted to zero.
+
+GEO currently lists four DMSO U251 samples for GSE290025 although its overall-design text says four samples per group. No comparator group is present in the displayed sample list. Neither dataset is used here to claim a treatment effect. The GSE261187 2-day DAC group has one sample and no listed matched 2-day DMSO sample; the 4-day groups have three DAC and two DMSO samples.
+
+The real-data validator downloads both official GEO supplementary files on a GitHub Actions runner, checks sample mappings and group counts, computes file checksums and publishes JSON QC reports as a workflow artifact:
+
+[CellVibe public GEO data validation workflow](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/workflows/cellvibe-public-geo-validation.yml)
+
+Example for a matrix with unresolved numeric semantics:
 
 ~~~bash
-cellvibe-rnaseq-inspect path/to/GSE261187_CPM.txt.gz \
-  --data-kind normalized_expression \
-  --metadata examples/geo/GSE261187_U251_sample_metadata.tsv \
-  --series-accession GSE261187 \
-  --organism "Homo sapiens" \
-  --output reports/GSE261187_U251_matrix_qc.json
-~~~
-
-The manifest lists six U251 samples from GSE261187. The GEO file is explicitly described as CPM, not raw integer counts. Its listed U251 groups are DAC at 2 days (one sample), DAC at 4 days (three samples) and DMSO at 4 days (two samples). The 2-day group has no matched DMSO sample in the listed U251 records; do not infer a treatment contrast from it. The 4-day groups are small. The tool checks matrix structure and metadata alignment only; it does not perform differential expression or infer treatment effects.
-
-For GSE290025, GEO's overall-design text says four samples per group, but the currently displayed sample list shows four DMSO-treated U251 samples and no listed comparator group. Resolve this discrepancy with the submitter or fuller study records before attempting a group comparison.
-
-A DMSO-only manifest is also included for [GSE290025](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290025):
-```bash
 cellvibe-rnaseq-inspect path/to/GSE290025_miRseq_raw_read_counts.tsv.gz \
-  --data-kind raw_counts \
+  --data-kind unverified_expression \
   --metadata examples/geo/GSE290025_U251_DMSO_sample_metadata.tsv \
   --series-accession GSE290025 \
   --organism "Homo sapiens" \
-  --output reports/GSE290025_miRNA_qc.json
-```
-The four visible samples are all DMSO-treated. This example supports raw-count matrix QC only; it does not provide a listed treatment/control contrast. Confirm the downloaded TSV's sample column headers match the GSM IDs in the manifest before running.
+  --blank-value-policy skip \
+  --output reports/GSE290025_qc.json
+~~~
 
 See [transcriptomics analysis contract](docs/analysis-contracts.md#4-transcriptomics-contract) and the [public GEO dataset notes](references/public-u251-reference-sources.md).
 
