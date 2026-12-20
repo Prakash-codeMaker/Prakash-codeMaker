@@ -63,3 +63,31 @@ Obtain the original cell-1 force–time export (and, ideally, the matching bead 
 ## Method context
 
 The paper reports NanoTracker 2 force acquisition at 20 kHz, five-second segmentation, a Hanning window, Fourier transformation, and analysis of waterfall plots and PCA. It reports cell-1 pre/post regions and PCA interpretation in the article and figures. See the linked article and its supplementary assets for the authoritative source.
+
+## Follow-up: RMS code and spreadsheet audit (Data S3)
+
+The publisher-hosted Data S3 ZIP has now been fetched and inspected. It contains seven Excel workbooks (bead; Cell 1–5; combined) and four Python files (`FFT-Segments-RMS.py`, `FFT.py`, `fileRead.py`, `utils.py`). **It contains no raw force-time .dat recordings.** An earlier automated scan of the binary ZIP stream incorrectly suggested that there were three R scripts; inspection of the actual ZIP central directory corrected that false positive.
+
+Verified archive SHA-256: `c9d32945f4fcfcffd095631b027630f2d2de9c069a8d7790342b071075362b29` (843,615 bytes).
+
+The RMS workbooks each contain 200 frequency rows from 0–25 Hz through 4975–5000 Hz. The selected 5-second windows are intended to be sampled at 25-second intervals. The archived main configuration explicitly sets `frequencySeparation = 25`, despite a helper default/docstring of 50 Hz.
+
+The archived implementation is a distinct processing path:
+- `numpy.hanning(N)` then `rfft`.
+- `PSD = abs(FFT)**2` with DC removed and Nyquist excluded for even N. This RMS path does not divide by N.
+- Per-band statistic: `sqrt(mean(PSD_slice**2))`. Because PSD is already squared Fourier magnitude, this is RMS across PSD ordinates, not standard time-domain signal RMS.
+- The slice `psd[indexes[0]:indexes[-1]]` omits the final index in each frequency bin because the stop index is exclusive.
+- The time loop chooses the nearest available 5-second FFT segment for each 25-second target. Repeated interval labels occur in exported Cell 2, 3, 4, and 5 sheets; these repeated columns must not be treated as independent observations.
+
+Workbook dimensions and repeated-time-label audit:
+| Workbook | Worksheet dimensions | Time-window columns | Repeated columns |
+|---|---:|---:|---:|
+| Bead-RMS.xlsx | A1:AP202 | 38 | 0 |
+| Cell 1-RMS.xlsx | A1:AO202 | 37 | 0 |
+| Cell 2-RMS.xlsx | A1:AQ202 | 39 | 19 |
+| Cell 3-RMS.xlsx | A1:AN202 | 36 | 14 |
+| Cell 4-RMS.xlsx | A1:AT202 | 42 | 1 |
+| Cell 5-RMS.xlsx | A1:BX202 | 72 | 11 |
+| combined.xlsx | A1:G201 | 6 group columns | n/a |
+
+The CellVibe 2025 CVP engine's paper-defined `|FFT|²/N` spectrum must not be conflated with this archived RMS code path. A proper benchmark needs the original `.dat` traces; the RMS workbook is derived output and cannot validate the FFT from raw input on its own. Full notes and the archive manifest are in `cellvibe_2025_supplementary_reference_pack_v2.zip`.
