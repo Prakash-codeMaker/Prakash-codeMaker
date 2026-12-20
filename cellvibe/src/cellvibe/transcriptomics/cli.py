@@ -23,7 +23,7 @@ def main() -> int:
     parser.add_argument("matrix", type=Path, help="Tab-delimited expression matrix; .gz is supported")
     parser.add_argument(
         "--data-kind",
-        choices=("raw_counts", "estimated_counts", "normalized_expression"),
+        choices=("raw_counts", "estimated_counts", "normalized_expression", "unverified_expression"),
         required=True,
         help="Declare the source matrix scale; this is never inferred from the values",
     )
