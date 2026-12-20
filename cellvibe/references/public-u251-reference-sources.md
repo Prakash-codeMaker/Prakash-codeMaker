@@ -385,3 +385,6 @@ These datasets can inform a separate molecular-context literature review and a t
 - The study describes U251N orthotopic xenografts in rats; human graft and rat host reads are separated. The listed 10 samples include one in-vitro culture reference, three in-vivo controls, three primary/pre-LITT tumours and three recurrent/post-LITT tumours. <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE338105>
 - The supplementary file name is `GSE338105_salmon.merged.gene_counts.tsv.gz`. Confirm which organism-specific output it contains and exact sample columns before treating it as a matrix. These xenograft samples are not routine cultured U251MG replicates.
 
+
+
+The repository includes `examples/geo/GSE290025_U251_DMSO_sample_metadata.tsv` as a manifest for the four currently visible DMSO samples. It is suitable for raw-count matrix QC if and only if the downloaded supplementary table's column labels match those GSM accessions (or an explicit sample-ID mapping is supplied). It does not create a missing comparator group.
