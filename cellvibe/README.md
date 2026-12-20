@@ -33,7 +33,7 @@ python -m venv .venv
 # macOS / Linux:
 source .venv/bin/activate
 
-python -m pip install -e ".[dev,excel]"
+python -m pip install -e ".[dev,excel,scientific]"
 pytest
 python -m cellvibe.cli examples/synthetic_signal.csv --output reports/synthetic_qc.json
 ~~~
@@ -47,13 +47,15 @@ Before adapting the importer to a real acquisition file, inspect its structure w
 ~~~bash
 cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json
 cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4
+cellvibe-inspect path/to/ScanData.mat --output reports/mat_structure.json
+cellvibe-inspect path/to/channel_data.h5 --output reports/hdf5_structure.json
 # Optional: include up to five raw rows in the report (may expose sensitive values)
 cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4 --include-preview
 ~~~
 
-The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text and `.xlsx` / `.xlsm` workbooks. It reports delimiters, worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts, numeric ranges and SHA-256 digest. Use `--header-row` when an Excel export has metadata rows before the actual column headings. Formula cells are counted but never evaluated. Header-name matches are only candidate hints; it does not select a time or signal column, infer units, resample, transform or biologically interpret the data. Raw preview values are omitted unless `--include-preview` is explicitly supplied.
+The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text, `.xlsx` / `.xlsm` workbooks, classic MATLAB `.mat`, MATLAB v7.3/HDF5 `.mat`, and `.h5` / `.hdf5` containers. For MATLAB/HDF5 files it lists variable/dataset names, shapes, dtypes and storage metadata without reading array payloads into memory. For Excel it reports worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts and numeric ranges. Use `--header-row` when an Excel export has metadata rows before the actual column headings; formulas are counted but never evaluated. Header-name matches are only candidate hints; the inspector does not select a time or signal column, infer units, resample, transform or biologically interpret data. Raw delimited/Excel preview values are omitted unless `--include-preview` is explicitly supplied.
 
-Excel support uses the optional `openpyxl` dependency, installed by the `.[excel]` extra. The inspector does not support proprietary binary exports or legacy `.xls` files. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
+Excel support uses optional `openpyxl`; MATLAB/HDF5 support uses optional `scipy` and `h5py`. Install all inspection extras with `python -m pip install -e ".[excel,scientific]"`. The inspector does not support proprietary binary exports, legacy `.xls`, or vendor-specific `.jpk` binary files. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
 
 ## CSV format
 
@@ -112,7 +114,8 @@ cellvibe/
 ├── tests/
 │   ├── test_analysis.py
 │   ├── test_inspect.py
-│   └── test_inspect_excel.py
+│   ├── test_inspect_excel.py
+│   └── test_inspect_scientific.py
 └── pyproject.toml
 ~~~
 
