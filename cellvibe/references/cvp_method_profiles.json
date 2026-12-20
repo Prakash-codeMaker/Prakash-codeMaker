@@ -44,7 +44,34 @@
           1909,
           2169.4,
           3462.8
-        ]
+        ],
+        "cellvibe_independent_engine": {
+          "command": "cellvibe-cvp-2025",
+          "implementation_status": "implemented_and_CI_tested",
+          "source_module": "src/cellvibe/modalities/cvp_2025.py",
+          "steps": [
+            "20-kHz sampling validation",
+            "contiguous non-overlapping 5-second segments",
+            "NumPy symmetric Hann window",
+            "paper-defined |FFT|^2 / N power spectrum",
+            "1–5,000-Hz feature band",
+            "25-Hz apex clustering",
+            "30% per-recording segment prevalence filter",
+            "per-frequency unit-variance feature scaling"
+          ],
+          "peak_detector": "median-filter baseline subtraction plus scipy prominence peaks and a robust MAD-derived z score",
+          "detector_status": "independent approximation; exact VSAS implementation and tuning parameters are not available in the paper's methods",
+          "explicit_defaults_not_from_paper": {
+            "baseline_window_hz": 50,
+            "robust_z_threshold": 5,
+            "minimum_peak_distance_hz": 5,
+            "segment_stride_s": 5
+          },
+          "input": "JPK NanoTracker 2 TEXT EXPORT or CSV with elapsed seconds and explicit signal unit",
+          "output": "JSON QC report, segment feature matrix CSV, retained aggregate peak CSV",
+          "biological_inference": false,
+          "exact_vsas_reproduction": false
+        }
       },
       "replication_gaps": [
         "Exact segment overlap/stride is not fully specified in the accessible methods text.",
