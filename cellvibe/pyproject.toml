@@ -20,6 +20,10 @@ dev = [
 excel = [
   "openpyxl>=3.1"
 ]
+scientific = [
+  "scipy>=1.11",
+  "h5py>=3.10"
+]
 
 [project.scripts]
 cellvibe-qc = "cellvibe.cli:main"
