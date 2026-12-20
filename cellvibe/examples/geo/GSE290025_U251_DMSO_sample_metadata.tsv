@@ -1,0 +1,5 @@
+sample_id	geo_series	cell_line	organism	group	treatment	treatment_concentration	treatment_unit	time_value	time_unit	replicate_label	experimental_context	expression_scale	notes
+GSM8804001	GSE290025	U251	Homo sapiens	U251_DMSO_only	DMSO					1	In-vitro U251 miRNA sequencing	Raw read counts	GEO title: U251 treated with DMSO, biological replicate 1; no comparator sample appears in the displayed series list
+GSM8804002	GSE290025	U251	Homo sapiens	U251_DMSO_only	DMSO					2	In-vitro U251 miRNA sequencing	Raw read counts	GEO title: U251 treated with DMSO, biological replicate 2; no comparator sample appears in the displayed series list
+GSM8804003	GSE290025	U251	Homo sapiens	U251_DMSO_only	DMSO					3	In-vitro U251 miRNA sequencing	Raw read counts	GEO title: U251 treated with DMSO, biological replicate 3; no comparator sample appears in the displayed series list
+GSM8804004	GSE290025	U251	Homo sapiens	U251_DMSO_only	DMSO					4	In-vitro U251 miRNA sequencing	Raw read counts	GEO title: U251 treated with DMSO, biological replicate 4; no comparator sample appears in the displayed series list
