@@ -40,6 +40,20 @@ python -m cellvibe.cli examples/synthetic_signal.csv --output reports/synthetic_
 
 The example command produces a report for the included synthetic waveform only.
 
+## Inspecting an unknown instrument export
+
+Before adapting the importer to a real acquisition file, inspect its structure without changing it:
+
+~~~bash
+cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json
+# Optional: include up to five raw rows in the report (may expose sensitive values)
+cellvibe-inspect path/to/recording.csv --output reports/file_inspection.json --include-preview
+~~~
+
+The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text. It reports the delimiter, headers, row shape, missing/numeric/non-numeric counts, numeric ranges and SHA-256 digest. Header-name matches are only candidate hints; it does not select a time or signal column, infer units, resample, transform or biologically interpret the data. Raw preview values are omitted unless `--include-preview` is explicitly supplied.
+
+Keep the original acquisition file unchanged. The inspector is not a substitute for the instrument manual or acquisition metadata, and it does not yet support proprietary binary exports or Excel workbooks.
+
 ## CSV format
 
 The following is the **starter's synthetic demonstration schema only**. It has not been verified against the instrument-native U251 recording export.
@@ -93,7 +107,7 @@ cellvibe/
 │       ├── analysis.py
 │       └── cli.py
 ├── tests/
-│   └── test_analysis.py
+│   ├── test_analysis.py\n│   └── test_inspect.py
 └── pyproject.toml
 ~~~
 
