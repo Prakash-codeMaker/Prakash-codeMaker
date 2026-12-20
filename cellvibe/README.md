@@ -263,3 +263,42 @@ In one full public U251 recording, the sample rate was approximately 100 kHz, th
 The 403-record U251 cohort's role and the Dataverse metadata gap are documented in [the updated inventory audit](reports/harvard-dataverse-u251-optical-tweezers.md). A size screen found two files under 50 MiB (IDs 13106613 and 13106474); each must be validated by checksum and actual parsed point count before any integrity judgment.
 
 The extended workflow now validates the second sub-50-MiB candidate (Dataverse ID 13106474). It passed MD5 verification and contains 227,661 of 1,500,000 declared samples over 2.2766 seconds. Together, the two size-screened short files show why all raw exports need point-count and duration checks rather than relying on file size.
+
+
+## Browser Workbench + local Python bridge
+
+The hosted CellVibe Workbench can connect to a small Python service on your own computer. The browser sends the selected file to 127.0.0.1; it is **not** sent to Vercel or stored in a cloud database. The bridge writes a temporary local file, runs the existing CellVibe Python functions, returns a JSON report, and deletes the temporary file.
+
+### Windows setup
+
+From a terminal in the cellvibe directory:
+
+~~~powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[scientific,dev]"
+cellvibe-serve
+~~~
+
+Keep that terminal open while using the Workbench. Then open the hosted Workbench, select Connect local Python, and upload a file.
+
+### macOS / Linux setup
+
+~~~bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[scientific,dev]"
+cellvibe-serve
+~~~
+
+The bridge listens only on 127.0.0.1:8765, allows the official CellVibe Workbench and project-page origins by default, and accepts up to 512 MB per request. It is not exposed as a public network service. To stop it, press Ctrl+C.
+
+### Supported Python-backed routes
+
+- **Generic CSV**: reuses the existing cellvibe.cli.build_report function and the time_s,signal validation contract.
+- **JPK NanoTracker 2 TEXT EXPORT**: reuses the streaming read_jpk_nanotracker_text parser, retaining declared columns, native units, header metadata, point-count checks and timing warnings.
+- **Optional NanoTracker spectrum**: reuses the existing NumPy/SciPy single-recording X-force periodogram. It requires the established time (seconds) and xSignal1 (newtons) columns. If those requirements are not met, the parser report can still succeed while the spectrum is explicitly reported as not computed.
+
+The bridge does not yet support proprietary binary .jpk-force files, AFM curve fitting, microscopy segmentation, transcriptomics differential expression, cohort inference or a biological-integrity score. The full Python package remains the source of truth; the browser FFT is only a preview.
