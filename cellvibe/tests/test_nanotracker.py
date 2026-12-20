@@ -100,3 +100,26 @@ def test_detect_utf16_export(tmp_path):
     report = read_jpk_nanotracker_text(path)
     assert report.actual_point_count == 10
     assert report.estimated_sampling_rate_hz == pytest.approx(100_000)
+
+
+def test_actual_harvard_u251_public_excerpt_header_and_units():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "public-data"
+        / "harvard_u251_nanotracker_excerpt.txt"
+    )
+    report = read_jpk_nanotracker_text(path)
+
+    assert report.instrument == "JPK10039"
+    assert report.source_software == "6.1.201"
+    assert report.columns == (
+        "xSignal1", "ySignal1", "zSignal1", "xLaserOutput1", "yLaserOutput1",
+        "time", "seriesTime", "distance", "trapDistance", "xPiezoOutput",
+    )
+    assert report.units == ("N", "N", "N", "m", "m", "s", "s", "m", "m", "m")
+    assert report.declared_point_count == 1_500_000
+    assert report.actual_point_count == 5
+    assert report.estimated_sampling_rate_hz == pytest.approx(100_000)
+    assert any("Header declares 1500000 points but 5 rows" in item for item in report.warnings)
+    assert any("differs from declared segment duration" in item for item in report.warnings)
