@@ -309,3 +309,48 @@ These sources can exercise OME metadata handling and dimensionality reporting. T
 ## Search boundary update
 
 The accessible public sources now include a real glioblastoma (T98G) microscopy example, official OME-TIFF developer fixtures, AFM text/native-format examples from non-U251 live cells, and several non-cellular raw ultrasound datasets. These are suitable only for validating parsers, array inventory and metadata handling within their own modalities. The current search still has not located a downloadable native U251 acoustic waveform or the five CellVibe pilot recordings.
+
+## 17. Additional public U251 transcriptomic datasets (biological context only)
+
+These datasets expand the publicly available U251 molecular-response literature. They are RNA-sequencing/miRNA-sequencing data, not acoustic traces, AFM curves or microscopy images.
+
+### 17a. GSE338105 — U251 in vitro, in vivo and post-LITT samples (2026)
+
+- GEO series: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE338105
+- Submitted: 2026-07-09; last updated: 2026-07-17.
+- GEO lists 10 samples, including U251 in-vitro culture reference, U251 in-vivo controls, primary (pre-LITT) samples and recurrent (post-LITT) samples.
+- Supplementary file: `GSE338105_salmon.merged.gene_counts.tsv.gz`, approximately 939.3 KB; raw data are also available through SRA.
+- This is relevant to glioblastoma treatment context, but the listed sample mix includes in-vitro and tumour-derived samples. Do not regard those as matched cultured-cell experiments without reviewing the complete sample metadata and study design.
+
+### 17b. GSE290025 — U251 microRNA sequencing
+
+- GEO series: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290025
+- Public on 2025-09-17; miRNA-sequencing of U251 cells, four samples per group as described in the series design.
+- Supplementary count table: `GSE290025_miRseq_raw_read_counts.tsv.gz`, approximately 6.3 KB; raw reads are available in SRA.
+- This is a compact tabular dataset for testing a distinct transcriptomic table workflow, not a signal-processing or mechanical-property dataset.
+
+### 17c. GSE261187 / GSE261191 — U-251MG decitabine response
+
+- GEO sample examples: GSM8137104 (U251.DAC.2d) and GSM8137105 (U251.DAC.4d.3).
+- Both describe U-251MG with 1.0 µM decitabine; the reported timepoints are 2 days and 4 days.
+- The sample records describe gene-level counts and a combined CPM matrix on the series record, with raw data in SRA.
+- This is a drug-response transcriptomics experiment, not ultrasound or mechanics.
+
+### 17d. GSE200902 — U251 PRMT3 / HIF1A-related study
+
+- GEO sample example: GSM6046157, U251 pGreen control sample; the associated series describes PRMT3 and glioblastoma progression.
+- The sample describes RNA-seq and gene-read-count processing; raw data are available through SRA and processed data on the series record.
+- This is molecular context only.
+
+### 17e. GSE117543 / GSE117544 — U251 tumour spheres
+
+- GEO sample example: GSM3302836, U251 tumour spheres, biological replicate 3.
+- The sample record describes transcriptomic data for U251 glioblastoma tumour spheres and processed normalized counts; raw reads are available in SRA.
+- Tumour-sphere state differs from routine adherent cultured U251 cells and must be retained in sample metadata.
+
+### 17f. GSE338105 and public U251 LOXL3-KD samples — data-quality note
+
+- GEO search results for samples GSM8759621 and GSM8759623 describe U251 parental and empty-vector CRISPR-Cas9 biological replicates associated with LOXL3 knockdown experiments, with raw counts in `raw_counts_U251_Samples.txt`.
+- The accessible sample snippets show inconsistent assembly metadata in some records; inspect series-level annotations and raw-data metadata before quantitative reuse.
+
+These datasets can inform a separate molecular-context literature review and a transcriptomic data-ingestion path if needed. None validates CellVibe's acoustic measurement, AFM endpoint, microscopy analysis or pilot results.
