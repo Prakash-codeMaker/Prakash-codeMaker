@@ -317,7 +317,7 @@ def main() -> int:
         "--allow-origin",
         action="append",
         dest="allowed_origins",
-        help="Additional allowed website origin; may be supplied multiple times.",
+        help="Allowed website origin; when supplied, replaces the built-in origins.",
     )
     args = parser.parse_args()
 
