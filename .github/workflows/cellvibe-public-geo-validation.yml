@@ -7,6 +7,7 @@ on:
       - "cellvibe/src/cellvibe/transcriptomics/**"
       - "cellvibe/examples/geo/**"
       - "cellvibe/scripts/validate_public_geo.py"
+      - "cellvibe/scripts/explore_public_geo.py"
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install CellVibe
-        run: python -m pip install -e .
+        run: python -m pip install -e ".[scientific]"
 
       - name: Download official GSE261187 CPM matrix
         run: |
@@ -48,6 +49,14 @@ jobs:
             --gse261187 "$RUNNER_TEMP/GSE261187_CPM.txt.gz" \
             --gse290025 "$RUNNER_TEMP/GSE290025_miRseq_raw_read_counts.tsv.gz" \
             --output-dir "$RUNNER_TEMP/cellvibe-geo-reports"
+
+      - name: Generate exploratory sample QC and descriptive profiles
+        run: |
+          python scripts/explore_public_geo.py \
+            --gse261187 "$RUNNER_TEMP/GSE261187_CPM.txt.gz" \
+            --gse290025 "$RUNNER_TEMP/GSE290025_miRseq_raw_read_counts.tsv.gz" \
+            --manifest-dir examples/geo \
+            --output-dir "$RUNNER_TEMP/cellvibe-geo-reports/exploratory"
 
       - name: Upload real GEO QC reports
         uses: actions/upload-artifact@v4
