@@ -238,7 +238,7 @@ def test_explicit_matrix_column_mapping_preserves_sample_accession(tmp_path):
 
 def test_blank_value_skip_policy_reports_missing_without_zero_imputation(tmp_path):
     matrix = tmp_path / "sparse.tsv"
-    write_tsv(matrix, "feature_id\\tS1\\tS2\\nmiR-1\\t10\\t\\nmiR-2\\t\\t5\\n")
+    write_tsv(matrix, "feature_id\tS1\tS2\nmiR-1\t10\t\nmiR-2\t\t5\n")
 
     report = inspect_expression_matrix(
         matrix,
@@ -255,7 +255,7 @@ def test_blank_value_skip_policy_reports_missing_without_zero_imputation(tmp_pat
 
 def test_blank_value_zero_policy_is_explicit_and_reported(tmp_path):
     matrix = tmp_path / "sparse.tsv"
-    write_tsv(matrix, "feature_id\\tS1\\nmiR-1\\t\\n")
+    write_tsv(matrix, "feature_id\tS1\nmiR-1\t\n")
 
     report = inspect_expression_matrix(
         matrix,
