@@ -46,11 +46,11 @@ def test_committed_gse290025_manifest_is_dms0_only_raw_count_example(tmp_path):
     assert manifest.is_file()
 
     rows = manifest.read_text(encoding="utf-8").splitlines()
-    sample_ids = [row.split("\\t", 1)[0] for row in rows[1:]]
+    sample_ids = [row.split("\t", 1)[0] for row in rows[1:]]
     matrix = tmp_path / "synthetic_mirna_counts.tsv"
     matrix.write_text(
-        "feature_id\\t" + "\\t".join(sample_ids) + "\\n"
-        "hsa-miR-1\\t10\\t12\\t9\\t11\\n",
+        "feature_id\t" + "\t".join(sample_ids) + "\n"
+        "hsa-miR-1\t10\t12\t9\t11\n",
         encoding="utf-8",
     )
 
