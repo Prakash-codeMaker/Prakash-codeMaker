@@ -24,6 +24,9 @@ scientific = [
   "scipy>=1.11",
   "h5py>=3.10"
 ]
+imaging = [
+  "tifffile>=2024.8"
+]
 
 [project.scripts]
 cellvibe-qc = "cellvibe.cli:main"
