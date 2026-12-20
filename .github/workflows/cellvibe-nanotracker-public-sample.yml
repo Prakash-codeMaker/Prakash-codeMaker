@@ -70,26 +70,64 @@ jobs:
             "$RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" \
             --output "$RUNNER_TEMP/cellvibe-nanotracker-spectrum-typical.json"
 
-      - name: Print key validation results
+      - name: Validate the latest full-file spectrum and write result summary
         run: |
-          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" <<'PY'
+          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" "$RUNNER_TEMP/cellvibe-nanotracker-qc-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-spectrum-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-validation-summary.json" <<'PY'
           import json
           import sys
-          report = json.load(open(sys.argv[1], encoding="utf-8"))
-          print(json.dumps({
-              "filename": report["source"]["filename"],
-              "source_size_bytes": report["source"]["size_bytes"],
-              "source_sha256": report["source"]["sha256"],
-              "instrument": report["instrument"],
-              "source_software": report["source_software"],
-              "declared_point_count": report["declared_point_count"],
-              "actual_point_count": report["actual_point_count"],
-              "elapsed_time_span_s": report["time"]["elapsed_time_span_s"],
-              "estimated_sampling_rate_hz": report["time"]["estimated_sampling_rate_hz"],
-              "columns": report["columns"],
-              "units": report["units"],
-              "warnings": report["warnings"],
-          }, indent=2))
+          small = json.load(open(sys.argv[1], encoding="utf-8"))
+          typical = json.load(open(sys.argv[2], encoding="utf-8"))
+          spectrum_report = json.load(open(sys.argv[3], encoding="utf-8"))
+          spectrum = spectrum_report["periodogram"]
+
+          assert small["actual_point_count"] == 97485
+          assert small["declared_point_count"] == 1500000
+          assert any("Header declares 1500000 points" in item for item in small["warnings"])
+
+          assert typical["actual_point_count"] == 1500000
+          assert typical["declared_point_count"] == 1500000
+          assert typical["warnings"] == []
+          assert abs(typical["time"]["estimated_sampling_rate_hz"] - 100000) < 0.01
+
+          assert spectrum["sample_count"] == 1500000
+          assert abs(spectrum["estimated_sampling_rate_hz"] - 100000) < 0.01
+          assert spectrum["frequency_resolution_hz"] > 0
+          assert spectrum["top_local_peaks_above_1hz"], "missing peaks above 1 Hz"
+          assert spectrum["spectral_power_parseval_relative_difference"] < 1e-10
+
+          result = {
+              "small_file": {
+                  "filename": small["source"]["filename"],
+                  "sha256": small["source"]["sha256"],
+                  "declared_points": small["declared_point_count"],
+                  "actual_points": small["actual_point_count"],
+                  "elapsed_time_span_s": small["time"]["elapsed_time_span_s"],
+                  "warnings": small["warnings"],
+              },
+              "typical_file": {
+                  "filename": typical["source"]["filename"],
+                  "sha256": typical["source"]["sha256"],
+                  "declared_points": typical["declared_point_count"],
+                  "actual_points": typical["actual_point_count"],
+                  "elapsed_time_span_s": typical["time"]["elapsed_time_span_s"],
+                  "sampling_rate_hz": typical["time"]["estimated_sampling_rate_hz"],
+                  "warnings": typical["warnings"],
+              },
+              "spectrum": {
+                  "sampling_rate_hz": spectrum["estimated_sampling_rate_hz"],
+                  "nyquist_hz": spectrum["nyquist_frequency_hz"],
+                  "frequency_resolution_hz": spectrum["frequency_resolution_hz"],
+                  "parseval_relative_difference": spectrum["spectral_power_parseval_relative_difference"],
+                  "band_integrated_power": spectrum["band_integrated_power"],
+                  "largest_local_peak": spectrum["top_local_peaks"][0],
+                  "top_local_peaks_above_1hz": spectrum["top_local_peaks_above_1hz"][:10],
+              },
+              "scope": "two public U251 recordings; one short file and one complete file; single-file spectrum only; no biological inference",
+          }
+          with open(sys.argv[4], "w", encoding="utf-8") as handle:
+              json.dump(result, handle, indent=2, sort_keys=True)
+              handle.write("\n")
+          print(json.dumps(result, indent=2))
           PY
 
       - name: Upload real recording QC report
