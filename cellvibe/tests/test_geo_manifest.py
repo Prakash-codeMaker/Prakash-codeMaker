@@ -34,3 +34,35 @@ def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
     assert len(report["sample_metadata"]["sha256"]) == 64
     assert any("fewer than two samples" in item for item in report["warnings"])
     assert any("only two samples" in item for item in report["warnings"])
+
+
+def test_committed_gse290025_manifest_is_dms0_only_raw_count_example(tmp_path):
+    manifest = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "geo"
+        / "GSE290025_U251_DMSO_sample_metadata.tsv"
+    )
+    assert manifest.is_file()
+
+    rows = manifest.read_text(encoding="utf-8").splitlines()
+    sample_ids = [row.split("\\t", 1)[0] for row in rows[1:]]
+    matrix = tmp_path / "synthetic_mirna_counts.tsv"
+    matrix.write_text(
+        "feature_id\\t" + "\\t".join(sample_ids) + "\\n"
+        "hsa-miR-1\\t10\\t12\\t9\\t11\\n",
+        encoding="utf-8",
+    )
+
+    report = inspect_expression_matrix(
+        matrix,
+        data_kind="raw_counts",
+        sample_metadata_path=manifest,
+        series_accession="GSE290025",
+        organism="Homo sapiens",
+    )
+
+    assert report["matrix"]["selected_sample_count"] == 4
+    assert report["sample_metadata"]["group_counts"] == {"U251_DMSO_only": 4}
+    assert report["matrix"]["data_kind"] == "raw_counts"
+    assert any("normalized" not in warning for warning in report["warnings"]) is True
