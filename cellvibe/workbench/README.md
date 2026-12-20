@@ -59,3 +59,8 @@ time_s,signal
 - docs/analysis-contracts.md
 
 Project: https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe
+
+
+## Experiment workspace
+
+The hosted interface can keep study and analysis-run metadata in the local SQLite bridge. Use the Study record panel to create an experiment, register blinded samples, version the analysis plan, record acquisition details and optionally lock the design. Save a Python result against a selected sample/configuration to create a numbered immutable run record. The database does not retain raw files or the actual condition key. See ../docs/experiment-workspace.md.
