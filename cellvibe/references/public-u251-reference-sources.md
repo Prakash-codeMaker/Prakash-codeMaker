@@ -195,3 +195,66 @@ As of 2026-12-20:
 - No public source found in this search contained the five CellVibe pilot recordings or a verified export from the actual CellVibe acquisition system.
 
 Do not pool these datasets, claim cross-study validation, infer CellVibe-specific metadata from them, or use published group means as a substitute for raw pilot measurements.
+
+## 10. Public cell-deformability time-series and microfluidic datasets (not U251)
+
+### 10a. Armistead et al. (2019), inertial/shear microfluidic cell behaviour
+
+- Dataset DOI: https://doi.org/10.5518/397
+- Repository: https://archive.researchdata.leeds.ac.uk/487/
+- Related paper: Armistead et al., *Cells Under Stress: An Inertial-Shear Microfluidic Determination of Cell Behavior*, Biophysical Journal 116(6), 1127–1135 (2019), DOI https://doi.org/10.1016/j.bpj.2019.01.034.
+- CC BY 4.0; the repository explicitly exposes CSV files for Figure 2–6 and Supporting Figures 1–13.
+- Experimental models: leukemia HL60 cells and colorectal cancer SW480 cells, including SW480 treated with latrunculin A; no U251.
+- The paper describes deformation traces as a function of time and discusses maximal strain, elastic modulus and relaxation times. It compares shear-dominant and inertial-dominant microfluidic flow regimes.
+- Repository README says each CSV contains raw data for one figure; analysis/fitting functions and extracted parameters are described in the paper or supplement. The CSVs are figure-level raw values, not necessarily original camera-level trajectories or instrument-native signals.
+
+This is a practical open CSV resource for testing column inspection, missing-value checks and generic time/deformation analysis after each CSV's own headers and definitions are read. Do not map its columns to CellVibe time_s/signal or treat the cell lines as U251.
+
+### 10b. Armistead et al. (2020), colorectal-cancer microfluidic mechanophenotyping
+
+- Dataset DOI: https://doi.org/10.5518/702
+- Repository: https://archive.researchdata.leeds.ac.uk/645/
+- CC BY 4.0.
+- Models: SW480, HT29 and SW620 colorectal cancer cell lines plus HL60 comparator cells; no U251.
+- Public CSV files include Figure 2–5 and Supporting Figures 1–4, 6 and 7. The paper uses shear- and inertia-dominant microfluidic regimes and discusses cell deformation and relaxation dynamics.
+- This is a second open dataset family for cell-deformability software testing, not an acoustic exposure or glioma dataset.
+
+## 11. Glioblastoma membrane-vesicle AFM and spectroscopy dataset (not intact U251 cells)
+
+- Dataset: Pogoda et al., *Spectroscopic datasets for the panel of glioblastoma cells and their plasma membrane vesicles*, RODBUK / Polish Academy of Sciences, DOI https://doi.org/10.48733/IFJPAN/BZ75CT.
+- Landing page: https://ifj.rodbuk.pl/dataset.xhtml?persistentId=doi:10.48733/IFJPAN/BZ75CT
+- Published 2026-09-25; the dataset record lists CC0 1.0.
+- Contains FT-IR spectra and AFM force-spectroscopy data of giant plasma-membrane vesicles (GPMVs) isolated from HMC3 microglia and glioblastoma cell lines A172, T98G, LN18 and LN229. No U251.
+- The catalogue offers original Excel format, tab-delimited archival format and RData as download options; the dataset package is listed as 702.4 KB (original) and 65.9 KB (archival).
+- The data are from isolated membrane vesicles, not intact living cells, and therefore do not provide whole-cell elasticity or cellular integrity measurements. The AFM force-spectroscopy endpoint must not be combined with intact-cell AFM modulus values without a separately justified model.
+
+## 12. U251 ultrasound-exposure literature — parameter precedent, not CellVibe settings
+
+### 12a. Ultrasound with UiO-66-NH2 drug carrier in U251/SHG44 glioma models
+
+- Article: *Accurately Controlled Delivery of Temozolomide by Biocompatible UiO-66-NH2 Through Ultrasound to Enhance the Antitumor Efficacy and Attenuate the Toxicity for Treatment of Malignant Glioma*.
+- Open article: https://pmc.ncbi.nlm.nih.gov/articles/PMC8517532/
+- The article describes U251 and SHG44 cells receiving a 1-minute ultrasound exposure in a drug-carrier experiment. The reported physical parameters are 1 MHz pulsed ultrasound, 100 Hz pulse-repetition frequency, 1:5 duty ratio and 1.0 MPa peak rarefactional pressure.
+- This is a specific drug-delivery/sonosensitizer context and not an isolated test of cellular mechanical integrity. These settings are literature context only. Do not copy them into CellVibe's metadata unless the actual CellVibe setup used those exact conditions and calibration.
+
+### 12b. Sonodynamic therapy study including U251
+
+- Article: *Elevated cellular PpIX potentiates sonodynamic therapy in a mouse glioma stem cell-bearing glioma model by downregulating the Akt/NF-κB/MDR1 pathway*, https://pmc.ncbi.nlm.nih.gov/articles/PMC8302615/.
+- Reports U251 imaging of PpIX fluorescence after 5-ALA and describes a 1 MHz, 2 W/cm², 2-minute ultrasound condition for the sonodynamic protocol. The viability experiment described in the search-accessible figure is in mouse glioma stem cells; do not misstate those GSC outcomes as U251-cell effects.
+- This is another treatment-context reference, not a CellVibe mechanical-response dataset.
+
+## 13. Endpoint compatibility guide
+
+These public resources show why CellVibe must keep measurement types distinct:
+
+| Measurement type | Example source | What is measured | Suitable software input |
+|---|---|---|---|
+| Acoustic field / hydrophone trace | P4-1 transducer characterization and UCL hydrophone datasets | Hydrophone voltage versus time and spatial position; transmit/receive metadata | MATLAB/HDF5 structure inspection first; calibrated hydrophone conversion only with sensitivity metadata |
+| AFM force curve | JPK/CellHesion200 datasets and U251 AFM papers | Cantilever displacement/deflection versus time or piezo position | Instrument-specific curve parser; calibration and probe geometry required |
+| Young's modulus table | LN229/U87 AFM workbook | Derived modulus in kPa | Tabular statistics with cell-line/condition grouping; not raw force data |
+| Microfluidic cell deformation | Leeds datasets | Cell strain/deformation and relaxation over time or applied flow condition | Image/trajectory or figure-table parser; definitions and units must be confirmed |
+| Membrane-vesicle spectroscopy / AFM | Pogoda et al. | FTIR spectra and mechanics of isolated GPMVs | Spectral/force-spectroscopy-specific parser; not whole-cell stiffness |
+| RNA sequencing | GEO GSE314685 | Gene counts / FPKM | Transcriptomics pipeline; never pass to a waveform importer |
+| Time-lapse microscopy | U251 Cell Stiffness and Migration catalogue | Image sequences of EGFP-actin | Image-sequence pipeline with pixel-size and frame-time metadata |
+
+A common CSV/Excel inspector can list structure and numeric ranges across several formats, but it does not make these endpoints scientifically equivalent. A signal importer, modulus estimator and biological endpoint need separately defined schemas, calibration and validation.
