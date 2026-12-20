@@ -43,7 +43,7 @@ def test_spectrum_uses_paper_formula_and_hann_window():
 
 def test_peak_aggregation_applies_prevalence_and_frequency_tolerance():
     config = CVP2025Config(
-        minimum_segment_prevalence=0.5,
+        minimum_segment_prevalence=0.75,
         aggregation_tolerance_hz=25.0,
     )
     segment_peaks = [
