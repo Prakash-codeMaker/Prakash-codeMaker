@@ -26,7 +26,7 @@ def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
 
     report = inspect_expression_matrix(
         matrix,
-        data_kind="normalized_expression",
+        data_kind="unverified_expression",
         sample_metadata_path=manifest,
         series_accession="GSE261187",
         organism="Homo sapiens",
@@ -58,17 +58,20 @@ def test_committed_gse290025_manifest_is_dms0_only_raw_count_example(tmp_path):
     assert manifest.is_file()
 
     rows = manifest.read_text(encoding="utf-8").splitlines()
-    sample_ids = [row.split("\t", 1)[0] for row in rows[1:]]
+    header_fields = rows[0].split("\t")
+    sample_rows = [dict(zip(header_fields, row.split("\t"))) for row in rows[1:]]
+    sample_ids = [row["sample_id"] for row in sample_rows]
+    matrix_columns = [row["matrix_column"] for row in sample_rows]
     matrix = tmp_path / "synthetic_mirna_counts.tsv"
     matrix.write_text(
-        "feature_id\t" + "\t".join(sample_ids) + "\n"
-        "hsa-miR-1\t10\t12\t9\t11\n",
+        "\t" + "\t".join(matrix_columns) + "\n"
+        "hsa-miR-1\t10.333\t12.5\t9.25\t11.75\n",
         encoding="utf-8",
     )
 
     report = inspect_expression_matrix(
         matrix,
-        data_kind="raw_counts",
+        data_kind="unverified_expression",
         sample_metadata_path=manifest,
         series_accession="GSE290025",
         organism="Homo sapiens",
@@ -76,5 +79,8 @@ def test_committed_gse290025_manifest_is_dms0_only_raw_count_example(tmp_path):
 
     assert report["matrix"]["selected_sample_count"] == 4
     assert report["sample_metadata"]["group_counts"] == {"U251_DMSO_only": 4}
-    assert report["matrix"]["data_kind"] == "raw_counts"
-    assert report["warnings"] == []
+    assert report["matrix"]["data_kind"] == "unverified_expression"
+    assert report["matrix"]["fractional_value_count"] == 4
+    assert report["matrix"]["selected_matrix_columns"] == dict(zip(sample_ids, matrix_columns))
+    assert any("scale is unverified" in item for item in report["warnings"])
+    assert any("blank header" in item for item in report["warnings"])
