@@ -26,13 +26,16 @@ def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
 
     report = inspect_expression_matrix(
         matrix,
-        data_kind="unverified_expression",
+        data_kind="normalized_expression",
         sample_metadata_path=manifest,
         series_accession="GSE261187",
         organism="Homo sapiens",
+        normalization_method="log2 counts per million (log2 CPM), as documented in the paper methods",
     )
 
     assert report["matrix"]["selected_sample_count"] == 6
+    assert report["matrix"]["data_kind"] == "normalized_expression"
+    assert report["matrix"]["normalization_method"].startswith("log2 counts per million")
     assert report["matrix"]["selected_sample_ids"] == sample_ids
     assert report["matrix"]["selected_matrix_columns"] == dict(
         zip(sample_ids, matrix_columns)
