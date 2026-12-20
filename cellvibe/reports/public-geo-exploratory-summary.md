@@ -3,8 +3,8 @@
 **Dataset source:** official NCBI GEO supplementary files retrieved by the CellVibe public-data validation workflow.  
 **Analysis status:** exploratory sample QC and descriptive summaries only. No differential-expression tests, p-values, multiple-testing correction, pathway analysis or treatment-effect claims were generated.
 
-- Real-data workflow: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50585711573
-- Latest deterministic tests: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50585826098 (63 passed)
+- Real-data workflow: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50586213615
+- Latest deterministic tests: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50586226637 (63 passed)
 - Workflow artifacts: use the real-data workflow link above to download the JSON QC reports, download provenance and exploratory outputs.
 - Analysis script: https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/main/cellvibe/scripts/explore_public_geo.py
 
