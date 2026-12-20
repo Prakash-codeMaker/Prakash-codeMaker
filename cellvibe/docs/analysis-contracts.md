@@ -162,3 +162,9 @@ The Dataverse U251 folder inventory has no per-file context field in its file la
 ### Modality separation
 
 Optical-tweezers force fluctuations, AFM indentation force curves and acoustic/hydrophone traces are different physical measurements. Their native units, sensors, calibration chains, sample conditions and scientific endpoints must be kept separate. A force-time reference dataset can inform signal-processing design, but it does not calibrate or validate CellVibe's own acoustic setup and does not replace the five CellVibe pilot recordings.
+
+
+### Real-file validation
+
+The two-file validation workflow downloads one small and one typical-size U251 recording from Harvard Dataverse and checks each file's MD5 before parsing. One file is flagged because it contains only 97,485 of 1,500,000 declared points and spans 0.975 seconds; the typical-size file contains all 1.5 million points over 14.99999 seconds. This confirms that the parser can distinguish a short source export from a complete declared segment, but it does not establish the completeness of the remaining 401 files.
+
