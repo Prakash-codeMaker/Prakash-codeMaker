@@ -93,7 +93,7 @@ def main() -> int:
             "matrix": args.gse290025,
             "metadata": manifests / "GSE290025_U251_DMSO_sample_metadata.tsv",
             "data_kind": "unverified_expression",
-            "source_scale_note": "The supplementary filename says raw_read_counts, but the downloaded matrix contains fractional values and blank cells; count weighting or aggregation semantics are not confirmed in the accessible GEO records.",
+            "source_scale_note": "The associated paper says raw mature-miRNA counts were imported into edgeR and upper-quartile normalized; GEO names the supplement raw_read_counts, but fractional values and blanks are present. The exact processing stage of the downloadable file is unverified.",
             "blank_value_policy": "skip",
             "expected_samples": [
                 "GSM8804001",
