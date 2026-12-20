@@ -6,6 +6,8 @@ on:
       - ".github/workflows/cellvibe-nanotracker-public-sample.yml"
       - "cellvibe/src/cellvibe/modalities/jpk_nanotracker.py"
       - "cellvibe/src/cellvibe/modalities/nanotracker_cli.py"
+      - "cellvibe/src/cellvibe/modalities/nanotracker_spectrum.py"
+      - "cellvibe/src/cellvibe/modalities/nanotracker_spectrum_cli.py"
       - "cellvibe/examples/public-data/harvard_u251_nanotracker_excerpt.txt"
   workflow_dispatch:
 
