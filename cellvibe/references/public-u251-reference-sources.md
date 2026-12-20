@@ -449,3 +449,9 @@ The script writes JSON and Markdown summaries into the workflow artifact alongsi
 This deposit is a close external reference for single-cell force/vibration signals from U251 glioblastoma cells. It is not an AFM indentation dataset and not an acoustic-exposure dataset: the cell is held in an optical trap and its force fluctuations are detected through a QPD. It may help develop time-domain, noise and frequency-analysis methods, but its acquisition physics and calibration chain are distinct from CellVibe's planned acoustic and AFM endpoints.
 
 The parser added for this source is `cellvibe.modalities.jpk_nanotracker`. It streams native exports and records units, column metadata, sample timing, channel statistics and checksums without recalibrating the signal or assigning biological meaning.
+
+
+## 23. Real-file parser validation for the U251 optical-tweezers deposit
+
+The CellVibe workflow verified two actual Harvard Dataverse files by MD5 before parsing. File 13106613 (`force-save-2025.01.31-18.12.11.610.txt`) is 10,852,892 bytes and contains 97,485 data rows despite a header declaring 1,500,000 points over 15 seconds; its time span is 0.97484 seconds at 100 kHz. CellVibe flags this mismatch. File 13106148 (`force-save-2025.01.14-15.59.51.052.txt`) is 146,961,274 bytes and contains 1,500,000 rows spanning 14.99999 seconds at approximately 100 kHz, with no warnings. Both source MD5 checksums matched Dataverse. Detailed descriptive force-channel summaries are recorded in [the validation report](../reports/harvard-dataverse-u251-nanotracker-validation.md).
+
