@@ -34,6 +34,7 @@ cellvibe-inspect = "cellvibe.inspect_cli:main"
 cellvibe-rnaseq-inspect = "cellvibe.transcriptomics.cli:main"
 cellvibe-nanotracker-inspect = "cellvibe.modalities.nanotracker_cli:main"
 cellvibe-nanotracker-spectrum = "cellvibe.modalities.nanotracker_spectrum_cli:main"
+cellvibe-cvp-2025 = "cellvibe.modalities.cvp_2025_cli:main"
 cellvibe-serve = "cellvibe.workbench_server:main"
 
 [tool.setuptools.packages.find]
