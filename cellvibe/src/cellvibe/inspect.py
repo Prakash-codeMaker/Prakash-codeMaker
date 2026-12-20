@@ -473,3 +473,189 @@ def inspect_excel_file(
     if include_preview:
         report["scope"]["preview_may_contain_sensitive_values"] = True
     return report
+
+
+
+def inspect_hdf5_file(
+    path: str | Path,
+    *,
+    max_objects: int = 1000,
+) -> dict[str, Any]:
+    """Inspect HDF5 groups/datasets without reading array payloads."""
+    source = Path(path)
+    if not source.is_file():
+        raise FileInspectionError(f"Input file does not exist: {source}")
+    if source.suffix.lower() not in {".h5", ".hdf5"}:
+        raise FileInspectionError("HDF5 inspection supports .h5 and .hdf5 files only")
+    if max_objects < 1 or max_objects > 100_000:
+        raise FileInspectionError("max_objects must be between 1 and 100000")
+
+    try:
+        import h5py
+    except ImportError as exc:
+        raise FileInspectionError(
+            "HDF5 inspection requires h5py. Install with: "
+            "python -m pip install -e \".[scientific]\""
+        ) from exc
+
+    objects: list[dict[str, Any]] = []
+    group_count = 0
+    dataset_count = 0
+    try:
+        with h5py.File(source, "r") as handle:
+            root_attributes = sorted(str(key) for key in handle.attrs.keys())
+
+            def record_object(name: str, item: Any) -> None:
+                nonlocal group_count, dataset_count
+                if len(objects) >= max_objects:
+                    raise FileInspectionError(
+                        f"HDF5 object count exceeds inspection limit of {max_objects}"
+                    )
+                if isinstance(item, h5py.Group):
+                    group_count += 1
+                    objects.append({
+                        "path": "/" + name.strip("/"),
+                        "kind": "group",
+                        "attribute_names": sorted(str(key) for key in item.attrs.keys()),
+                    })
+                elif isinstance(item, h5py.Dataset):
+                    dataset_count += 1
+                    objects.append({
+                        "path": "/" + name.strip("/"),
+                        "kind": "dataset",
+                        "shape": list(item.shape),
+                        "dtype": str(item.dtype),
+                        "chunks": list(item.chunks) if item.chunks else None,
+                        "compression": item.compression,
+                        "compression_opts": item.compression_opts,
+                        "is_virtual": bool(item.is_virtual),
+                        "attribute_names": sorted(str(key) for key in item.attrs.keys()),
+                    })
+
+            handle.visititems(record_object)
+            file_attributes = root_attributes
+    except FileInspectionError:
+        raise
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise FileInspectionError(f"Could not inspect HDF5 structure: {exc}") from exc
+
+    return {
+        "inspection_schema_version": "1.0",
+        "tool": "cellvibe-inspect",
+        "input": {
+            "filename": source.name,
+            "size_bytes": source.stat().st_size,
+            "sha256": _sha256(source),
+        },
+        "format": {
+            "type": "hdf5_container",
+            "root_attribute_names": file_attributes,
+            "group_count": group_count,
+            "dataset_count": dataset_count,
+            "objects_listed": len(objects),
+        },
+        "objects": objects,
+        "scope": {
+            "dataset_values_loaded": False,
+            "units_inferred": False,
+            "signals_selected": False,
+            "data_transformed": False,
+            "biological_interpretation_performed": False,
+            "note": (
+                "Only HDF5 structure and metadata names were inspected. Dataset "
+                "payloads were not loaded; confirm variable semantics, dimensions, "
+                "units, calibration and acquisition documentation before analysis."
+            ),
+        },
+    }
+
+
+def inspect_mat_file(
+    path: str | Path,
+    *,
+    max_objects: int = 1000,
+) -> dict[str, Any]:
+    """Inspect classic MATLAB files or MATLAB v7.3 HDF5 structure."""
+    source = Path(path)
+    if not source.is_file():
+        raise FileInspectionError(f"Input file does not exist: {source}")
+    if source.suffix.lower() != ".mat":
+        raise FileInspectionError("MATLAB inspection supports .mat files only")
+    if max_objects < 1 or max_objects > 100_000:
+        raise FileInspectionError("max_objects must be between 1 and 100000")
+
+    try:
+        import h5py
+        is_hdf5 = h5py.is_hdf5(source)
+    except ImportError:
+        is_hdf5 = False
+        h5py = None
+
+    if is_hdf5:
+        report = inspect_hdf5_file_with_path(source, max_objects=max_objects)
+        report["format"]["type"] = "matlab_v7_3_hdf5"
+        return report
+
+    try:
+        from scipy.io import whosmat
+    except ImportError as exc:
+        raise FileInspectionError(
+            "Classic MATLAB .mat inspection requires SciPy. Install with: "
+            "python -m pip install -e \".[scientific]\""
+        ) from exc
+
+    try:
+        variables = whosmat(source)
+    except NotImplementedError as exc:
+        raise FileInspectionError(
+            "This MATLAB v7.3 file uses HDF5. Install h5py with the scientific extra."
+        ) from exc
+    except (OSError, ValueError, TypeError) as exc:
+        raise FileInspectionError(f"Could not inspect MATLAB file: {exc}") from exc
+
+    if len(variables) > max_objects:
+        raise FileInspectionError(
+            f"MATLAB variable count exceeds inspection limit of {max_objects}"
+        )
+
+    variable_records = [
+        {"name": name, "shape": list(shape), "matlab_class": matlab_class}
+        for name, shape, matlab_class in variables
+    ]
+    return {
+        "inspection_schema_version": "1.0",
+        "tool": "cellvibe-inspect",
+        "input": {
+            "filename": source.name,
+            "size_bytes": source.stat().st_size,
+            "sha256": _sha256(source),
+        },
+        "format": {
+            "type": "matlab_classic",
+            "variable_count": len(variable_records),
+        },
+        "variables": variable_records,
+        "scope": {
+            "variable_values_loaded": False,
+            "units_inferred": False,
+            "signals_selected": False,
+            "data_transformed": False,
+            "biological_interpretation_performed": False,
+            "note": (
+                "Only MATLAB variable names, shapes and classes were inspected. "
+                "Confirm the file documentation, variable semantics, units and "
+                "calibration before analysis."
+            ),
+        },
+    }
+
+
+def inspect_hdf5_file_with_path(
+    path: str | Path,
+    *,
+    max_objects: int = 1000,
+) -> dict[str, Any]:
+    """Inspect an HDF5-based MATLAB 7.3 file and keep its .mat identity."""
+    report = inspect_hdf5_file(path, max_objects=max_objects)
+    report["format"]["original_extension"] = ".mat"
+    return report
