@@ -1,7 +1,7 @@
-sample_id	geo_series	cell_line	organism	group	treatment	treatment_concentration	treatment_unit	time_value	time_unit	replicate_label	experimental_context	expression_scale	notes
-GSM8137104	GSE261187	U-251MG	Homo sapiens	U251_DAC_2d	Decitabine	1.0	uM	2	day	not_explicit_in_title	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.2d; processed series matrix is described as CPM
-GSM8137105	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	3	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.3
-GSM8137106	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	2	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.2
-GSM8137107	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	1	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.1
-GSM8137108	GSE261187	U-251MG	Homo sapiens	U251_DMSO_4d	DMSO			4	day	2	In-vitro immortalized glioma cell line	CPM	GEO title U251.DMSO.2
-GSM8137109	GSE261187	U-251MG	Homo sapiens	U251_DMSO_4d	DMSO			4	day	1	In-vitro immortalized glioma cell line	CPM	GEO title U251.DMSO.1
+sample_id	matrix_column	geo_series	cell_line	organism	group	treatment	treatment_concentration	treatment_unit	time_value	time_unit	replicate_label	experimental_context	expression_scale	notes
+GSM8137104	U251.DAC.2d	GSE261187	U-251MG	Homo sapiens	U251_DAC_2d	Decitabine	1.0	uM	2	day	not_explicit_in_title	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.2d; processed series matrix is described as CPM
+GSM8137105	U251.DAC.4d.3	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	3	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.3
+GSM8137106	U251.DAC.4d.2	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	2	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.2
+GSM8137107	U251.DAC.4d.1	GSE261187	U-251MG	Homo sapiens	U251_DAC_4d	Decitabine	1.0	uM	4	day	1	In-vitro immortalized glioma cell line	CPM	GEO title U251.DAC.4d.1
+GSM8137108	U251.DMSO.2	GSE261187	U-251MG	Homo sapiens	U251_DMSO_4d	DMSO			4	day	2	In-vitro immortalized glioma cell line	CPM	GEO title U251.DMSO.2
+GSM8137109	U251.DMSO.1	GSE261187	U-251MG	Homo sapiens	U251_DMSO_4d	DMSO			4	day	1	In-vitro immortalized glioma cell line	CPM	GEO title U251.DMSO.1
