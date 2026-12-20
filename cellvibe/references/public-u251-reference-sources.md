@@ -83,3 +83,92 @@ This is contextual evidence about tumour-tissue mechanics, not a direct calibrat
 As of 2026-12-20, I found public U251 ultrasound-associated transcriptomics, published U251 AFM methods and results, and a U251 microscopy catalogue entry. I did **not** find a publicly downloadable U251 acoustic waveform, hydrophone trace, raw live-cell AFM force-curve export, or the five CellVibe pilot recordings. The only U251 tumour-tissue stiffness paper found in this search offers underlying data by reasonable request rather than direct download.
 
 Do not substitute unrelated AFM, clinical ultrasound, RNA-seq, or simulated waveforms for the CellVibe pilot recordings. They can support method development only when the modality and scope are clearly labelled.
+
+## 6. Direct U251 AFM force-mapping study — Teer et al. (2026)
+
+- Article: Teer et al., *Mesenchymal transitions reduce lamin A expression and nuclear stiffness to enhance confined migration in glioblastoma*, Scientific Reports 16, 25233.
+- Published: 2026-06-03; version of record: 2026-08-13.
+- DOI: https://doi.org/10.1038/s41598-026-56141-0
+- Open article: https://www.nature.com/articles/s41598-026-56141-0
+- Cell lines: U251 and U87.
+- Treatment: TGF-β1-induced mesenchymal transition; this is not an acoustic-exposure experiment.
+- Instrument: Bruker NanoWizard 4XP Bio-AFM; MLCT-BIO cantilevers calibrated in air and liquid.
+- Acquisition: 2 µm × 2 µm regions, 12 × 12 force-map grid, 1.0 µm indentation depth, 1 Hz ramp rate; at least three maps per region and at least five cells per group.
+- Processing: Bruker JPK Data Processing SPM; Hertz/Sneddon fit with triangular-pyramid tip geometry (35° angle) and Poisson ratio 0.5. The authors describe removing curves with irregular sinusoidal outputs indicating failed contact maintenance and identifying outliers with the ROUT method.
+- Reported U251 results: untreated cytoskeletal stiffness about 1,700 Pa and nuclear stiffness about 1,278–1,300 Pa; after TGF-β1, cytoskeletal stiffness about 1,300 Pa and nuclear stiffness about 682.6 Pa. These are published study-level results, not CellVibe data.
+- Data availability: the authors state that supporting data are within the article and/or supplementary materials. The article does not point to a separate repository of instrument-native raw AFM force-curve files. Do not treat digitized plot values as raw force curves.
+
+This is the strongest direct U251 AFM methods reference found in this search. It can inform a future AFM-specific metadata template and manual QC checklist only if CellVibe's actual measurement modality is AFM. It cannot establish CellVibe acoustic settings or validate a CellVibe metric.
+
+## 7. Public glioblastoma mechanical-property workbook dataset — Jagiellonian University Dataverse (2026)
+
+- Dataset: Bienia et al., *3D microenvironment drives glioma matrisome remodeling and invasive phenotypes - replication data*.
+- DOI: https://doi.org/10.57903/UJ/3LOV6Q
+- Dataset landing page: https://uj.rodbuk.pl/dataset.xhtml?persistentId=doi:10.57903/UJ/3LOV6Q
+- Published: 2026-08-31; CC0 1.0 listed on the dataset landing page.
+- Cell lines: LN229 and U87, not U251.
+- Dataset inventory includes:
+  - `AFM - 2D - Young's modulus.xlsx`: numerical Young's modulus measurements in kPa for LN229 and U87.
+  - `LN229 Spheroid Compression - Displacement and Force.xlsx`: spheroid displacement (µm) and force (µN).
+  - `LN229 Spheroid Compression - Time and Displacement.xlsx`: compression time (s) and displacement (µm).
+  - Additional morphology, migration, PCR, proteomic and spheroid-mechanics files.
+- The catalogue lists these files as public. Individual Dataverse file pages provide API access URLs (for example file IDs 41787, 41806 and 41803), but the binary download could not be independently verified in this environment.
+
+This is useful as a *different-cell-line* reference for workbook layouts and mechanical measurement concepts. The Young's-modulus workbook is derived measurement output rather than instrument-native AFM force curves; the spheroid compression workbooks are a distinct assay. Do not merge these values with U251 or CellVibe measurements.
+
+## 8. Public AFM force-curve data for software-format reference (not U251)
+
+### 8a. JPK CellHesion200 live-cell force curves — FranzeLab Figshare
+
+- Dataset: [Force curves raw data](https://figshare.com/articles/dataset/Force_curves_raw_data/10732415), DOI https://doi.org/10.6084/m9.figshare.10732415.v1.
+- License: CC BY 4.0.
+- Description: force curves from live microglia, fibroblasts and PAA beads on elastic substrates; acquired using a JPK CellHesion200 AFM.
+- Formats: native JPK files and text files.
+- This is a useful example for planning a JPK text-file adapter. It is not U251 and is not an acoustic-exposure experiment.
+
+### 8b. AFM raw text format and processing examples — INSIGNEO
+
+- Raw-data processing repository: https://github.com/INSIGNEO/AFM_glycocalyx
+- Young's-modulus fitting repository: https://github.com/INSIGNEO/AFM_Youngs_modulus_fit
+- The documented JPK NanoWizard 3 text export described by the first repository has four columns: cantilever height [m], cantilever vertical deflection [N], series time [s], and segment time [s]; comment lines begin with `#`.
+- This is a published example format, not confirmation of the CellVibe instrument or export schema. The model, calibration and unit conversions must be checked against the actual instrument and manual before implementing any parser or modulus calculation.
+
+### 8c. AFM force-indentation data in HDF5 — zebrafish spinal cord
+
+- Dataset: [Atomic force microscopy indentation data of zebrafish spinal cord sections](https://zenodo.org/records/1551200), DOI https://doi.org/10.6084/m9.figshare.7297202.v1.
+- Description: 1,132 raw AFM force-indentation curves in HDF5, with preprocessed curves and fits, intended partly for AFM data-quality assessment.
+- This is tissue data from zebrafish, not glioma cells. It may serve as a separate HDF5 software test resource; it is not a biological comparator for U251.
+
+### 8d. AFM force curves in plain text for cancer-cell nuclei — MCF7
+
+- Dataset: [Viscoelastic differences between isolated and live MCF7 cancer cell nuclei resolved with AFM microrheology](https://zenodo.org/records/15050478), published 2025-03-19.
+- Description lists AFM force curves in `.txt`, confocal image files and MATLAB code.
+- This is breast-cancer nuclear data, not glioma or U251. It is a possible plain-text parser test source only.
+
+## 9. Public acoustic-measurement references (not cell-pilot data)
+
+### 9a. Hydrophone mapping of focused ultrasound fields
+
+- Dataset DOI: https://doi.org/10.5522/04/14217044.v1
+- Research catalogue entry: https://gtr.ukri.org/project/BB31F701-1502-4497-A514-17B4EDFA41CE
+- The catalogue describes planar acoustic-field scans made with a 1 MHz single-element spherically focused transducer and a 0.2 mm PVDF needle hydrophone, including short-burst (3-cycle) source characterisation and scans after propagation through skull phantoms.
+- This is relevant to hydrophone/acoustic-field metrology, not U251 cells. It does not establish CellVibe transducer output, pressure, intensity or coupling conditions.
+
+### 9b. Clinical focused-ultrasound sonication parameters
+
+- Dataset: [Sonication-level parameters from focused ultrasound treatments in human patients](https://datadryad.org/dataset/doi:10.5061/dryad.qjq2bvqs7), DOI https://doi.org/10.5061/dryad.qjq2bvqs7.
+- The dataset describes per-sonication parameters including delivered/measured acoustic energy, maximum average temperature, target coordinates and sonication mode.
+- This is clinical treatment metadata, not cell-culture exposure or an acoustic waveform. It may inform general provenance fields but must not be used as CellVibe experiment settings.
+
+## Updated search conclusion
+
+As of 2026-12-20:
+
+- Direct U251 AFM stiffness measurements and detailed acquisition methodology are published in the 2026 Teer et al. paper, but a separate download of raw AFM curves was not identified.
+- Public U251 ultrasound-associated transcriptomics are available through GEO GSE314685; they are not acoustic waveform data.
+- A public catalogue lists numerical AFM and spheroid-compression workbooks for LN229/U87; these are other glioma lines and distinct measurement types.
+- Public non-U251 AFM datasets provide JPK text/native, plain text and HDF5 examples useful for software testing only.
+- A public hydrophone mapping dataset and a clinical sonication-parameter dataset provide acoustic-metrology context, not CellVibe cell-culture data.
+- No public source found in this search contained the five CellVibe pilot recordings or a verified export from the actual CellVibe acquisition system.
+
+Do not pool these datasets, claim cross-study validation, infer CellVibe-specific metadata from them, or use published group means as a substitute for raw pilot measurements.
