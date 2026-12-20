@@ -10,6 +10,7 @@ import argparse
 import ipaddress
 import json
 import platform
+import traceback
 import tempfile
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -278,6 +279,7 @@ class WorkbenchRequestHandler(BaseHTTPRequestHandler):
         except OSError as exc:
             self._send_json(500, {"error": f"Local file processing failed: {exc}"})
         except Exception:
+            traceback.print_exc()
             self._send_json(
                 500,
                 {
