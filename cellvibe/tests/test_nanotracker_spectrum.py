@@ -46,4 +46,7 @@ def test_periodogram_power_matches_time_domain_variance():
 
     report = compute_x_force_periodogram(times, force)
 
-    assert report["spectral_power_parseval_relative_difference"] < 0.02
+    assert report["spectral_power_parseval_relative_difference"] < 1e-10
+    assert report["hann_windowed_signal_power_native_squared"] == pytest.approx(
+        report["integrated_spectral_power_native_squared"], rel=1e-10
+    )
