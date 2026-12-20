@@ -1,11 +1,10 @@
 name: CellVibe public U251 Dataverse sample audit
 
 on:
-  # Keep the network-heavy data audit off ordinary test/doc-only pushes.
-  # It runs when the validator or source manifest changes, or on manual dispatch.
+  # Keep the network-heavy data audit off ordinary code/test pushes.
+  # Run manually, or when the authoritative file manifest changes.
   push:
     paths:
-      - "cellvibe/scripts/validate_dataverse_u251_sample.py"
       - "cellvibe/references/harvard_dataverse_u251_optical_tweezers_manifest.tsv"
   workflow_dispatch:
     inputs:
