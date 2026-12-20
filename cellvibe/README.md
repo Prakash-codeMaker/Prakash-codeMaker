@@ -271,7 +271,14 @@ The hosted CellVibe Workbench can connect to a small Python service on your own 
 
 ### Windows setup
 
-From a terminal in the cellvibe directory:
+First clone the repository and enter the package directory:
+
+~~~powershell
+git clone https://github.com/Prakash-codeMaker/Prakash-codeMaker.git
+cd Prakash-codeMaker/cellvibe
+~~~
+
+Then create the environment and install the scientific extras:
 
 ~~~powershell
 py -3 -m venv .venv
