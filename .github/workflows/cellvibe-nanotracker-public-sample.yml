@@ -105,12 +105,13 @@ jobs:
 
       - name: Validate the latest full-file spectrum and write result summary
         run: |
-          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" "$RUNNER_TEMP/cellvibe-nanotracker-qc-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-spectrum-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-validation-summary.json" <<'PY'
+          python - "$RUNNER_TEMP/cellvibe-nanotracker-qc.json" "$RUNNER_TEMP/cellvibe-nanotracker-qc-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-spectrum-typical.json" "$RUNNER_TEMP/cellvibe-nanotracker-qc-second-small-candidate.json" "$RUNNER_TEMP/cellvibe-nanotracker-validation-summary.json" <<'PY'
           import json
           import sys
           small = json.load(open(sys.argv[1], encoding="utf-8"))
           typical = json.load(open(sys.argv[2], encoding="utf-8"))
           spectrum_report = json.load(open(sys.argv[3], encoding="utf-8"))
+          candidate = json.load(open(sys.argv[4], encoding="utf-8"))
           spectrum = spectrum_report["periodogram"]
 
           assert small["actual_point_count"] == 97485
@@ -146,6 +147,15 @@ jobs:
                   "sampling_rate_hz": typical["time"]["estimated_sampling_rate_hz"],
                   "warnings": typical["warnings"],
               },
+              "second_small_candidate": {
+                  "filename": candidate["source"]["filename"],
+                  "sha256": candidate["source"]["sha256"],
+                  "declared_points": candidate["declared_point_count"],
+                  "actual_points": candidate["actual_point_count"],
+                  "elapsed_time_span_s": candidate["time"]["elapsed_time_span_s"],
+                  "sampling_rate_hz": candidate["time"]["estimated_sampling_rate_hz"],
+                  "warnings": candidate["warnings"],
+              },
               "spectrum": {
                   "sampling_rate_hz": spectrum["estimated_sampling_rate_hz"],
                   "nyquist_hz": spectrum["nyquist_frequency_hz"],
@@ -155,7 +165,7 @@ jobs:
                   "largest_local_peak": spectrum["top_local_peaks"][0],
                   "top_local_peaks_at_or_above_1hz": spectrum["top_local_peaks_at_or_above_1hz"][:10],
               },
-              "scope": "two public U251 recordings; one short file and one complete file; single-file spectrum only; no biological inference",
+              "scope": "three public U251 recordings; two short files and one complete file; single-file spectrum only; no biological inference",
           }
           with open(sys.argv[4], "w", encoding="utf-8") as handle:
               json.dump(result, handle, indent=2, sort_keys=True)
