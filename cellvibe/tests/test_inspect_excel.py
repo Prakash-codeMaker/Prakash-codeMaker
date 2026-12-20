@@ -96,3 +96,11 @@ def test_excel_report_is_json_serialisable(tmp_path):
     make_workbook(source)
 
     json.dumps(inspect_excel_file(source, header_row=2))
+
+
+def test_rejects_corrupted_xlsx_container(tmp_path):
+    source = tmp_path / "corrupted.xlsx"
+    source.write_bytes(b"not a zip-based Excel workbook")
+
+    with pytest.raises(FileInspectionError, match="Could not open Excel workbook"):
+        inspect_excel_file(source)
