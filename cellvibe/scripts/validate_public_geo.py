@@ -93,12 +93,14 @@ def main() -> int:
         },
     ]
 
+    for spec in specs:
+        print_matrix_header(spec["matrix"], spec["accession"])
+
     provenance = []
     for spec in specs:
         matrix = spec["matrix"]
         if not matrix.is_file():
             raise FileNotFoundError(f"Downloaded GEO matrix not found: {matrix}")
-        print_matrix_header(matrix, spec["accession"])
         report = inspect_expression_matrix(
             matrix,
             data_kind=spec["data_kind"],
