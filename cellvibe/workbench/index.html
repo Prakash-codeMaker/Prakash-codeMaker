@@ -659,7 +659,7 @@ function acquisitionMetadata(){
   for(const [key,id,nonNegative] of numericFields){
     const raw=$(id).value.trim();if(!raw)continue;
     const n=Number(raw);
-    if(!Number.isFinite(n)||(nonNegative&&n<0))throw new Error(id+" must contain a valid non-negative number.");
+    if(!Number.isFinite(n)||(nonNegative&&n<0)||(key==="configured_sampling_rate_hz"&&n<=0))throw new Error(id+" must contain a valid positive or non-negative number as appropriate.");
     if(key==="duty_cycle_percent"&&n>100)throw new Error("Duty cycle must be between 0 and 100 percent.");
     if(key==="configured_sampling_rate_hz")values[key]=n;else exposure[key]=n;
   }
