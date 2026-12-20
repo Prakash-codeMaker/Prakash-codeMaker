@@ -84,10 +84,10 @@ Workbook dimensions and repeated-time-label audit:
 |---|---:|---:|---:|
 | Bead-RMS.xlsx | A1:AP202 | 38 | 0 |
 | Cell 1-RMS.xlsx | A1:AO202 | 37 | 0 |
-| Cell 2-RMS.xlsx | A1:AQ202 | 39 | 19 |
-| Cell 3-RMS.xlsx | A1:AN202 | 36 | 14 |
+| Cell 2-RMS.xlsx | A1:AQ202 | 39 | 17 |
+| Cell 3-RMS.xlsx | A1:AN202 | 36 | 10 |
 | Cell 4-RMS.xlsx | A1:AT202 | 42 | 1 |
-| Cell 5-RMS.xlsx | A1:BX202 | 72 | 11 |
+| Cell 5-RMS.xlsx | A1:BX202 | 72 | 7 |
 | combined.xlsx | A1:G201 | 6 group columns | n/a |
 
 The CellVibe 2025 CVP engine's paper-defined `|FFT|²/N` spectrum must not be conflated with this archived RMS code path. A proper benchmark needs the original `.dat` traces; the RMS workbook is derived output and cannot validate the FFT from raw input on its own. Full notes and the archive manifest are in `cellvibe_2025_supplementary_reference_pack_v2.zip`.
