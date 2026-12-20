@@ -21,9 +21,9 @@ The local database is not encrypted by CellVibe. Use a trusted operating-system 
 
 1. Create an experiment with a unique study code, title, objective, cell model and protocol version.
 2. Register each sample using a blinded sample code. Optionally add a blinded group code, sample role, biological replicate code, technical replicate number, run order, passage and preparation protocol ID.
-3. Create additional analysis configuration versions when the predeclared method changes. Each version records the method statement, review rules, notes, change reason, and whether a NanoTracker spectrum was requested.
+3. The initial configuration is explicitly marked as a draft placeholder. Before locking the study, create a study-specific configuration with the intended method and predeclared QC/review rules. Create additional configuration versions when the predeclared method changes. Each version records the method statement, review rules, notes, change reason, and whether a NanoTracker spectrum was requested.
 4. Record the acquisition details that are explicitly documented: instrument, manufacturer/model, software/version, configured sampling rate, export time unit, signal unit, calibration reference and notes.
-5. Optionally lock the experiment design. Locking prevents the API from adding more samples or configuration versions. Existing records remain readable and new analysis runs may still be added against a selected configuration version.
+5. After writing a study-specific objective and replacing the draft starter configuration with a study-specific analysis method and predeclared QC rules, optionally lock the experiment design. Locking prevents the API from adding more samples or configuration versions. Existing records remain readable and new analysis runs may still be added against a selected configuration version.
 6. Select a blinded sample and configuration version, then run Python analysis and choose to save the result to that experiment.
 
 ## Blinding and condition key
