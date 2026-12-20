@@ -35,9 +35,9 @@ def test_inspects_csv_without_selecting_columns(tmp_path):
 def test_inspects_tsv_and_reports_numeric_and_text_values(tmp_path):
     source = tmp_path / "instrument.tsv"
     source.write_text(
-        "timestamp_s\\tchannel_1\\tcondition\\n"
-        "0.0\\t1.5\\tcontrol\\n"
-        "0.1\\t2.5\\tcontrol\\n",
+        "timestamp_s\tchannel_1\tcondition\n"
+        "0.0\t1.5\tcontrol\n"
+        "0.1\t2.5\tcontrol\n",
         encoding="utf-8",
     )
 
@@ -50,7 +50,7 @@ def test_inspects_tsv_and_reports_numeric_and_text_values(tmp_path):
 
 def test_preview_is_opt_in_and_limited(tmp_path):
     source = tmp_path / "preview.csv"
-    source.write_text("time,signal\\n0,1\\n1,2\\n2,3\\n", encoding="utf-8")
+    source.write_text("time,signal\n0,1\n1,2\n2,3\n", encoding="utf-8")
 
     report = inspect_delimited_file(source, include_preview=True, preview_rows=2)
 
@@ -68,7 +68,7 @@ def test_rejects_empty_file(tmp_path):
 
 def test_rejects_non_utf8_text(tmp_path):
     source = tmp_path / "legacy.csv"
-    source.write_bytes(b"timestamp,signal\\n\\xff,1.0\\n")
+    source.write_bytes(b"timestamp,signal\n\\xff,1.0\n")
 
     with pytest.raises(FileInspectionError, match="UTF-8"):
         inspect_delimited_file(source)
@@ -76,7 +76,7 @@ def test_rejects_non_utf8_text(tmp_path):
 
 def test_rejects_preview_count_above_limit(tmp_path):
     source = tmp_path / "small.csv"
-    source.write_text("a,b\\n1,2\\n", encoding="utf-8")
+    source.write_text("a,b\n1,2\n", encoding="utf-8")
 
     with pytest.raises(FileInspectionError, match="between 0 and 20"):
         inspect_delimited_file(source, preview_rows=21)
@@ -84,7 +84,7 @@ def test_rejects_preview_count_above_limit(tmp_path):
 
 def test_report_is_json_serialisable(tmp_path):
     source = tmp_path / "valid.csv"
-    source.write_text("time_s,signal\\n0,0.1\\n0.1,0.2\\n", encoding="utf-8")
+    source.write_text("time_s,signal\n0,0.1\n0.1,0.2\n", encoding="utf-8")
 
     report = inspect_delimited_file(source)
 
