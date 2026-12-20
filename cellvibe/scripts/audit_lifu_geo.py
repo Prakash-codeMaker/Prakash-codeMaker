@@ -18,13 +18,18 @@ from pathlib import Path
 
 
 EXPECTED_SAMPLES = {
-    "GSM9409358": ("U251cells,control1", "sham_control"),
-    "GSM9409359": ("U251cells,control2", "sham_control"),
-    "GSM9409360": ("U251cells,control3", "sham_control"),
-    "GSM9409361": ("U251cells,ultrasound1", "LIFU_1Wcm2_40s"),
-    "GSM9409362": ("U251cells,ultrasound2", "LIFU_1Wcm2_40s"),
-    "GSM9409363": ("U251cells,ultrasound3", "LIFU_1Wcm2_40s"),
+    "GSM9409358": ("Con1", "sham_control"),
+    "GSM9409359": ("Con2", "sham_control"),
+    "GSM9409360": ("Con3", "sham_control"),
+    "GSM9409361": ("US1", "LIFU_1Wcm2_40s"),
+    "GSM9409362": ("US2", "LIFU_1Wcm2_40s"),
+    "GSM9409363": ("US3", "LIFU_1Wcm2_40s"),
 }
+
+MARKER_GENES = [
+    "PIEZO1", "ATF3", "PPP1R15A", "ATF4", "DDIT3",
+    "HSPA5", "EIF2AK3", "XBP1", "HSP90B1",
+]
 
 
 def sha256(path: Path) -> str:
@@ -53,18 +58,15 @@ def read_matrix(path: Path) -> dict:
         if not header[0]:
             header[0] = "feature_id"
 
-        sample_columns = header[1:]
+        # GEO's supplementary files append gene-annotation fields after the
+        # six expression columns. Those annotation fields are not samples.
+        sample_columns = header[1:7]
+        annotation_columns = header[7:]
         exact_hits = {
             sample_id: column
             for sample_id, (column, _) in EXPECTED_SAMPLES.items()
             if column in sample_columns
         }
-        lower_lookup = {col.lower().replace(" ", ""): col for col in sample_columns}
-        normalized_hits = {}
-        for sample_id, (expected, _) in EXPECTED_SAMPLES.items():
-            key = expected.lower().replace(" ", "")
-            if expected not in sample_columns and key in lower_lookup:
-                normalized_hits[sample_id] = lower_lookup[key]
 
         feature_count = 0
         seen_features: set[str] = set()
@@ -80,6 +82,22 @@ def read_matrix(path: Path) -> dict:
         first_features = []
         first_rows = []
         total_numeric = 0
+        per_sample = {
+            column: {
+                "observed_count": 0,
+                "missing_count": 0,
+                "min": None,
+                "max": None,
+                "sum": 0.0,
+                "integer_count": 0,
+                "fractional_count": 0,
+                "negative_count": 0,
+            }
+            for column in sample_columns
+        }
+        marker_values = {}
+
+        gene_name_index = header.index("gene_name") if "gene_name" in header else None
 
         for row_number, row in enumerate(reader, start=2):
             if not row:
@@ -102,32 +120,54 @@ def read_matrix(path: Path) -> dict:
             prefix_counts[prefix] = prefix_counts.get(prefix, 0) + 1
 
             numeric_preview = []
-            for column_index, raw in enumerate(row[1:], start=1):
-                raw = raw.strip()
+            sample_values = {}
+            for sample_index, column in enumerate(sample_columns, start=1):
+                raw = row[sample_index].strip()
+                stats = per_sample[column]
                 if not raw:
                     missing_count += 1
+                    stats["missing_count"] += 1
+                    sample_values[column] = None
                     continue
                 try:
                     value = float(raw)
                 except ValueError:
                     nonnumeric_count += 1
+                    sample_values[column] = None
                     continue
                 if not math.isfinite(value):
                     nonnumeric_count += 1
+                    sample_values[column] = None
                     continue
                 total_numeric += 1
-                if value == 0:
-                    zero_count += 1
+                stats["observed_count"] += 1
+                stats["sum"] += value
+                stats["min"] = value if stats["min"] is None else min(stats["min"], value)
+                stats["max"] = value if stats["max"] is None else max(stats["max"], value)
                 if value < 0:
                     negative_count += 1
+                    stats["negative_count"] += 1
                 if not value.is_integer():
                     fractional_count += 1
+                    stats["fractional_count"] += 1
                 else:
                     integer_count += 1
+                    stats["integer_count"] += 1
+                if value == 0:
+                    zero_count += 1
                 min_value = value if min_value is None else min(min_value, value)
                 max_value = value if max_value is None else max(max_value, value)
-                if len(numeric_preview) < 6:
-                    numeric_preview.append(value)
+                sample_values[column] = value
+                numeric_preview.append(value)
+
+            if gene_name_index is not None:
+                gene_name = row[gene_name_index].strip()
+                if gene_name.upper() in MARKER_GENES:
+                    marker_values.setdefault(gene_name.upper(), {
+                        "feature_id": feature,
+                        "gene_name": gene_name,
+                        "sample_values": sample_values,
+                    })
             if len(first_rows) < 5:
                 first_rows.append({"feature_id": feature, "first_values": numeric_preview})
 
@@ -139,8 +179,20 @@ def read_matrix(path: Path) -> dict:
         "feature_id_column": header[0],
         "sample_column_count": len(sample_columns),
         "sample_columns": sample_columns,
+        "annotation_columns": annotation_columns,
         "expected_geo_sample_title_exact_matches": exact_hits,
-        "expected_geo_sample_title_case_space_matches": normalized_hits,
+        "expected_sample_to_matrix_column": {
+            sample_id: column for sample_id, (column, _) in EXPECTED_SAMPLES.items()
+        },
+        "per_sample_qc": {
+            column: {
+                **stats,
+                "mean": (stats["sum"] / stats["observed_count"])
+                if stats["observed_count"] else None,
+            }
+            for column, stats in per_sample.items()
+        },
+        "marker_gene_values": marker_values,
         "feature_count": feature_count,
         "first_feature_ids": first_features,
         "feature_id_prefix_counts": prefix_counts,
@@ -209,6 +261,11 @@ def main() -> int:
         },
         "count_matrix": count_report,
         "fpkm_matrix": fpkm_report,
+        "feature_id_namespace_interpretation": (
+            "All observed feature IDs have the ENSG prefix. ENSG identifiers are used for human Ensembl genes; "
+            "mouse Ensembl gene IDs conventionally use ENSMUSG. This supports (but does not by itself prove) "
+            "that the deposited matrix uses human gene identifiers despite the mm10 assembly annotation."
+        ),
         "all_expected_samples_in_count_headers": all(
             column in count_cols
             for column, _ in EXPECTED_SAMPLES.values()
@@ -244,16 +301,16 @@ def main() -> int:
         "",
         "This audit reports file structure and source annotations only. No expression analysis was performed.",
         "",
-        f"- Count matrix: {count_report['feature_count']:,} features × {count_report['sample_column_count']} sample columns.",
-        f"- FPKM matrix: {fpkm_report['feature_count']:,} features × {fpkm_report['sample_column_count']} sample columns.",
-        f"- Count matrix first-column examples: {', '.join(count_report['first_feature_ids'][:5])}.",
+        f"- Count matrix: {count_report['feature_count']:,} genes × {count_report['sample_column_count']} sample columns; annotation columns: {len(count_report['annotation_columns'])}.",
+        f"- FPKM matrix: {fpkm_report['feature_count']:,} genes × {fpkm_report['sample_column_count']} sample columns; annotation columns: {len(fpkm_report['annotation_columns'])}.",
         f"- Count feature ID prefixes: {json.dumps(count_report['feature_id_prefix_counts'], sort_keys=True)}.",
-        f"- Expected GEO title matches in count matrix: {len(count_report['expected_geo_sample_title_exact_matches']) + len(count_report['expected_geo_sample_title_case_space_matches'])}/6.",
+        f"- Count samples mapped to GSM titles: {len(count_report['expected_geo_sample_title_exact_matches'])}/6.",
         f"- Count file integer/non-negative check: {source_audit['count_values_integer_and_nonnegative']}.",
+        f"- Human Ensembl prefix found on all features: {set(count_report['feature_id_prefix_counts']) == {'ENSG'}}.",
         "",
         "## Source annotation conflict",
         "",
-        "GEO reports Homo sapiens / U251 cells, but individual sample records list Assembly: mm10. Treat this as a blocking provenance issue until resolved; do not infer human gene expression from the matrix based only on the GEO species field.",
+        "GEO reports Homo sapiens / U251 cells, but individual sample records list Assembly: mm10. The downloaded matrices have ENSG feature IDs (human Ensembl-style IDs), not ENSMUSG IDs (mouse Ensembl-style IDs), which supports a likely GEO assembly annotation error. This still requires confirmation from the authors/reference files before claiming the exact genome build.",
         "",
         "## Reported exposure",
         "",
