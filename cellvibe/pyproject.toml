@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cellvibe-qc"
+version = "0.1.0"
+description = "A small, reproducible CSV signal validation and descriptive QC starter for CellVibe"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - no redistribution granted" }
+authors = [
+  { name = "Prakash Chand Jain" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0"
+]
+
+[project.scripts]
+cellvibe-qc = "cellvibe.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
