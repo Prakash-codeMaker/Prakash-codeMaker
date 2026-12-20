@@ -1,43 +1,61 @@
 # CellVibe Workbench
 
-A privacy-first, static browser workspace for descriptive time-series signal QC.
+A browser preview plus an optional loopback-only Python bridge for descriptive signal QC and JPK NanoTracker text-export analysis.
 
-## What it does
+## Browser preview
 
-- Reads CSV files locally in the browser; no file upload endpoint exists.
-- Requires `time_s` and `signal` columns, finite numeric values, strictly increasing timestamps, and at least 3 valid samples.
-- Calculates the same core descriptive QC fields as `cellvibe.analysis.summarise_samples`: sample count, duration, median interval, estimated sampling rate, interval CV, mean, population standard deviation, minimum, maximum, and peak-to-peak.
+- Reads small CSV files locally in the browser; no cloud upload endpoint exists.
+- Requires time_s and signal columns, finite numeric values, strictly increasing timestamps, and at least 3 valid samples.
+- Calculates descriptive QC fields corresponding to cellvibe.analysis.summarise_samples.
 - Computes a bounded exploratory browser FFT preview (up to the first 131,072 samples) using a periodic Hann window, mean removal, a one-sided PSD, integrated band powers, and a Parseval consistency check.
-- Downloads a JSON provenance/QC report and a spectrum-preview CSV.
+- Downloads a browser-preview JSON report and spectrum-preview CSV.
 
-## Run locally
+## Local Python bridge
 
-Open `index.html` in a modern browser or serve this directory over HTTPS/localhost. Web Crypto is used for SHA-256 when available.
+The optional Python bridge makes the hosted UI a thin interface to the existing Python package. Start it on the researcher's computer from the cellvibe package root:
 
-## CSV format
+~~~powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[scientific,dev]"
+cellvibe-serve
+~~~
 
-```csv
+Then open https://cellvibe-workbench.vercel.app, choose a file, click Connect local Python, and run the Python analysis. The service binds only to 127.0.0.1:8765, allows the official CellVibe origins, accepts up to 512 MB by default, and deletes its temporary input after processing. It is not a public network API.
+
+Supported routes:
+
+- Generic CSV: reuses cellvibe.cli.build_report and the existing time_s,signal contract.
+- JPK NanoTracker 2 TEXT EXPORT: reuses the streaming read_jpk_nanotracker_text parser and preserves declared channel units, metadata, point counts and timing warnings.
+- Optional JPK X-force spectrum: reuses the NumPy/SciPy periodogram implementation. This requires time in seconds and xSignal1 in newtons. If the format does not meet those constraints, the QC report can still succeed while the spectrum is marked not computed.
+
+A companion README with Windows/macOS/Linux setup and scope is in the parent cellvibe package.
+
+## Scientific limitations
+
+- No filtering, normalization, instrument calibration or biological interpretation is performed.
+- A source classification and signal unit are declarations, not inferred metadata.
+- The browser FFT is a preview and is not a replacement for the Python/SciPy periodogram.
+- NanoTracker spectral analysis is single-recording only; it does not reproduce cohort-level PLS-DA or establish a biological effect.
+- Proprietary binary .jpk-force files, AFM curve fitting, microscopy segmentation, differential expression, cohort inference and a biological-integrity score are not supported by this workbench.
+
+## CSV schema
+
+~~~csv
 time_s,signal
 0.000,0.10
 0.001,0.12
 0.002,0.08
-```
-
-## Important limitations
-
-- The workbench does not filter, normalize, calibrate, classify, or biologically interpret signals.
-- The source classification and signal unit in the report are user declarations, not inferred metadata.
-- The spectrum is a browser preview over at most the first 131,072 samples. It is not a replacement for the SciPy/NanoTracker Python implementation and can differ in frequency resolution from a full-recording periodogram.
-- The application does not establish a cellular phenotype, mechanical-integrity metric, treatment response, or biological effect.
-- This static app does not transmit the selected file. Browser memory is used only while the page is open.
+~~~
 
 ## Reference implementation
 
-The Python package and its tests are in the sibling `../` CellVibe package tree:
-
-- `src/cellvibe/analysis.py`
-- `src/cellvibe/cli.py`
-- `src/cellvibe/modalities/nanotracker_spectrum.py`
-- `docs/analysis-contracts.md`
+- src/cellvibe/analysis.py
+- src/cellvibe/cli.py
+- src/cellvibe/modalities/jpk_nanotracker.py
+- src/cellvibe/modalities/nanotracker_spectrum.py
+- src/cellvibe/workbench_server.py
+- docs/analysis-contracts.md
 
 Project: https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe
