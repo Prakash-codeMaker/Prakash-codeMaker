@@ -92,7 +92,8 @@ def main() -> int:
             "matrix": args.gse290025,
             "metadata": manifests / "GSE290025_U251_DMSO_sample_metadata.tsv",
             "data_kind": "unverified_expression",
-            "source_scale_note": "The supplementary filename says raw_read_counts, but the downloaded matrix contains fractional values; count weighting or aggregation semantics are not confirmed in the accessible GEO records.",
+            "source_scale_note": "The supplementary filename says raw_read_counts, but the downloaded matrix contains fractional values and blank cells; count weighting or aggregation semantics are not confirmed in the accessible GEO records.",
+            "blank_value_policy": "skip",
             "expected_samples": [
                 "GSM8804001",
                 "GSM8804002",
@@ -117,6 +118,7 @@ def main() -> int:
             sample_metadata_path=spec["metadata"],
             series_accession=spec["accession"],
             organism="Homo sapiens",
+            blank_value_policy=spec.get("blank_value_policy", "error"),
         )
 
         report["matrix"]["source_scale_note"] = spec["source_scale_note"]
