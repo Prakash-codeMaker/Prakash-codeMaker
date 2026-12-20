@@ -63,6 +63,10 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
+        if args.output.resolve() == args.input.resolve():
+            raise SignalValidationError(
+                "Output path must differ from input path; raw input is never overwritten"
+            )
         report = build_report(args.input)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
