@@ -4,7 +4,8 @@
 **License:** CC0 1.0  
 **Instrument:** Bruker/JPK NanoTracker 2, JPK10039  
 **Parser:** `cellvibe-nanotracker-inspect`  
-**Validation workflow:** https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50589668653
+**Validation workflow:** https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50591557210  
+**Downloadable artifact:** `cellvibe-public-u251-nanotracker-sample-qc` (includes both file QC JSONs, the corrected single-recording periodogram JSON and the verified summary).
 
 This report records two complete file downloads from the public U251 folder. Both Dataverse MD5 checksums were verified before parsing. The complete folder contains 403 timestamp-named files totalling 59.154 GiB; the full folder has not been downloaded.
 
