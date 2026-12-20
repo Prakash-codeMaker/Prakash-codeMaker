@@ -27,7 +27,7 @@ _SIGNAL_TERMS = (
     "sensor",
     "channel",
 )
-_ALLOWED_DELIMITERS = ",\\t;|"
+_ALLOWED_DELIMITERS = ",\t;|"
 
 
 class FileInspectionError(ValueError):
@@ -62,7 +62,7 @@ def _detect_delimiter(sample: str) -> tuple[str, str]:
         counts = {candidate: sample.count(candidate) for candidate in _ALLOWED_DELIMITERS}
         delimiter = max(counts, key=counts.get) if counts and max(counts.values()) else ","
 
-    labels = {",": "comma", "\\t": "tab", ";": "semicolon", "|": "pipe"}
+    labels = {",": "comma", "\t": "tab", ";": "semicolon", "|": "pipe"}
     return delimiter, labels[delimiter]
 
 
@@ -197,7 +197,7 @@ def inspect_delimited_file(
         "format": {
             "type": "delimited_text",
             "delimiter": delimiter_name,
-            "delimiter_character": "\\t" if delimiter == "\\t" else delimiter,
+            "delimiter_character": "\t" if delimiter == "\t" else delimiter,
             "header_count": len(headers),
             "data_row_count": row_count,
             "blank_row_count": blank_row_count,
