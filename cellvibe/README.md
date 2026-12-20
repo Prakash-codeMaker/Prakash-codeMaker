@@ -93,6 +93,17 @@ The manifest lists six U251 samples from GSE261187. The GEO file is explicitly d
 
 For GSE290025, GEO's overall-design text says four samples per group, but the currently displayed sample list shows four DMSO-treated U251 samples and no listed comparator group. Resolve this discrepancy with the submitter or fuller study records before attempting a group comparison.
 
+A DMSO-only manifest is also included for [GSE290025](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE290025):
+```bash
+cellvibe-rnaseq-inspect path/to/GSE290025_miRseq_raw_read_counts.tsv.gz \
+  --data-kind raw_counts \
+  --metadata examples/geo/GSE290025_U251_DMSO_sample_metadata.tsv \
+  --series-accession GSE290025 \
+  --organism "Homo sapiens" \
+  --output reports/GSE290025_miRNA_qc.json
+```
+The four visible samples are all DMSO-treated. This example supports raw-count matrix QC only; it does not provide a listed treatment/control contrast. Confirm the downloaded TSV's sample column headers match the GSM IDs in the manifest before running.
+
 See [transcriptomics analysis contract](docs/analysis-contracts.md#4-transcriptomics-contract) and the [public GEO dataset notes](references/public-u251-reference-sources.md).
 
 ## CSV format
@@ -141,7 +152,8 @@ cellvibe/
 ├── examples/
 │   ├── synthetic_signal.csv
 │   └── geo/
-│       └── GSE261187_U251_sample_metadata.tsv
+│       ├── GSE261187_U251_sample_metadata.tsv
+│       └── GSE290025_U251_DMSO_sample_metadata.tsv
 ├── docs/
 │   ├── analysis-contracts.md
 │   └── recording-intake.md
