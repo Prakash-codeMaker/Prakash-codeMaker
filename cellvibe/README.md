@@ -54,9 +54,9 @@ cellvibe-inspect path/to/timelapse.ome.tif --output reports/microscopy_metadata.
 cellvibe-inspect path/to/recording.xlsx --output reports/file_inspection.json --header-row 4 --include-preview
 ~~~
 
-The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text, `.xlsx` / `.xlsm` workbooks, classic MATLAB `.mat`, MATLAB v7.3/HDF5 `.mat`, and `.h5` / `.hdf5` containers. For MATLAB/HDF5 files it lists variable/dataset names, shapes, dtypes and storage metadata without reading array payloads into memory. For Excel it reports worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts and numeric ranges. Use `--header-row` when an Excel export has metadata rows before the actual column headings; formulas are counted but never evaluated. Header-name matches are only candidate hints; the inspector does not select a time or signal column, infer units, resample, transform or biologically interpret data. Raw delimited/Excel preview values are omitted unless `--include-preview` is explicitly supplied.
+The inspector supports UTF-8 comma-, tab-, semicolon- or pipe-delimited text, `.xlsx` / `.xlsm` workbooks, `.tif` / `.tiff` microscopy images, classic MATLAB `.mat`, MATLAB v7.3/HDF5 `.mat`, and `.h5` / `.hdf5` containers. For MATLAB/HDF5 files it lists variable/dataset names, shapes, dtypes and storage metadata without reading array payloads into memory. For Excel it reports worksheet names, headers, row shape, missing/numeric/non-numeric/formula counts and numeric ranges. Use `--header-row` when an Excel export has metadata rows before the actual column headings; formulas are counted but never evaluated. Header-name matches are only candidate hints; the inspector does not select a time or signal column, infer units, resample, transform or biologically interpret data. Raw delimited/Excel preview values are omitted unless `--include-preview` is explicitly supplied.
 
-Excel support uses optional `openpyxl`; MATLAB/HDF5 support uses optional `scipy` and `h5py`. Install all inspection extras with `python -m pip install -e ".[excel,scientific]"`. The inspector does not support proprietary binary exports, legacy `.xls`, vendor-specific `.jpk` binary files, or OME-Zarr stores. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
+Excel support uses optional `openpyxl`; MATLAB/HDF5 support uses optional `scipy` and `h5py`; TIFF/OME-TIFF support uses optional `tifffile`. Install all inspection extras with `python -m pip install -e ".[excel,scientific,imaging]"`. The inspector does not support proprietary binary exports, legacy `.xls`, vendor-specific `.jpk` binary files, or OME-Zarr stores. Keep the original acquisition file unchanged; the inspector is not a substitute for the instrument manual or acquisition metadata.
 
 ## Separate modality contracts
 
@@ -136,6 +136,8 @@ cellvibe/
 │   └── test_microscopy.py
 └── pyproject.toml
 ~~~
+
+See [scientific analysis contracts](docs/analysis-contracts.md) for modality-specific inputs, calibration prerequisites and evidence boundaries.
 
 ## Research status
 
