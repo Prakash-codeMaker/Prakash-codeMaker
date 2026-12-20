@@ -239,3 +239,8 @@ cellvibe-nanotracker-inspect path/to/force-save.txt \
 A five-row public header/data excerpt used in regression tests is included at `examples/public-data/harvard_u251_nanotracker_excerpt.txt`. It is explicitly a partial excerpt, not a complete recording. No complete 59-GiB U251 folder was downloaded or analysed in CellVibe.
 
 See [the Harvard Dataverse inventory report](reports/harvard-dataverse-u251-optical-tweezers.md) and [the scientific analysis contract](docs/analysis-contracts.md#6-optical-tweezers--jpk-nanotracker-contract).
+
+
+### Real-file validation: Harvard U251 optical-tweezers recordings
+
+CellVibe has now downloaded and checksum-verified two individual public files from the Harvard Dataverse U251 folder without downloading the entire 59.154-GiB set. One small export contains 97,485 rows despite a 1.5-million-point/15-second header and is correctly flagged as short. A typical 146.96-MB export contains all 1,500,000 rows, spans 14.99999 seconds and measures 99,999.9999975 Hz, with no warnings. Both files use the JPK NanoTracker 2 native export layout. [Read the real U251 NanoTracker validation report](reports/harvard-dataverse-u251-nanotracker-validation.md).
