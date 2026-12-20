@@ -460,3 +460,17 @@ The CellVibe workflow verified two actual Harvard Dataverse files by MD5 before 
 ### Single-recording spectrum validation
 
 The complete 1,500,000-point U251 reference recording (Dataverse file ID 13106148) was used for a one-trace Hann-windowed periodogram of the native xSignal1 channel. At approximately 100 kHz, the spectrum has 0.0666667-Hz bin spacing and a 50-kHz Nyquist limit. Integrated PSD (7.870183338259317 × 10⁻²⁵ N²) matched the Hann-windowed time-domain mean-square power (7.8701833382595315 × 10⁻²⁵ N²) to a 2.73 × 10⁻¹⁴ relative difference. The first non-zero frequency bin was the largest local peak; the strongest peak at or above 1 Hz was approximately 1,512.93 Hz. The power distribution was 81.93% below 100 Hz, 0.95% from 100–1,000 Hz, 9.20% from 1–15 kHz and 7.92% from 15–50 kHz. These are single-file descriptive values, not a U251 cohort signature, treatment response or validated biological feature. The workflow and parser source are linked in the validation report.
+
+
+## 10. U251 optical-tweezers single-cell vibration dataset — Topham et al. (2026)
+
+- Article: Topham et al., *Single-cell vibration analysis for potential diagnostic applications*, **Biophysical Reports** 6(1), 100252 (2026).
+- DOI: https://doi.org/10.1016/j.bpr.2026.100252
+- Open article: https://pmc.ncbi.nlm.nih.gov/articles/PMC12915227/
+- Public data: Harvard Dataverse, [Optical Tweezers Force Spectroscopy Dataset of A549 and U251 Cells Across Chamber, Viscosity, and Cell-Cycle Conditions](https://doi.org/10.7910/DVN/G7ZSG7), CC0 1.0, version 1 published 2025-11-01.
+- Instrument and modality: Bruker/JPK NanoTracker 2 optical tweezers with quadrant photodetector; these are force-time recordings, not AFM indentation curves, hydrophone traces or acoustic-exposure recordings.
+- The U251 folder contains 403 recordings in a single directory. The paper explicitly reuses these as a U251 control/reference cell-line cohort when comparing A549 recordings from microfluidic, dished, synchronized and viscosity-adjusted experiments.
+- This is not evidence that U251 files themselves represent those A549 conditions. The Dataverse API's current file listing exposes no per-file U251 sample key and each U251 file description is blank. The dataset-level description refers to accompanying sample/condition identifiers, but a filename-to-sample/condition map was not found among the 894 public file records. Per-file replicate and acquisition context therefore remain unresolved.
+- The repository's manifest records file IDs, sizes, checksums and API URLs. Two U251 files are unusually small relative to the cohort; file-size flags are screened using checksum-first parsing and must not be equated with truncation without parsed point-count evidence.
+
+**Use boundary:** this is a valuable real U251 optical-tweezers reference for importer and signal-QC development. It is not CellVibe's own pilot experiment and does not establish an acoustic response or a CellVibe biological effect.
