@@ -105,6 +105,7 @@ def inspect_expression_matrix(
     gene_id_column: str | None = None,
     series_accession: str | None = None,
     organism: str | None = None,
+    blank_value_policy: str = "error",
 ) -> dict[str, Any]:
     """Validate a tab-delimited gene/feature-by-sample matrix.
 
@@ -118,6 +119,10 @@ def inspect_expression_matrix(
     if data_kind not in _ALLOWED_DATA_KINDS:
         raise TranscriptomicsValidationError(
             "data_kind must be one of: raw_counts, estimated_counts, normalized_expression, unverified_expression"
+        )
+    if blank_value_policy not in {"error", "skip", "zero"}:
+        raise TranscriptomicsValidationError(
+            "blank_value_policy must be 'error', 'skip' or 'zero'"
         )
 
     metadata_rows: list[dict[str, str]] = []
@@ -219,6 +224,8 @@ def inspect_expression_matrix(
             maximum: float | None = None
             negative_values = 0
             fractional_values = 0
+            missing_values = 0
+            imputed_zero_values = 0
             sample_totals = {sample_id: 0.0 for sample_id in selected_ids}
             group_counts: Counter[str] = Counter(
                 row.get("group", "").strip() or "UNSPECIFIED"
@@ -249,15 +256,22 @@ def inspect_expression_matrix(
                     matrix_column = sample_to_matrix_column[sample_id]
                     raw_value = values[sample_index[matrix_column]].strip()
                     if not raw_value:
-                        raise TranscriptomicsValidationError(
-                            f"Line {row_number}: blank value for sample {sample_id}"
-                        )
-                    try:
-                        numeric_value = float(raw_value)
-                    except ValueError as exc:
-                        raise TranscriptomicsValidationError(
-                            f"Line {row_number}: non-numeric expression value {raw_value!r}"
-                        ) from exc
+                        missing_values += 1
+                        if blank_value_policy == "error":
+                            raise TranscriptomicsValidationError(
+                                f"Line {row_number}: blank value for sample {sample_id}"
+                            )
+                        if blank_value_policy == "skip":
+                            continue
+                        numeric_value = 0.0
+                        imputed_zero_values += 1
+                    else:
+                        try:
+                            numeric_value = float(raw_value)
+                        except ValueError as exc:
+                            raise TranscriptomicsValidationError(
+                                f"Line {row_number}: non-numeric expression value {raw_value!r}"
+                            ) from exc
                     if not math.isfinite(numeric_value):
                         raise TranscriptomicsValidationError(
                             f"Line {row_number}: expression values must be finite"
@@ -334,6 +348,17 @@ def inspect_expression_matrix(
             "Expression scale is unverified. Do not use this matrix for count-based or normalized-expression inference "
             "until its processing and units are confirmed from the submitter or analysis methods."
         )
+    if missing_values:
+        if blank_value_policy == "skip":
+            warnings.append(
+                f"{missing_values} blank matrix cells were skipped, not treated as zero; "
+                "sample totals include only observed numeric entries."
+            )
+        elif blank_value_policy == "zero":
+            warnings.append(
+                f"{missing_values} blank matrix cells were explicitly filled with zero by request; "
+                "review the source format before treating these as true zero counts."
+            )
     if data_kind == "estimated_counts":
         warnings.append(
             "Estimated counts may be fractional; confirm the quantifier and downstream method before inference."
@@ -364,6 +389,13 @@ def inspect_expression_matrix(
             "negative_value_fraction": negative_values / total_values if total_values else None,
             "fractional_value_count": fractional_values,
             "fractional_value_fraction": fractional_values / total_values if total_values else None,
+            "missing_value_count": missing_values,
+            "missing_value_fraction": (
+                missing_values / (feature_count * len(selected_ids))
+                if feature_count and selected_ids else None
+            ),
+            "blank_value_policy": blank_value_policy,
+            "imputed_zero_count": imputed_zero_values,
             "sample_totals": sample_totals,
             "selected_sample_ids": selected_ids,
             "selected_matrix_columns": {
