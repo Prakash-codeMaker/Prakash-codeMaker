@@ -1,0 +1,38 @@
+name: CellVibe U251 SRA run discovery
+
+on:
+  push:
+    paths:
+      - ".github/workflows/cellvibe-sra-discovery.yml"
+      - "cellvibe/scripts/resolve_sra_runs.py"
+      - "cellvibe/references/u251_sra_sample_manifest.tsv"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-sra:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Resolve GEO samples to SRA runs and FASTQ metadata
+        run: |
+          python cellvibe/scripts/resolve_sra_runs.py \
+            --manifest cellvibe/references/u251_sra_sample_manifest.tsv \
+            --output-dir "$RUNNER_TEMP/cellvibe-sra-discovery"
+
+      - name: Upload SRA discovery plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellvibe-u251-sra-discovery
+          path: ${{ runner.temp }}/cellvibe-sra-discovery/
+          if-no-files-found: error
+          retention-days: 30
