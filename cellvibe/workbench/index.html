@@ -323,6 +323,7 @@ async function loadFile(file){
   finally{$("analyseBtn").disabled=false;}
 }
 function demo(){
+  fileInput.value="";
   const n=4096,fs=1000,rows=["time_s,signal"];
   let seed=73491;
   for(let i=0;i<n;i++){seed=(seed*1664525+1013904223)>>>0;const noise=((seed/4294967296)-.5)*.12;const v=.72*Math.sin(2*Math.PI*24*i/fs)+.24*Math.sin(2*Math.PI*83*i/fs)+noise;rows.push((i/fs).toFixed(6)+","+v.toFixed(9));}
