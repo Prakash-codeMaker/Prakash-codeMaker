@@ -388,3 +388,24 @@ These datasets can inform a separate molecular-context literature review and a t
 
 
 The repository includes `examples/geo/GSE290025_U251_DMSO_sample_metadata.tsv` as a manifest for the four currently visible DMSO samples. It is suitable for raw-count matrix QC if and only if the downloaded supplementary table's column labels match those GSM accessions (or an explicit sample-ID mapping is supplied). It does not create a missing comparator group.
+
+
+## 19. Actual downloaded GEO supplementary-file observations
+
+The CellVibe public-data integration workflow retrieves the two official NCBI GEO supplementary files on a GitHub Actions runner and validates them against the committed manifests. The first real downloads uncovered source-format details that are not obvious from the GEO landing pages.
+
+### GSE261187_CPM.txt.gz
+
+- Actual header: `Gene`, followed by 20 matrix-title columns; the six U251 columns are `U251.DAC.2d`, `U251.DAC.4d.3`, `U251.DAC.4d.2`, `U251.DAC.4d.1`, `U251.DMSO.2`, `U251.DMSO.1`.
+- The six GSM accessions are mapped in `examples/geo/GSE261187_U251_sample_metadata.tsv` using the exact sample titles from the GEO records.
+- The first observed gene rows include negative numbers (e.g. `TNMD` values around -2.327). Thus the numeric payload is not untransformed CPM, despite GEO's sample annotation describing the supplementary matrix as CPM. The exact transformation was not established from the accessible GEO documentation.
+- CellVibe therefore records this file as `unverified_expression`; it does not log-transform, re-normalize or infer the intended expression scale.
+
+### GSE290025_miRseq_raw_read_counts.tsv.gz
+
+- Actual header has five fields: an empty first field followed by `M_Ctl_1`, `M_Ctl_2`, `M_Ctl_3`, `M_Ctl_4`.
+- The empty first field is treated as a structural feature-ID heading only and flagged. The GSM accessions are mapped to matrix column labels in `examples/geo/GSE290025_U251_DMSO_sample_metadata.tsv`.
+- The actual table contains fractional values (for example `hsa-let-7a-5p` has `2990787.333` in `M_Ctl_1`) and blank cells. The filename includes `raw_read_counts`, but the visible GEO processing notes do not resolve why values are fractional or whether any weighting/aggregation has been applied.
+- CellVibe therefore records the matrix as `unverified_expression`. For the public integration QC, blank cells are handled using the explicit `skip` policy: they are counted as missing and excluded from observed-value sample sums, not replaced with zero. The real QC report records the missing-cell fraction.
+
+These two matrix files are now suitable as real-format regression fixtures for the transcriptomics parser, once the QC report artifacts are retained. They are **not** evidence for a treatment effect. GSE261187 has an unbalanced and very small U251 design, and GSE290025's currently displayed sample list remains DMSO-only.
