@@ -40,37 +40,37 @@
       "dimension": "A1:AP202",
       "time_columns": 38,
       "frequency_rows": 200,
-      "duplicate_labels": 0
+      "duplicate_time_window_columns": 0
     },
     "Cell 1-RMS.xlsx": {
       "dimension": "A1:AO202",
       "time_columns": 37,
       "frequency_rows": 200,
-      "duplicate_labels": 0
+      "duplicate_time_window_columns": 0
     },
     "Cell 2-RMS.xlsx": {
       "dimension": "A1:AQ202",
       "time_columns": 39,
       "frequency_rows": 200,
-      "duplicate_labels": 17
+      "duplicate_time_window_columns": 17
     },
     "Cell 3-RMS.xlsx": {
       "dimension": "A1:AN202",
       "time_columns": 36,
       "frequency_rows": 200,
-      "duplicate_labels": 10
+      "duplicate_time_window_columns": 10
     },
     "Cell 4-RMS.xlsx": {
       "dimension": "A1:AT202",
       "time_columns": 42,
       "frequency_rows": 200,
-      "duplicate_labels": 1
+      "duplicate_time_window_columns": 1
     },
     "Cell 5-RMS.xlsx": {
       "dimension": "A1:BX202",
       "time_columns": 72,
       "frequency_rows": 200,
-      "duplicate_labels": 7
+      "duplicate_time_window_columns": 7
     },
     "combined.xlsx": {
       "dimension": "A1:G201",
