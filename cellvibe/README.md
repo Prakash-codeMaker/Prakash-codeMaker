@@ -256,3 +256,6 @@ cellvibe-nanotracker-spectrum path/to/complete-force-save.txt \\
 ~~~
 
 In one full public U251 recording, the sample rate was approximately 100 kHz, the frequency resolution was 0.0667 Hz, and integrated PSD matched Hann-windowed signal power to a relative difference of 2.73 × 10⁻¹⁴. Its largest local peak was at the first non-zero bin (0.0667 Hz), with the strongest local peak at or above 1 Hz near 1.513 kHz. These values describe one recording only and are not a biological signature.
+
+
+[Latest full-file plus spectrum validation run](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50591557210) — MD5 verification, row-count assertions, spectrum-peak field and Parseval threshold all passed.
