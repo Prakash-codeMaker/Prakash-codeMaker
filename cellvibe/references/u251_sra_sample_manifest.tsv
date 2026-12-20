@@ -9,3 +9,9 @@ GSM8804001	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describ
 GSM8804002	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
 GSM8804003	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
 GSM8804004	GSE290025	U251	U251_DMSO_baseline	DMSO			miRNA-Seq	hg38	Paper describes basal U-251 miRNA profile; raw mature-miRNA counts imported into edgeR and upper-quartile normalized; deposited matrix processing state unresolved.
+GSM9409358	GSE314685	U251	U251_sham_control	Sham control			RNA-Seq	hg38	Public LIFU study; sham-exposed control.
+GSM9409359	GSE314685	U251	U251_sham_control	Sham control			RNA-Seq	hg38	Public LIFU study; sham-exposed control.
+GSM9409360	GSE314685	U251	U251_sham_control	Sham control			RNA-Seq	hg38	Public LIFU study; sham-exposed control.
+GSM9409361	GSE314685	U251	U251_LIFU_1W_40s	Low-intensity focused ultrasound	40	second	RNA-Seq	hg38	LIFU: 1 W/cm2 SPTA, 40 s exposure, 50% duty cycle reported in article methods; transducer and coupling details are documented separately.
+GSM9409362	GSE314685	U251	U251_LIFU_1W_40s	Low-intensity focused ultrasound	40	second	RNA-Seq	hg38	LIFU: 1 W/cm2 SPTA, 40 s exposure, 50% duty cycle reported in article methods; transducer and coupling details are documented separately.
+GSM9409363	GSE314685	U251	U251_LIFU_1W_40s	Low-intensity focused ultrasound	40	second	RNA-Seq	hg38	LIFU: 1 W/cm2 SPTA, 40 s exposure, 50% duty cycle reported in article methods; transducer and coupling details are documented separately.
