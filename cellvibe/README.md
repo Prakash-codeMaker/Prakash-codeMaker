@@ -344,3 +344,8 @@ The engine rejects data that do not match the 20-kHz profile; in particular, do 
 ## 2025 supplementary benchmark audit
 
 The publisher's 2025 supplementary peak table has been downloaded and audited, and the PCA workbook representation has been inspected. See [the audit](docs/2025-supplementary-benchmark-audit.md) for verified segment/frequency counts, checksums, source URLs, and the boundary between processed reference data and unavailable raw force-time traces.
+
+
+### 2025 RMS supplementary audit
+
+The publisher's Data S3 RMS code and workbooks have now been inspected. The archive includes 5-second Hann-window FFTs, 25-Hz frequency bins, a nominal 25-second time cadence, and a band statistic distinct from standard time-domain RMS. It does not include raw force-time .dat recordings. See [the full supplementary audit](docs/2025-supplementary-benchmark-audit.md), the [RMS method reference](references/2025_rms_method_reference.json), and the [workbook inventory](references/2025_rms_workbook_inventory.csv).
