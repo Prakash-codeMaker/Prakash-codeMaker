@@ -244,3 +244,15 @@ See [the Harvard Dataverse inventory report](reports/harvard-dataverse-u251-opti
 ### Real-file validation: Harvard U251 optical-tweezers recordings
 
 CellVibe has now downloaded and checksum-verified two individual public files from the Harvard Dataverse U251 folder without downloading the entire 59.154-GiB set. One small export contains 97,485 rows despite a 1.5-million-point/15-second header and is correctly flagged as short. A typical 146.96-MB export contains all 1,500,000 rows, spans 14.99999 seconds and measures 99,999.9999975 Hz, with no warnings. Both files use the JPK NanoTracker 2 native export layout. [Read the real U251 NanoTracker validation report](reports/harvard-dataverse-u251-nanotracker-validation.md).
+
+
+### Single-recording force spectrum
+
+The optional `cellvibe-nanotracker-spectrum` command calculates a Hann-windowed periodogram for the native `xSignal1` channel of one JPK NanoTracker export. It reports the Nyquist limit, frequency resolution, local spectral peaks, and integrated power by broad frequency band. The periodogram includes a Parseval consistency check against the Hann-windowed time-domain power. This is a single-recording descriptive method only; it does not compare the 403-file cohort, reproduce the article's pooled PLS-DA pipeline, or infer a cell response.
+
+~~~bash
+cellvibe-nanotracker-spectrum path/to/complete-force-save.txt \\
+  --output reports/nanotracker_xforce_spectrum.json
+~~~
+
+In one full public U251 recording, the sample rate was approximately 100 kHz, the frequency resolution was 0.0667 Hz, and integrated PSD matched Hann-windowed signal power to a relative difference of 2.73 × 10⁻¹⁴. Its largest local peak was at the first non-zero bin (0.0667 Hz), with the strongest local peak at or above 1 Hz near 1.513 kHz. These values describe one recording only and are not a biological signature.
