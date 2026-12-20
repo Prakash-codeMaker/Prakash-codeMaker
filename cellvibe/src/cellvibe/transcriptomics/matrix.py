@@ -224,7 +224,7 @@ def inspect_expression_matrix(
                 row.get("group", "").strip() or "UNSPECIFIED"
                 for row in metadata_rows
             )
-            warnings: list[str] = []
+            # Keep header warnings collected before the matrix scan.
 
             for row_number, row_text in data_iterator:
                 values = next(csv.reader([row_text], delimiter="\t"))
