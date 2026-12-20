@@ -37,7 +37,7 @@ def test_acoustic_trace_warns_when_sampling_rate_disagrees():
         declared_sampling_rate_hz=1000,
     )
 
-    assert report.declared_rate_relative_difference == pytest.approx(9)
+    assert report.declared_rate_relative_difference == pytest.approx(0.9)
     assert any("differs from the declared sampling rate" in item for item in report.warnings)
 
 
