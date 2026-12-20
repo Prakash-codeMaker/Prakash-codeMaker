@@ -49,3 +49,37 @@ This is relevant as a possible microscopy/time-lapse reference, but it is not an
 ## Next technically valid step
 
 Once a CellVibe recording becomes accessible, add a format-specific adapter only after checking its native headers, units, sampling/timestamp conventions and acquisition metadata. Retain the original file unchanged and record a checksum before processing.
+
+## 3. U251 live-cell AFM biomechanics — Durand et al. (2021)
+
+- Article: Durand et al., *The detrimental invasiveness of glioma cells controlled by gadolinium chelate-coated gold nanoparticles*, **Nanoscale**, first published 2021-04-13.
+- DOI: https://doi.org/10.1039/D0NR08936B
+- Open article: https://pubs.rsc.org/en/content/articlelanding/2021/nr/d0nr08936b
+- Public supplementary information: https://www.rsc.org/suppdata/d0/nr/d0nr08936b/d0nr08936b1.pdf
+- This study measured live U251 cell mechanical properties using a Bruker BioScope Catalyst AFM mounted on an inverted microscope, operated in PeakForce QNM mode. The methods describe force curves extracted from PFQNM images using NanoScope software. The reported acquisition setup includes a PFQNM-LC-A-CAL probe, nominal spring constant 0.1 N/m, nominal resonance frequency about 45 kHz, and PeakForce frequency 0.25 kHz.
+- Young's modulus was estimated using the Sneddon model, with cell-height and indentation-depth criteria intended to limit substrate influence.
+- The supplementary PDF available from the article does **not** provide the raw AFM force curves. It contains other supporting material (for example flow-cytometry results and microscopy figures). I did not find a public raw U251 AFM export linked from the article page.
+
+This is the closest public U251 live-cell mechanical-measurement methods reference found in this search. Its treatment was gold nanoparticles, not acoustic exposure; its reported methods therefore cannot be copied as CellVibe acquisition settings.
+
+## 4. U251 tumour stiffness measured with haptic forceps — Ezaki et al. (2024)
+
+- Article: Ezaki et al., *Development of microsurgical forceps equipped with haptic technology for in situ differentiation of brain tumors during microsurgery*, **Scientific Reports** 14, 21430, published 2024-09-13.
+- DOI: https://doi.org/10.1038/s41598-024-72326-x
+- Article: https://www.nature.com/articles/s41598-024-72326-x
+- The study reports measurements of U251-FmC tumour tissue in a mouse model, not isolated cultured U251 cells. It reports median tumour stiffness of 215.71 N/m for the U251-FmC group (n=5 tumours).
+- Data availability statement: datasets used and/or analysed are available from the corresponding author on reasonable request. The article does not provide a direct downloadable raw-data archive.
+
+This is contextual evidence about tumour-tissue mechanics, not a direct calibration target or comparison group for CellVibe cell recordings.
+
+## 5. Public AFM force-curve files from other live-cell types — format reference only
+
+- Dataset: [Force curves raw data, Figshare](https://figshare.com/articles/dataset/Force_curves_raw_data/10732415), DOI https://doi.org/10.6084/m9.figshare.10732415.v1.
+- The catalogue describes live-cell measurements on microglia and fibroblasts, plus PAA beads, made with a JPK CellHesion200 AFM. Raw force curves are described as available in native JPK format and text format; the dataset is CC BY 4.0.
+- This dataset is **not U251 data** and is not connected to acoustic exposure. It may be useful for future testing of a generic force-curve parser only after the actual file contents and column definitions are inspected.
+
+## Search conclusion
+
+As of 2026-12-20, I found public U251 ultrasound-associated transcriptomics, published U251 AFM methods and results, and a U251 microscopy catalogue entry. I did **not** find a publicly downloadable U251 acoustic waveform, hydrophone trace, raw live-cell AFM force-curve export, or the five CellVibe pilot recordings. The only U251 tumour-tissue stiffness paper found in this search offers underlying data by reasonable request rather than direct download.
+
+Do not substitute unrelated AFM, clinical ultrasound, RNA-seq, or simulated waveforms for the CellVibe pilot recordings. They can support method development only when the modality and scope are clearly labelled.
