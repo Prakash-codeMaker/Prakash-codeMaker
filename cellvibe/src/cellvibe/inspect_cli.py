@@ -39,7 +39,7 @@ def main() -> int:
         report = inspect_delimited_file(args.input, include_preview=args.include_preview)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
-            json.dumps(report, indent=2, sort_keys=True) + "\\n",
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
     except (FileInspectionError, OSError) as exc:
