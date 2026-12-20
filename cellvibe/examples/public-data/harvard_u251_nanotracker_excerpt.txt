@@ -1,0 +1,31 @@
+# TEXT EXPORT
+# This is a short excerpt from a public U251 NanoTracker 2 export, not a full recording.
+# data-description.comment:
+# data-description.name:
+# data-description.probe:
+# data-description.user-name: jpkroot
+# data-description.instrument: JPK10039
+# data-description.source-software: 6.1.201
+# data-description.modification-software:
+# forceSettings: segmented-force-settings
+# settings.type: segmented-force-settings
+# settings.segments.size: 1
+# settings.segment.0.type: pause-constant-position
+# settings.segment.0.duration: 15.0
+# settings.segment.0.num-points: 1500000
+# segment-settings.duration: 15.0
+# segment-settings.num-points: 1500000
+# scanner: sample-scanner
+# date: Fri Jan 31 18:12:11 MST 2025
+# xSignal1_sensitivity: 2.3459579786643715E-6 m/V
+# ySignal1_sensitivity: 3.3670347128121405E-6 m/V
+# zSignal1_sensitivity: 1.7883670691389881E-6 m/V
+# columns: xSignal1 ySignal1 zSignal1 xLaserOutput1 yLaserOutput1 time seriesTime distance trapDistance xPiezoOutput
+# fancyNames: "X Signal 1" "Y Signal 1" "Z Signal 1" "X Trap 1" "Y Trap 1" "Time" "Series Time" "Displacement" "Trap Distance" "X Piezo"
+# calibrationSlots: force force force distance distance elapsed elapsed distance distance distance
+# units: N N N m m s s m m m
+2.271138E-12 1.7409033E-11 3.6095724E-10 -2.5000001E-5 1.5E-5 5.0E-6 5.0E-6 0.0 3.354102E-5 -4.4999983E-6
+2.2464613E-12 1.7382066E-11 3.6110692E-10 -2.5000001E-5 1.5E-5 1.5E-5 1.5E-5 0.0 3.354102E-5 -4.4999983E-6
+2.2583426E-12 1.7440282E-11 3.616183E-10 -2.5000001E-5 1.5E-5 2.5E-5 2.5E-5 0.0 3.354102E-5 -4.4999983E-6
+2.2642834E-12 1.7405504E-11 3.6138362E-10 -2.5000001E-5 1.5E-5 3.5E-5 3.5E-5 0.0 3.354102E-5 -4.4999983E-6
+2.2405207E-12 1.7470523E-11 3.6131098E-10 -2.5000001E-5 1.5E-5 4.5E-5 4.5E-5 0.0 3.354102E-5 -4.4999983E-6
