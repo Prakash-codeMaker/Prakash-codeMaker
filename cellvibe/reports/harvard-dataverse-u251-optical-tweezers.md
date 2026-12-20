@@ -89,4 +89,4 @@ The published cohort supports testing the NanoTracker import and signal-QC code 
 
 The file contains approximately 15.18% of its declared samples. CellVibe leaves the values unfilled and records the discrepancy; it does not interpolate, pad or treat the short time series as a complete 15-second recording.
 
-The extended validation workflow (run 50602552923) verified the Dataverse MD5 for this third file and completed the parser QC step successfully. It now contains three actual file-level checks: two short exports and one complete typical-size export. The workflow artifact includes the JSON report for this second short candidate.
+The final three-file validation workflow (run 50602916850) verified the Dataverse MD5 for this third file and completed the parser QC step successfully. It now contains three actual file-level checks: two short exports and one complete typical-size export. The workflow artifact includes the JSON report for this second short candidate.
