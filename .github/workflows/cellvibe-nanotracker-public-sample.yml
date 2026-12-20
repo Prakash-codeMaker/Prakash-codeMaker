@@ -40,11 +40,27 @@ jobs:
         run: |
           echo "26373c8598172fb4fe14e38101b6a78a  $RUNNER_TEMP/force-save-2025.01.31-18.12.11.610.txt" | md5sum --check
 
+      - name: Download one typical-size public U251 NanoTracker export
+        run: |
+          curl --fail --location --retry 4 --retry-all-errors --connect-timeout 30 \
+            --output "$RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" \
+            "https://dataverse.harvard.edu/api/access/datafile/13106148"
+
+      - name: Verify the second Dataverse MD5 checksum
+        run: |
+          echo "a4902baff45996f9312433f38fc455ab  $RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" | md5sum --check
+
       - name: Parse the complete public JPK NanoTracker file
         run: |
           cellvibe-nanotracker-inspect \
             "$RUNNER_TEMP/force-save-2025.01.31-18.12.11.610.txt" \
             --output "$RUNNER_TEMP/cellvibe-nanotracker-qc.json"
+
+      - name: Parse the typical-size public JPK NanoTracker file
+        run: |
+          cellvibe-nanotracker-inspect \
+            "$RUNNER_TEMP/force-save-2025.01.14-15.59.51.052.txt" \
+            --output "$RUNNER_TEMP/cellvibe-nanotracker-qc-typical.json"
 
       - name: Print key validation results
         run: |
@@ -72,6 +88,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cellvibe-public-u251-nanotracker-sample-qc
-          path: ${{ runner.temp }}/cellvibe-nanotracker-qc.json
+          path: ${{ runner.temp }}/cellvibe-nanotracker-qc*.json
           if-no-files-found: error
           retention-days: 30
