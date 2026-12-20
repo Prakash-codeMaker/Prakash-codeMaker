@@ -128,3 +128,37 @@ The NCBI supplementary files were downloaded in GitHub Actions and inspected. GS
 ### Exploratory public GEO summaries
 
 The integration workflow computes sample-level Pearson correlations and PCA for GSE261187's six log2-CPM U251 bulk-RNA samples; PCA centers genes across samples but does not variance-scale genes. It also computes pairwise-complete Spearman correlations and descriptive median-observed-value rankings for GSE290025's four baseline miRNA samples. No differential-expression tests, p-values, pathway analysis or treatment-effect claims are generated.
+
+
+## 6. Optical tweezers / JPK NanoTracker contract
+
+### Input contract
+
+For each NanoTracker text export, preserve or document:
+
+- source file ID, filename, byte size and checksum from the repository/Dataverse inventory;
+- instrument identifier, NanoTracker software version and acquisition date/time;
+- trap power, laser configuration, detector type and calibration state;
+- cell line, sample ID, biological replicate, chamber geometry, medium, viscosity, cell-cycle state and time since treatment;
+- the exact measured axis and whether it is a force, detector-displacement or voltage channel;
+- calibration sensitivity, calibration method, calibration date and the detector/force conversion applied by the acquisition software;
+- time column, time unit, sample rate, segment duration, number of points and any missing/dropped samples;
+- temperature and other environmental conditions.
+
+### Current code
+
+`cellvibe.modalities.jpk_nanotracker.read_jpk_nanotracker_text` streams the commented JPK TEXT EXPORT header and numeric table. It checks column/unit alignment, native time units, finite numeric values, row lengths, strictly increasing time, actual versus declared point count and duration, sample-rate regularity and channel summaries. It supports UTF-8 and UTF-16 exports. It records the source SHA-256 digest.
+
+The representative public export has xSignal1, ySignal1 and zSignal1 force channels (N), x/y trap outputs (m), time and seriesTime (s), distance, trapDistance and xPiezoOutput. Its calibration slots label the three signal channels as force. CellVibe preserves the units as exported and does not apply an additional conversion. The instrument also writes detection sensitivity fields in m/V; those are retained as metadata and are not re-applied to channels already exported in N.
+
+The parser reports per-channel mean, population standard deviation, raw RMS, minimum, maximum and peak-to-peak range. These are descriptive statistics, not force-amplitude endpoints with biological interpretation. No detrending, spectral transform, QPD calibration, Brownian correction, stiffness estimate, indentation calculation, modulus fit or treatment comparison is performed.
+
+### Public U251 reference dataset and boundaries
+
+The Harvard Dataverse dataset `10.7910/DVN/G7ZSG7` contains 403 timestamp-named U251 exports (59.154 GiB). The associated paper reports 15-second recordings at 100 kHz using a 500-mW optical trap and QPD detection, with samples maintained at 37°C. It also describes force calibration using the optical-tweezers measurement chain; calibration is detector- and axis-specific. The paper says its U251 recordings were the reference/control class used in PLS-DA models against A549 recordings under altered chamber, synchronization and viscosity conditions.
+
+The Dataverse U251 folder inventory has no per-file context field in its file labels or descriptions. The published paper's role for the cohort is known, but the mapping of each timestamp-named recording to individual replicate/acquisition metadata remains unresolved. Do not infer these labels from file order or timestamp. The inventory in `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv` records all source file IDs, byte sizes and MD5 checksums; it does not claim the full raw signals were downloaded.
+
+### Modality separation
+
+Optical-tweezers force fluctuations, AFM indentation force curves and acoustic/hydrophone traces are different physical measurements. Their native units, sensors, calibration chains, sample conditions and scientific endpoints must be kept separate. A force-time reference dataset can inform signal-processing design, but it does not calibrate or validate CellVibe's own acoustic setup and does not replace the five CellVibe pilot recordings.
