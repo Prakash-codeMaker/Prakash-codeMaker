@@ -234,3 +234,36 @@ def test_explicit_matrix_column_mapping_preserves_sample_accession(tmp_path):
         "GSM8137104": "U251.DAC.2d",
         "GSM8137109": "U251.DMSO.1",
     }
+
+
+def test_blank_value_skip_policy_reports_missing_without_zero_imputation(tmp_path):
+    matrix = tmp_path / "sparse.tsv"
+    write_tsv(matrix, "feature_id\\tS1\\tS2\\nmiR-1\\t10\\t\\nmiR-2\\t\\t5\\n")
+
+    report = inspect_expression_matrix(
+        matrix,
+        data_kind="unverified_expression",
+        blank_value_policy="skip",
+    )
+
+    assert report["matrix"]["missing_value_count"] == 2
+    assert report["matrix"]["imputed_zero_count"] == 0
+    assert report["matrix"]["blank_value_policy"] == "skip"
+    assert report["matrix"]["sample_totals"] == {"S1": 10.0, "S2": 5.0}
+    assert any("were skipped, not treated as zero" in item for item in report["warnings"])
+
+
+def test_blank_value_zero_policy_is_explicit_and_reported(tmp_path):
+    matrix = tmp_path / "sparse.tsv"
+    write_tsv(matrix, "feature_id\\tS1\\nmiR-1\\t\\n")
+
+    report = inspect_expression_matrix(
+        matrix,
+        data_kind="unverified_expression",
+        blank_value_policy="zero",
+    )
+
+    assert report["matrix"]["missing_value_count"] == 1
+    assert report["matrix"]["imputed_zero_count"] == 1
+    assert report["matrix"]["sample_totals"] == {"S1": 0.0}
+    assert any("explicitly filled with zero" in item for item in report["warnings"])
