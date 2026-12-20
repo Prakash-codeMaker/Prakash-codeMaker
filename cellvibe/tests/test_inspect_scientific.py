@@ -108,5 +108,5 @@ def test_rejects_wrong_hdf5_extension(tmp_path):
     source = tmp_path / "data.csv"
     source.write_text("not hdf5", encoding="utf-8")
 
-    with pytest.raises(FileInspectionError, match="supports .h5 and .hdf5"):
+    with pytest.raises(FileInspectionError, match="supports .h5, .hdf5"):
         inspect_hdf5_file(source)
