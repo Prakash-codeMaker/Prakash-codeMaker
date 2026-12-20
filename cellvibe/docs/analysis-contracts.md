@@ -100,26 +100,31 @@ A gene/feature-by-sample matrix must have:
 - one explicitly identified feature-ID column;
 - one column per sample, with stable identifiers such as GEO GSM accessions;
 - non-empty unique feature IDs and sample IDs;
-- numeric, finite, non-negative expression values;
-- a declared matrix scale: raw integer counts, estimated counts, or normalized expression;
+- numeric, finite values; non-negativity and integer requirements depend on the declared scale;
+- a declared matrix scale: raw integer counts, estimated counts, normalized expression, or unverified expression;
 - a sample metadata TSV with one unique `sample_id` row for each sample selected for analysis.
 
-For reproducibility, record the genome build, quantifier and version, feature annotation/version, gene-ID namespace, strandedness, library preparation, normalization method, filtering and any transcript-to-gene aggregation. Do not infer CPM/TPM/FPKM/raw counts from the magnitude or decimal appearance of values.
+For reproducibility, record the genome build, quantifier and version, feature annotation/version, gene-ID namespace, strandedness, library preparation, normalization method, filtering and any transcript-to-gene aggregation. Do not infer CPM/TPM/FPKM/raw counts from the magnitude or decimal appearance of values. A `matrix_column` field may map a stable sample accession (such as GSM) to the exact column title in a supplementary matrix; the accession remains the sample identity.
 
 ### Current code
 
 `cellvibe.transcriptomics.inspect_expression_matrix` inventories a plain or gzip-compressed TSV matrix and can read the tabular section of a GEO Series Matrix file. It validates unique feature IDs, sample columns, numeric values and optional sample metadata mapping. It can select a subset of columns using the metadata manifest.
 
-The module checks integer-valued inputs only when the caller explicitly declares `raw_counts`; fractional estimated counts require `estimated_counts`. It does not normalize, filter, model, test, calculate differential expression, correct p-values, enrich pathways or interpret genes biologically.
+The module checks non-negative integer values only when the caller explicitly declares `raw_counts`; `estimated_counts` permits non-negative fractional values. `normalized_expression` permits negative values but warns that the transform must be verified. `unverified_expression` preserves finite numeric values without assuming count or normalization semantics. A blank first feature-column heading is labelled `feature_id` for structural inspection, with a warning. Blank data cells error by default; callers may explicitly select `skip` (remain missing and be reported) or `zero` (impute zero and report that decision). The module does not normalize, filter, model, test, calculate differential expression, correct p-values, enrich pathways or interpret genes biologically.
 
 A GEO accession or sample title is not by itself a complete experimental design. Replicate identity, biological versus technical replication, treatment dose/time, cell model, batch and matched controls must be checked from the source sample records and paper. Small groups or missing matched controls must be flagged rather than silently pooled.
 
 ### Public U251 examples and caveats
 
-- GSE261187 has a processed supplementary matrix described by GEO as CPM. The six U251 records include DAC at 2 days (one sample), DAC at 4 days (three samples) and DMSO at 4 days (two samples). CPM is not raw integer counts. The one-sample 2-day group has no listed matched DMSO comparator; the 4-day groups are small.
-- GSE290025 is titled as U251 miRNA-seq. The currently displayed GEO sample list contains four DMSO-treated U251 samples, although the overall-design description says four samples per group. Treat the apparent missing comparator as unresolved until verified from full metadata/SRA or the submitter. Do not use it for a treatment comparison on the currently visible information.
+- GSE261187's supplementary file is named `GSE261187_CPM.txt.gz`, and GEO sample annotations describe a combined CPM matrix. The actual downloaded file has a `Gene` column and matrix sample titles rather than GSM accessions. Its numeric rows include negative values (for example, one observed value is approximately -2.327), which cannot be untransformed CPM. The exact transform is not documented in the accessible GEO record; this file is therefore ingested as `unverified_expression`, not as confirmed CPM. The six U251 records include DAC at 2 days (one sample), DAC at 4 days (three samples) and DMSO at 4 days (two samples). The one-sample 2-day group has no listed matched DMSO comparator; the 4-day groups are small.
+- GSE290025's supplementary file is named `GSE290025_miRseq_raw_read_counts.tsv.gz`, but the actual downloaded table has a blank first-column heading, matrix columns `M_Ctl_1` through `M_Ctl_4`, fractional values (for example 2,990,787.333) and some blank data cells. The four GSM sample records map to those matrix title columns. The file is ingested as `unverified_expression`; blanks are skipped and reported, not converted to zero. The currently displayed sample list contains four DMSO-treated U251 samples, although the overall-design description says four samples per group. Do not infer a missing treatment group or use it for a treatment comparison until the design is reconciled with the submitter or full study metadata.
 - GSE338105 is a U251N orthotopic xenograft study in rats. It has distinct in-vitro reference, in-vivo control, primary and recurrent samples, and the study separates human graft and rat host reads. These are not interchangeable with cultured U251MG samples; check organism-specific count files and sample characteristics before use.
 
 
 
 The committed example manifests are source-derived annotations, not results generated by CellVibe. For GSE290025, the manifest contains only the four DMSO-treated samples currently visible in GEO; it must not be interpreted as a treatment-vs-control experiment. Verify downloaded matrix sample-column labels against the manifest rather than assuming accession-based column names.
+
+
+### Actual supplementary-file QC result
+
+The NCBI supplementary files were downloaded in GitHub Actions and inspected. GSE261187's sample-title mapping is confirmed against the six GSM sample records. GSE290025's matrix-title mapping and first-column structure are also confirmed; its blank cells remain missing under the explicit `skip` policy, and its numeric scale remains unverified. The integration job records the source-file SHA-256 checksums and emits JSON reports. These results validate matrix ingestion, not a biological contrast.
