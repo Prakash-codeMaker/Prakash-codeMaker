@@ -273,3 +273,31 @@ def test_blank_value_zero_policy_is_explicit_and_reported(tmp_path):
     assert report["matrix"]["per_sample_qc"]["S1"]["missing_value_count"] == 1
     assert report["matrix"]["per_sample_qc"]["S1"]["imputed_zero_count"] == 1
     assert any("explicitly filled with zero" in item for item in report["warnings"])
+
+
+def test_documented_log2_cpm_allows_negative_values_with_scale_warning(tmp_path):
+    matrix = tmp_path / "log2_cpm.tsv"
+    write_tsv(matrix, "gene_id\tS1\tS2\nG1\t-2.3\t1.7\n")
+
+    report = inspect_expression_matrix(
+        matrix,
+        data_kind="normalized_expression",
+        normalization_method="log2 counts per million (log2 CPM)",
+    )
+
+    assert report["matrix"]["minimum_value"] == pytest.approx(-2.3)
+    assert report["matrix"]["normalization_method"] == "log2 counts per million (log2 CPM)"
+    assert any("Negative values are compatible with a documented log2-transformed" in item for item in report["warnings"])
+    assert not any("verify that the documented normalized scale permits negative values" in item for item in report["warnings"])
+
+
+def test_normalization_method_is_restricted_to_normalized_expression(tmp_path):
+    matrix = tmp_path / "counts.tsv"
+    write_tsv(matrix, "gene_id\tS1\nG1\t5\n")
+
+    with pytest.raises(TranscriptomicsValidationError, match="only when data_kind"):
+        inspect_expression_matrix(
+            matrix,
+            data_kind="raw_counts",
+            normalization_method="log2 CPM",
+        )
