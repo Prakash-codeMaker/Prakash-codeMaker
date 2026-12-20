@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Checksum-first, timestamp-spaced validation of a bounded Dataverse U251 sample.
+
+This is a file-integrity and parser-QC workflow. It is not a random sample,
+does not estimate cohort-wide failure prevalence, and performs no biological
+or cohort-level statistical inference.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+
+from cellvibe.modalities.jpk_nanotracker import read_jpk_nanotracker_text
+
+
+DEFAULT_EXCLUDED_IDS = ("13106613", "13106148", "13106474")
+MD5_PATTERN = re.compile(r"^[0-9a-fA-F]{32}$")
+REQUIRED_COLUMNS = {
+    "file_id",
+    "filename",
+    "file_size_bytes",
+    "md5",
+    "restricted",
+    "dataverse_api_download_url",
+}
+
+
+class ManifestValidationError(ValueError):
+    """Raised when the source manifest cannot safely define a public sample."""
+
+
+def load_eligible_manifest_rows(
+    manifest_path: str | Path,
+    *,
+    excluded_file_ids: set[str] | None = None,
+) -> tuple[list[dict[str, str]], dict[str, int]]:
+    """Load public, well-formed file rows from the TSV manifest."""
+    excluded_file_ids = excluded_file_ids or set()
+    rows: list[dict[str, str]] = []
+    seen_ids: set[str] = set()
+    restricted_count = 0
+    previously_validated_count = 0
+
+    with Path(manifest_path).open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        columns = set(reader.fieldnames or [])
+        missing = REQUIRED_COLUMNS - columns
+        if missing:
+            raise ManifestValidationError(
+                "Manifest is missing required columns: " + ", ".join(sorted(missing))
+            )
+
+        for line_number, raw in enumerate(reader, start=2):
+            file_id = (raw.get("file_id") or "").strip()
+            filename = (raw.get("filename") or "").strip()
+            if not file_id or not filename:
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has an empty file_id or filename"
+                )
+            if file_id in seen_ids:
+                raise ManifestValidationError(
+                    f"Duplicate Dataverse file ID {file_id!r} on line {line_number}"
+                )
+            seen_ids.add(file_id)
+
+            restricted = (raw.get("restricted") or "").strip().lower()
+            if restricted == "true":
+                restricted_count += 1
+                continue
+            if restricted != "false":
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has unrecognized restricted value "
+                    f"{restricted!r}"
+                )
+
+            try:
+                size = int((raw.get("file_size_bytes") or "").strip())
+            except ValueError as exc:
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has invalid file_size_bytes"
+                ) from exc
+            if size <= 0:
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} must have a positive file size"
+                )
+
+            md5 = (raw.get("md5") or "").strip().lower()
+            if not MD5_PATTERN.fullmatch(md5):
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has an invalid MD5 checksum"
+                )
+
+            download_url = (raw.get("dataverse_api_download_url") or "").strip()
+            parsed_url = urlparse(download_url)
+            if (
+                parsed_url.scheme != "https"
+                or parsed_url.hostname != "dataverse.harvard.edu"
+                or not parsed_url.path.startswith("/api/access/datafile/")
+            ):
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has an unexpected Dataverse download URL"
+                )
+
+            if file_id in excluded_file_ids:
+                previously_validated_count += 1
+                continue
+
+            rows.append(
+                {
+                    "file_id": file_id,
+                    "filename": filename,
+                    "file_size_bytes": str(size),
+                    "md5": md5,
+                    "dataverse_api_download_url": download_url,
+                    "directory_label": (raw.get("directory_label") or "").strip(),
+                    "dataset_doi": (raw.get("dataset_doi") or "").strip(),
+                    "dataset_version": (raw.get("dataset_version") or "").strip(),
+                }
+            )
+
+    rows.sort(key=lambda item: item["filename"])
+    return rows, {
+        "manifest_public_rows": len(rows) + previously_validated_count,
+        "restricted_rows_skipped": restricted_count,
+        "previously_validated_rows_excluded": previously_validated_count,
+    }
+
+
+def select_systematic_time_sample(
+    rows: list[dict[str, str]], sample_size: int
+) -> list[dict[str, str]]:
+    """Select equally spaced filename-time positions; this is not random sampling."""
+    if isinstance(sample_size, bool) or not isinstance(sample_size, int):
+        raise TypeError("sample_size must be an integer")
+    if sample_size < 1:
+        raise ValueError("sample_size must be at least 1")
+    if sample_size > len(rows):
+        raise ValueError(
+            f"Requested {sample_size} files, but only {len(rows)} eligible files remain"
+        )
+    if sample_size == 1:
+        indices = [len(rows) // 2]
+    else:
+        indices = [
+            round(index * (len(rows) - 1) / (sample_size - 1))
+            for index in range(sample_size)
+        ]
+    if len(set(indices)) != sample_size:
+        raise ValueError("Could not construct unique sample positions")
+    return [rows[index] for index in indices]
+
+
+def download_and_verify(
+    url: str,
+    destination: str | Path,
+    *,
+    expected_size: int,
+    expected_md5: str,
+    timeout_seconds: int = 120,
+    retries: int = 4,
+) -> dict[str, Any]:
+    """Stream one public file to disk and verify its exact size and Dataverse MD5."""
+    target = Path(destination)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    last_error: Exception | None = None
+
+    for attempt in range(retries + 1):
+        partial = target.with_suffix(target.suffix + ".part")
+        try:
+            digest = hashlib.md5(usedforsecurity=False)
+            byte_count = 0
+            request = Request(
+                url,
+                headers={
+                    "User-Agent": "CellVibe-public-dataset-validation/0.1",
+                    "Accept-Encoding": "identity",
+                },
+            )
+            with urlopen(request, timeout=timeout_seconds) as response:
+                with partial.open("wb") as output:
+                    while True:
+                        chunk = response.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        byte_count += len(chunk)
+                        if byte_count > expected_size:
+                            raise ValueError(
+                                f"Downloaded bytes exceed manifest size ({expected_size})"
+                            )
+                        digest.update(chunk)
+                        output.write(chunk)
+
+            observed_md5 = digest.hexdigest()
+            if byte_count != expected_size:
+                raise ValueError(
+                    f"Byte-count mismatch: expected {expected_size}, received {byte_count}"
+                )
+            if observed_md5.lower() != expected_md5.lower():
+                raise ValueError(
+                    f"MD5 mismatch: expected {expected_md5}, received {observed_md5}"
+                )
+            partial.replace(target)
+            return {
+                "bytes_downloaded": byte_count,
+                "md5_verified": True,
+                "md5": observed_md5,
+            }
+        except Exception as exc:
+            last_error = exc
+            partial.unlink(missing_ok=True)
+            target.unlink(missing_ok=True)
+            if attempt < retries:
+                time.sleep(min(2 ** attempt, 15))
+
+    raise RuntimeError(
+        f"Download or integrity verification failed after {retries + 1} attempts: "
+        f"{last_error}"
+    ) from last_error
+
+
+def validate_sample(
+    manifest_path: str | Path,
+    *,
+    sample_size: int,
+    excluded_file_ids: set[str],
+    timeout_seconds: int = 120,
+    retries: int = 4,
+) -> dict[str, Any]:
+    """Download, checksum, parse and report each selected public file in turn."""
+    rows, manifest_stats = load_eligible_manifest_rows(
+        manifest_path, excluded_file_ids=excluded_file_ids
+    )
+    sample = select_systematic_time_sample(rows, sample_size)
+    result: dict[str, Any] = {
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "dataset_doi": "10.7910/DVN/G7ZSG7",
+        "dataset_version": "1",
+        "sample_design": {
+            "method": "systematic, equally spaced positions after filename-time sorting",
+            "sample_size": sample_size,
+            "sort_key": "filename (contains acquisition timestamp)",
+            "randomized": False,
+            "excluded_previously_validated_file_ids": sorted(excluded_file_ids),
+            "warning": (
+                "This time-spaced engineering sample is not a probability sample. "
+                "It must not be used to estimate cohort-wide error prevalence or "
+                "to make biological/statistical claims."
+            ),
+        },
+        "manifest": manifest_stats,
+        "eligible_rows_after_exclusions": len(rows),
+        "selected_file_ids": [item["file_id"] for item in sample],
+        "files": [],
+    }
+
+    for ordinal, item in enumerate(sample, start=1):
+        record: dict[str, Any] = {
+            "sample_position": ordinal,
+            "file_id": item["file_id"],
+            "filename": item["filename"],
+            "directory_label": item["directory_label"],
+            "expected_bytes": int(item["file_size_bytes"]),
+            "expected_md5": item["md5"],
+            "download_and_parse_status": "started",
+        }
+        try:
+            with tempfile.TemporaryDirectory(prefix="cellvibe-u251-") as temp_dir:
+                local_path = Path(temp_dir) / item["filename"]
+                integrity = download_and_verify(
+                    item["dataverse_api_download_url"],
+                    local_path,
+                    expected_size=int(item["file_size_bytes"]),
+                    expected_md5=item["md5"],
+                    timeout_seconds=timeout_seconds,
+                    retries=retries,
+                )
+                report = read_jpk_nanotracker_text(local_path).to_dict()
+                declared_points = report.get("declared_point_count")
+                actual_points = report.get("actual_point_count")
+                warnings = report.get("warnings", [])
+                record.update(
+                    {
+                        "download_and_parse_status": (
+                            "parsed_no_parser_warnings" if not warnings else "parsed_with_warnings"
+                        ),
+                        "integrity": integrity,
+                        "sha256": report["source"]["sha256"],
+                        "instrument": report.get("instrument"),
+                        "source_software": report.get("source_software"),
+                        "acquisition_date": report.get("acquisition_date"),
+                        "columns": report.get("columns"),
+                        "units": report.get("units"),
+                        "declared_duration_s": report.get("declared_duration_s"),
+                        "declared_point_count": declared_points,
+                        "actual_point_count": actual_points,
+                        "elapsed_time_span_s": report["time"]["elapsed_time_span_s"],
+                        "estimated_sampling_rate_hz": report["time"][
+                            "estimated_sampling_rate_hz"
+                        ],
+                        "sample_interval_cv": report["time"]["sample_interval_cv"],
+                        "warnings": warnings,
+                        "declared_point_count_matches": (
+                            declared_points is not None
+                            and actual_points == declared_points
+                        ),
+                    }
+                )
+        except Exception as exc:  # continue so one bad export does not hide later findings
+            record["download_and_parse_status"] = "failed"
+            record["error"] = f"{type(exc).__name__}: {exc}"
+        result["files"].append(record)
+
+    result["summary"] = {
+        "selected_files": len(sample),
+        "integrity_verified_files": sum(
+            1 for item in result["files"] if item.get("integrity", {}).get("md5_verified")
+        ),
+        "parsed_without_warnings": sum(
+            1 for item in result["files"]
+            if item["download_and_parse_status"] == "parsed_no_parser_warnings"
+        ),
+        "parsed_with_warnings": sum(
+            1 for item in result["files"]
+            if item["download_and_parse_status"] == "parsed_with_warnings"
+        ),
+        "failed_files": sum(
+            1 for item in result["files"] if item["download_and_parse_status"] == "failed"
+        ),
+        "declared_point_count_mismatches": sum(
+            1 for item in result["files"]
+            if item.get("declared_point_count_matches") is False
+        ),
+        "biological_inference_performed": False,
+        "cohort_prevalence_estimated": False,
+    }
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Checksum-first QC audit of a systematic, time-spaced subset of public "
+            "Harvard Dataverse U251 NanoTracker files."
+        )
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=(
+            Path(__file__).resolve().parents[1]
+            / "references"
+            / "harvard_dataverse_u251_optical_tweezers_manifest.tsv"
+        ),
+    )
+    parser.add_argument("--sample-size", type=int, default=10)
+    parser.add_argument(
+        "--exclude-file-ids",
+        default=",".join(DEFAULT_EXCLUDED_IDS),
+        help="Comma-separated IDs already audited individually; excluded from this batch.",
+    )
+    parser.add_argument("--timeout-seconds", type=int, default=120)
+    parser.add_argument("--retries", type=int, default=4)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    excluded = {value.strip() for value in args.exclude_file_ids.split(",") if value.strip()}
+    try:
+        report = validate_sample(
+            args.manifest,
+            sample_size=args.sample_size,
+            excluded_file_ids=excluded,
+            timeout_seconds=args.timeout_seconds,
+            retries=args.retries,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+    except (OSError, ManifestValidationError, TypeError, ValueError, RuntimeError) as exc:
+        print(f"CellVibe Dataverse sample validation failed: {exc}", file=sys.stderr)
+        return 2
+
+    print(json.dumps(report["summary"], indent=2, sort_keys=True))
+    return 1 if report["summary"]["failed_files"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
