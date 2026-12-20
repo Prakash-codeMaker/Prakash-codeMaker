@@ -1,246 +1,36 @@
-<div align="center">
+# Prakash Chand Jain
 
-<img src="./assets/hero-premium-v9.svg" width="100%" alt="Prakash Chand Jain — AI, research and systems"/>
+Undergraduate developer working on **scientific software, signal analysis and reliable AI systems**.
 
-<br/>
+I build research and product prototypes, document their implementation, and try to keep a clear distinction between completed work, planned work and results that have actually been demonstrated.
 
-<img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=16&duration=2600&pause=1000&color=CBD5E1&center=true&vCenter=true&width=920&lines=AI+systems+%C2%B7+scientific+ML+%C2%B7+robot+learning;LLM+evaluation+%C2%B7+multi-agent+systems+%C2%B7+backend;research+%E2%86%92+experiment+%E2%86%92+verify+%E2%86%92+ship" alt="Animated specialization line"/>
+## Current focus: CellVibe
 
-<br/><br/>
+An early-stage project exploring measurable cellular mechanical behaviour alongside controlled acoustic exposure, using imaging, signal acquisition and computational analysis.
 
-<a href="https://github.com/Prakash-codeMaker"><img src="https://img.shields.io/badge/GitHub-111827?style=for-the-badge&logo=github&logoColor=white"/></a>
-<a href="https://www.linkedin.com/in/prakash-chand-jain-coder015675328/"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
-<a href="https://pcj-portfolio.vercel.app/"><img src="https://img.shields.io/badge/Portfolio-111827?style=for-the-badge&logo=vercel&logoColor=white"/></a>
-<a href="mailto:p9340297@gmail.com"><img src="https://img.shields.io/badge/Email-DB4437?style=for-the-badge&logo=gmail&logoColor=white"/></a>
+- Python workflow tested on synthetic signals.
+- Five U251 pilot recordings selected, but not yet analysed.
+- No biological effect has been demonstrated.
 
-</div>
+**[Read the CellVibe project brief](https://pcj-portfolio.vercel.app/cellvibe.html)** — current methods, status, limitations and open technical questions.
 
-<img src="./assets/research-divider-v9.svg" width="100%" alt=""/>
+## Selected repositories
 
-<table align="center">
-<tr>
-<td align="center"><b>9.74/10</b><br/><sub>GPA</sub></td>
-<td align="center"><b>2K+</b><br/><sub>GAINN signups</sub></td>
-<td align="center"><b>1K+</b><br/><sub>StoryLens signups</sub></td>
-<td align="center"><b>85%</b><br/><sub>evaluator detection</sub></td>
-<td align="center"><b>100K+</b><br/><sub>LHC-style samples</sub></td>
-</tr>
+- **[LLM Safety Evaluator](https://github.com/Prakash-codeMaker/llm-safety-evaluator)** — research-oriented prototype for studying sensitive-context disclosure. Includes a paired-context harness and a 20-case synthetic corpus. No live provider experiment or independent human-annotation round has been completed.
+- **[HEP Detector Signal Reconstruction](https://github.com/Prakash-codeMaker/hep-detector-signal-reconstruction)** — simulation of noisy detector pulses using moving-average, Fourier low-pass and Kalman filtering.
+- **[RecoverIT](https://github.com/Prakash-codeMaker/RecoverIT)** — payment-recovery workflow prototype focused on evidence handling, durable case state and explicit approval gates.
 
+## Working principles
 
+- Make experiments reproducible.
+- Keep raw data and derived outputs traceable.
+- Explain assumptions and limitations.
+- Do not present synthetic results as real-world validation.
+- Prefer a working, inspectable implementation over decorative presentation.
 
-## Public engineering notes
+## Contact
 
-- [RecoverIT — Engineering an Auditable Payment-Recovery Workflow](https://p9340297.wordpress.com/2026/11/20/recoverit-auditable-payment-recovery-workflow/) — evidence handling, AI/deterministic boundaries, approvals and test-mode validation.
-- [FleetScope — Building a Reproducible Telemetry Reliability Lab](https://p9340297.wordpress.com/2026/11/20/fleetscope-reproducible-telemetry-reliability-lab/) — freshness, retries, replay integrity, offset continuity and synthetic scenario testing.
-- [Small-Team AI Follow-Through — independent implementation demo](https://pcj-portfolio.vercel.app/littlebird-small-team-demo.html) — a synthetic, vendor-aware workflow concept for meeting-to-action follow-through, human approval and team routines. Not a Littlebird integration or endorsement.
-
-## Open for scoped paid engineering work
-
-I take on clearly-scoped paid builds and technical tasks across **API/backend integrations, AI workflows and evaluation tools, and reliability/testing automation**.
-
-- **See the work:** [Portfolio and live project demos](https://pcj-portfolio.vercel.app/)
-- **Commission a task:** [Send a project brief](https://pcj-portfolio.vercel.app/start-a-project.html)
-- **Discuss scope:** [p9340297@gmail.com](mailto:p9340297@gmail.com)
-
-Every engagement starts with written scope, deliverables, acceptance checks, fee and payment timing agreed before implementation.
-
----
-
----
-
-## Selected work
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-<a href="https://github.com/Prakash-codeMaker/RecoverIT">
-<img src="https://raw.githubusercontent.com/Prakash-codeMaker/PCJ-Portfolio/main/Portfolio-main/assets/recoverit-ui-real.png" width="100%" alt="RecoverIT real product interface"/>
-</a>
-
-**RecoverIT** · AI-assisted payment recovery  
-<span>evidence · workflow state · verification · approval</span>
-
-</td>
-
-<td width="50%" valign="top">
-
-<a href="https://github.com/Prakash-codeMaker/PCJ-Portfolio">
-<img src="https://raw.githubusercontent.com/Prakash-codeMaker/PCJ-Portfolio/main/Portfolio-main/assets/gainn-ui-real.png" width="100%" alt="GAINN real product interface"/>
-</a>
-
-**GAINN** · multi-agent AI news platform  
-<span>research · drafting · quality control · 2K+ signups</span>
-
-</td>
-</tr>
-
-<tr>
-<td width="50%" valign="top">
-
-<a href="https://github.com/Prakash-codeMaker/PCJ-Portfolio">
-<img src="https://raw.githubusercontent.com/Prakash-codeMaker/PCJ-Portfolio/main/Portfolio-main/assets/storylens-ui.png" width="100%" alt="StoryLens product interface"/>
-</a>
-
-**StoryLens** · AI research-to-video  
-<span>research · source verification · script · animation · 1K+ signups</span>
-
-</td>
-
-<td width="50%" valign="top">
-
-<a href="https://github.com/Prakash-codeMaker/oceara-robotics">
-<img src="https://raw.githubusercontent.com/Prakash-codeMaker/oceara-robotics/main/oceara_site/public/images/o01-hero.jpg" width="100%" alt="Oceara O-01 underwater robot"/>
-</a>
-
-**Oceara O-01** · autonomous underwater robotics  
-<span>perception · localization · navigation · mapping</span>
-
-</td>
-</tr>
-
-</table>
-
-## Applied AI product engineering
-
-Two recent builds focus on making AI workflows easier to operate, inspect and improve.
-
-### BolKeResolve — voice-first support and evidence workspace
-
-A working MVP for organising payment/refund issue information through voice or chat, reviewed evidence, a case timeline, a Promise-to-Proof ledger and a portable Resolution Passport.
-
-- [Open the live application](https://bolkeresolve.vercel.app)
-- [Watch the product walkthrough](https://youtu.be/2REWdhKfT_I)
-- [Explore the source](https://github.com/Prakash-codeMaker/BolKeResolve)
-
-**Capability boundary:** BolKeResolve organises user-provided information. It does not access bank accounts, independently verify UPI transactions, contact merchants or move money. Public demo cases are fictional.
-
-### TaskOps — AI data and evaluation operations prototype
-
-An operations console for task intake, reviewer assignment, versioned rubrics, quality scoring, adjudication, trace ingestion and audit history.
-
-- [Open the live showcase](https://taskops-ai-data.hatchable.site)
-- [Explore the source](https://github.com/Prakash-codeMaker/taskops-ai-quality-operations)
-
-**Capability boundary:** the showcase uses synthetic sample records. The source export currently targets Hatchable's V8 runtime and SDK; it is not yet a drop-in standalone deployment.
-
-### Open-source engineering contributions in review
-
-- [TraceRoot PR #2972](https://github.com/traceroot-ai/traceroot/pull/2972) — Stripe usage-meter event outbox and retry handling. Open pull request; not merged.
-- [AgenTrust PR #132](https://github.com/agentrust-io/agentrust-telemetry/pull/132) — source-classification inheritance for derived data flows. Draft/open pull request; not merged.
-
-### Available for focused collaborations
-
-I'm open to small, clearly scoped paid engagements in AI-agent workflow testing, evaluation scenario design, regression coverage, full-stack integrations and product engineering.
-
-**Contact:** [p9340297@gmail.com](mailto:p9340297@gmail.com) · [LinkedIn](https://www.linkedin.com/in/prakash-chand-jain-coder015675328/)
-
----
-
-### Featured engineering lab — FleetScope
-
-<a href="https://pcj-portfolio.vercel.app/fleetscope.html"><img src="https://raw.githubusercontent.com/Prakash-codeMaker/Prakash-codeMaker/main/assets/fleetscope-preview.svg" width="100%" alt="FleetScope telemetry reliability lab architecture preview"/></a>
-
-**FleetScope** is an independent telemetry reliability lab built with synthetic vehicle events. It separates event freshness, retries, replay integrity, offset continuity and estimated signal-cadence gaps rather than collapsing them into one health score.
-
-[Read the engineering case study](https://pcj-portfolio.vercel.app/fleetscope.html) · [Open the live showcase](https://fleetscope-telemetry-lab.vercel.app/)
-
-All data is synthetic. FleetScope is not affiliated with Tesla and does not connect to Tesla systems.
-
-
-
-<div align="center">
-<sub>Real product visuals above · custom motion below · technical depth in the repositories.</sub>
-</div>
-
----
-
-<div align="center">
-<img src="./assets/gainn-orbit.svg" width="49%" alt="Animated GAINN system visualization"/>
-<img src="./assets/lhc-collision.svg" width="49%" alt="Animated LHC anomaly visualization"/>
-</div>
-
-<div align="center">
-<img src="./assets/llm-safety.svg" width="49%" alt="Animated LLM safety visualization"/>
-<img src="./assets/robotics-oceara.svg" width="49%" alt="Animated Oceara systems visualization"/>
-</div>
-
-<img src="./assets/research-divider-v9.svg" width="100%" alt=""/>
-
-## Research
-
-**FleetScope telemetry reliability** — [Engineering case study](https://pcj-portfolio.vercel.app/fleetscope.html) and [live scenario showcase](https://fleetscope-telemetry-lab.vercel.app/) exploring event freshness, retries, replay integrity, observed offsets and estimated signal-cadence gaps with synthetic data. Independent prototype; not affiliated with Tesla.
-
-**Research index** — [Methods, experiments, results and limitations](./research/README.md).
-
-**Qwen3 correctness probing** — [Exploratory research note](./research/qwen3-correctness-probing.md) on residual-stream probes versus a model-confidence baseline (200 MMLU questions; AUROC 0.6022 vs. 0.6568). The probe did not outperform the baseline; limitations and follow-up experiments are documented.
-
-**VoxelPool Explorer** — [Research prototype](https://github.com/Prakash-codeMaker/voxelpool-explorer) for reproducible voxel-pooling experiments, correctness-gated CPU benchmarking, and workload-aware strategy selection. Its exploratory 3-nearest-neighbour selector reached 75.00% accuracy versus a 58.33% fixed-strategy baseline on 12 held-out configurations in one small split; this result needs repeated, larger-scale validation. See the [experiment report](https://github.com/Prakash-codeMaker/voxelpool-explorer/blob/main/research-results/RESEARCH_REPORT.md) and [research notes](https://github.com/Prakash-codeMaker/voxelpool-explorer/blob/main/RESEARCH_NOTES.md).
-
-**IDSIA / SUPSI** — robot-demonstration data augmentation, imitation-learning-based robotic-arm training, and independent exploration of VLA architectures.
-
-**Scientific ML** — anomaly detection and signal analysis on simulated high-energy-physics data.
-
-**AI reliability** — adversarial evaluation, LLM-as-a-Judge, multi-model workflows.
-
----
-
-## Stack
-
-<p align="center">
-<img src="https://skillicons.dev/icons?i=python,pytorch,sklearn,cpp,java,typescript,javascript,nodejs,fastapi,react,nextjs,postgres,mongodb,docker,linux,git,vercel&perline=9" alt="Technology stack icons"/>
-</p>
-
-<p align="center">
-<code>VLA</code> <code>Imitation Learning</code> <code>LLM-as-a-Judge</code> <code>Multi-Agent Systems</code> <code>Anomaly Detection</code> <code>REST APIs</code> <code>PostgreSQL</code>
-</p>
-
----
-
-<div align="center">
-<img src="https://github-profile-summary-cards.vercel.app/api/cards/profile-details?username=Prakash-codeMaker&theme=github_dark" width="96%" alt="GitHub contribution summary"/>
-</div>
-
-<div align="center">
-<img src="https://github-readme-stats.vercel.app/api?username=Prakash-codeMaker&show_icons=true&rank_icon=github&hide_border=true&theme=transparent" height="165" alt="GitHub stats"/>
-<img src="https://github-readme-stats.vercel.app/api/top-langs/?username=Prakash-codeMaker&layout=compact&hide_border=true&theme=transparent&langs_count=8" height="165" alt="Top languages"/>
-</div>
-
-<p align="center">
-<img src="https://github-readme-activity-graph.vercel.app/graph?username=Prakash-codeMaker&bg_color=00000000&color=94a3b8&line=22d3ee&point=a78bfa&area=true&hide_border=true" width="96%" alt="GitHub activity"/>
-</p>
-
----
-
-<details>
-<summary><b>More projects</b></summary>
-
-<br/>
-
-**AI / Agents** — TeamForge · PortalPilot · AgentDate · Empath · Loop Closer · MindTussle
-
-**Systems / Verification** — Strategy Reality · Contract Reality · EVE Healthcare API · Policy · Conditional Execution Vault
-
-**ML / Data** — VISIONGUARD · Fast Particle Simulation ML · HEP Detector Signal Reconstruction · CineMatch · Keyword Extraction
-
-**Product / Web3** — IP Aura · VeriChain Vault · VeriChain 3D ID · 1fi Marketplace · TaskFlow · Notice Board
-
-→ [Browse all 51 repositories](https://github.com/Prakash-codeMaker?tab=repositories)
-
-</details>
-
----
-
-<div align="center">
-
-<a href="mailto:p9340297@gmail.com"><b>Research · engineering · collaboration →</b></a>
-
-<br/><br/>
-
-<sub>Bharati Vidyapeeth College of Engineering · Pune, India</sub>
-
-<br/><br/>
-
-<img src="./assets/research-divider-v9.svg" width="100%" alt=""/>
-
-</div>
+- Email: [p9340297@gmail.com](mailto:p9340297@gmail.com)
+- [Portfolio](https://pcj-portfolio.vercel.app/)
+- [LinkedIn](https://www.linkedin.com/in/prakash-chand-jain-coder015675328/)
+- [All repositories](https://github.com/Prakash-codeMaker?tab=repositories)
