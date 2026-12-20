@@ -6,12 +6,20 @@ from cellvibe.transcriptomics.matrix import inspect_expression_matrix
 
 
 def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
-    manifest = Path(__file__).resolve().parents[1] / "examples" / "geo" / "GSE261187_U251_sample_metadata.tsv"
+    manifest = (
+        Path(__file__).resolve().parents[1]
+        / "examples"
+        / "geo"
+        / "GSE261187_U251_sample_metadata.tsv"
+    )
     assert manifest.is_file()
 
     rows = manifest.read_text(encoding="utf-8").splitlines()
-    sample_ids = [row.split("\t", 1)[0] for row in rows[1:]]
-    header = "gene_id\t" + "\t".join(sample_ids)
+    header_fields = rows[0].split("\t")
+    sample_rows = [dict(zip(header_fields, row.split("\t"))) for row in rows[1:]]
+    sample_ids = [row["sample_id"] for row in sample_rows]
+    matrix_columns = [row["matrix_column"] for row in sample_rows]
+    header = "gene_id\t" + "\t".join(matrix_columns)
     values = "ENSG00000000001\t" + "\t".join("1.0" for _ in sample_ids)
     matrix = tmp_path / "synthetic_cpm.tsv"
     matrix.write_text(header + "\n" + values + "\n", encoding="utf-8")
@@ -25,6 +33,10 @@ def test_committed_gse261187_u251_manifest_matches_expected_groups(tmp_path):
     )
 
     assert report["matrix"]["selected_sample_count"] == 6
+    assert report["matrix"]["selected_sample_ids"] == sample_ids
+    assert report["matrix"]["selected_matrix_columns"] == dict(
+        zip(sample_ids, matrix_columns)
+    )
     assert report["sample_metadata"]["group_counts"] == {
         "U251_DAC_2d": 1,
         "U251_DAC_4d": 3,
