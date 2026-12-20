@@ -67,8 +67,26 @@ A read-only inventory scan of all 403 U251 manifest entries gives:
 - maximum: 169,867,110 bytes;
 - exactly two exports are smaller than 50 MiB: Dataverse file IDs 13106613 (10.35 MiB) and 13106474 (23.15 MiB).
 
-The first small file (13106613) was checksum-verified and parsed: it contains 97,485 of 1,500,000 declared points and is correctly flagged as short. The second small-size candidate (13106474; 24,275,178 bytes; MD5 0ac76d188ed4423ee2c4a439160663e1) is being added to the same checksum-first parser workflow. A small file size is a screening flag only; it must not be called truncated until its header and actual rows are checked.
+The first small file (13106613) was checksum-verified and parsed: it contains 97,485 of 1,500,000 declared points over 0.97484 s and is flagged as short. The second candidate (13106474; 24,275,178 bytes; MD5 0ac76d188ed4423ee2c4a439160663e1) was also checksum-verified and parsed: it contains 227,661 of 1,500,000 declared points over 2.2766 s and is flagged as short. Both show sample intervals consistent with approximately 100 kHz. The third screening conclusion is therefore supported by actual parsed rows, not file size alone. This does not establish that the other 401 recordings are complete or incomplete.
 
 ## Scope and scientific interpretation
 
 The published cohort supports testing the NanoTracker import and signal-QC code against genuine U251 optical-tweezers exports. It is not the CellVibe acoustic-exposure pilot, not an ultrasound/sham study, and not a CellVibe treatment-effect result. Cohort-level paper labels are not per-file labels. Any future multi-recording spectrum or classifier must wait until the file-to-sample key, calibration metadata, preprocessing choices and grouping structure can be recovered.
+
+
+### Second small-size export: parser-confirmed short recording
+
+- Dataverse file ID: 13106474
+- Filename: `force-save-2025.01.15-15.18.28.250.txt`
+- File size: 24,275,178 bytes (23.151 MiB)
+- Dataverse MD5: `0ac76d188ed4423ee2c4a439160663e1` — verified
+- SHA-256: `25613a664c3c8f8e547168c5de9fc3985b901a0e610094de23bb82133a1e37da`
+- Header-declared duration/points: 15.0 s / 1,500,000
+- Parsed rows: **227,661**
+- Observed time span: **2.2766 s**
+- Derived sampling rate: **100,000.0000003 Hz**
+- Warnings: actual row count and elapsed time are inconsistent with the declared segment.
+
+The file contains approximately 15.18% of its declared samples. CellVibe leaves the values unfilled and records the discrepancy; it does not interpolate, pad or treat the short time series as a complete 15-second recording.
+
+The extended validation workflow (run 50602552923) verified the Dataverse MD5 for this third file and completed the parser QC step successfully. It now contains three actual file-level checks: two short exports and one complete typical-size export. The workflow artifact includes the JSON report for this second short candidate.
