@@ -1,0 +1,8 @@
+workbook,worksheet_dimension,time_window_columns,frequency_rows,frequency_range_hz,duplicate_time_window_columns
+Bead-RMS.xlsx,A1:AP202,38,200,0-5000,0
+Cell 1-RMS.xlsx,A1:AO202,37,200,0-5000,0
+Cell 2-RMS.xlsx,A1:AQ202,39,200,0-5000,19
+Cell 3-RMS.xlsx,A1:AN202,36,200,0-5000,14
+Cell 4-RMS.xlsx,A1:AT202,42,200,0-5000,1
+Cell 5-RMS.xlsx,A1:BX202,72,200,0-5000,11
+combined.xlsx,A1:G201,6,200,0-5000,0
