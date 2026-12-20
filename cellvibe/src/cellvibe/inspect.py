@@ -485,8 +485,8 @@ def inspect_hdf5_file(
     source = Path(path)
     if not source.is_file():
         raise FileInspectionError(f"Input file does not exist: {source}")
-    if source.suffix.lower() not in {".h5", ".hdf5"}:
-        raise FileInspectionError("HDF5 inspection supports .h5 and .hdf5 files only")
+    if source.suffix.lower() not in {".h5", ".hdf5", ".mat"}:
+        raise FileInspectionError("HDF5 inspection supports .h5, .hdf5 and MATLAB v7.3 .mat files")
     if max_objects < 1 or max_objects > 100_000:
         raise FileInspectionError("max_objects must be between 1 and 100000")
 
