@@ -45,6 +45,7 @@ def analyse_file(
     if mode == "csv":
         report = build_report(source)
         report["tool"] = "cellvibe-python-workbench"
+        report["input"]["size_bytes"] = source.stat().st_size
         report["execution"] = {
             "engine": "CellVibe Python package",
             "python_version": platform.python_version(),
