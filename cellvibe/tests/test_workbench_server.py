@@ -18,6 +18,7 @@ def test_csv_bridge_uses_existing_descriptive_qc(tmp_path: Path) -> None:
 
     assert report["tool"] == "cellvibe-python-workbench"
     assert report["summary"]["sample_count"] == 3
+    assert report["input"]["size_bytes"] == source.stat().st_size
     assert report["summary"]["estimated_sampling_rate_hz"] == pytest.approx(10.0)
     assert report["execution"]["processing_location"] == "researcher_local_machine"
     assert report["scope"]["biological_effect_demonstrated"] is False
