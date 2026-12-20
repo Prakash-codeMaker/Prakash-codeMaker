@@ -21,7 +21,7 @@
     <span class="mark">C</span><span>CellVibe<small>Workbench / signal QC</small></span>
   </a>
   <div class="top-actions">
-    <span class="pill"><i class="dot"></i> Runs locally in your browser</span>
+    <span class="pill"><i class="dot"></i> Browser preview + local Python</span>
     <a class="btn ghost" href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe" target="_blank" rel="noopener">Source code ↗</a>
     <button class="iconbtn" id="themeBtn" aria-label="Toggle light and dark theme" title="Toggle theme">☼</button>
   </div>
@@ -31,7 +31,7 @@
   <div>
     <div class="eyebrow">Research software · local analysis</div>
     <h1>Measure first.<br>Interpret carefully.</h1>
-    <p>Inspect a time-series CSV, validate its structure and sampling, and generate a descriptive quality-control report. Your file stays in this browser tab.</p>
+    <p>Preview CSV signals in the browser, or use the local Python bridge for larger recordings and instrument-specific formats. Files are processed on this computer.</p>
   </div>
   <div class="hero-meta"><strong>Workbench 0.1.0</strong>CSV contract: <code>time_s, signal</code><br>Analysis mode: descriptive QC only</div>
 </section>
@@ -95,7 +95,7 @@
       </div>
       <div class="statusline" id="status" role="status" aria-live="polite">Ready. Your data is not uploaded.</div>
       <p class="smallprint"><strong>Required columns:</strong> <code>time_s</code> (seconds) and <code>signal</code> (native units). Timestamps must be finite and strictly increasing. Missing or invalid rows are rejected, not silently removed.</p>
-      <p class="smallprint">Privacy: file parsing, hashing, plotting and report creation happen client-side. No analysis API, analytics SDK or tracking pixel is used by this page.</p>
+      <p class="smallprint">Privacy: browser previews run client-side. Optional Python analysis sends the selected file only to 127.0.0.1 on this computer; it is not sent to CellVibe or Vercel. The local bridge deletes its temporary copy. No analytics SDK or tracking pixel is used.</p>
     </div>
   </aside>
 
@@ -177,7 +177,7 @@
 </div>
 
 <footer class="footer">
-  <span>CellVibe Workbench · early research software · version 0.1.0</span>
+  <span>CellVibe Workbench · early research software · version 0.2.0</span>
   <span><a href="https://pcj-portfolio.vercel.app/cellvibe.html">Project overview</a> &nbsp;·&nbsp; <a href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe">Python package</a> &nbsp;·&nbsp; <a href="https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/main/cellvibe/docs/analysis-contracts.md">Analysis contracts</a></span>
 </footer>
 </div>
@@ -358,7 +358,7 @@ async function loadFile(file){
   $("runPythonBtn").disabled=!pythonConnected;
   $("fileMeta").textContent=file.name+" · "+fmt(file.size,1)+" bytes";
   $("analyseBtn").disabled=true;
-  $("pythonPanel").classList.add("hidden");
+  $("pythonPanel").classList.add("hidden");$("results").classList.remove("visible");$("emptyState").classList.remove("hidden");
   if(isNano){setStatus("NanoTracker text export selected. Connect local Python and run the instrument-specific parser.");return;}
   if(file.size>MAX_FILE_BYTES){setStatus("Large CSV selected. Use the local Python pipeline; browser preview is limited to 20 MB.");return;}
   try{const text=await file.text();await analyseText(text,file.name,file);$("analyseBtn").disabled=false;}
@@ -461,6 +461,7 @@ async function runPythonAnalysis(){
     });
     const payload=await response.json();
     if(!response.ok)throw new Error(payload.error||"Python analysis failed with HTTP "+response.status);
+    payload.user_declared_context={source_classification:$("sourceType").value,signal_unit:$("signalUnit").value.trim()||null,sample_label:$("sampleLabel").value.trim()||null};
     renderPythonReport(payload,mode);
     setBridgeStatus("Python analysis complete. The local bridge processed the input and removed its temporary copy.","success");
   }catch(e){
