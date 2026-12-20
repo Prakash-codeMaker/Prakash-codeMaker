@@ -106,6 +106,7 @@ def inspect_expression_matrix(
     series_accession: str | None = None,
     organism: str | None = None,
     blank_value_policy: str = "error",
+    normalization_method: str | None = None,
 ) -> dict[str, Any]:
     """Validate a tab-delimited gene/feature-by-sample matrix.
 
@@ -123,6 +124,10 @@ def inspect_expression_matrix(
     if blank_value_policy not in {"error", "skip", "zero"}:
         raise TranscriptomicsValidationError(
             "blank_value_policy must be 'error', 'skip' or 'zero'"
+        )
+    if normalization_method and data_kind != "normalized_expression":
+        raise TranscriptomicsValidationError(
+            "normalization_method may be supplied only when data_kind='normalized_expression'"
         )
 
     metadata_rows: list[dict[str, str]] = []
@@ -363,13 +368,26 @@ def inspect_expression_matrix(
                 f"{len(unannotated_matrix_samples)} matrix sample(s) were not included in the supplied metadata subset."
             )
     if data_kind == "normalized_expression":
-        warnings.append(
-            "Values are labelled normalized expression by the caller; this report does not identify the normalization method."
-        )
-        if negative_values:
+        if normalization_method:
             warnings.append(
-                "Negative values were observed. This cannot be untransformed CPM/TPM/FPKM; "
-                "verify whether the source matrix is log-transformed, centered or otherwise processed."
+                f"Normalization method supplied by caller: {normalization_method}. "
+                "This validator does not independently reproduce or verify that transformation."
+            )
+        else:
+            warnings.append(
+                "Values are labelled normalized expression by the caller; the normalization method was not supplied."
+            )
+        if negative_values and not (
+            normalization_method and "log2" in normalization_method.lower()
+        ):
+            warnings.append(
+                "Negative values were observed. Verify that the documented normalized scale permits negative values "
+                "before downstream analysis."
+            )
+        elif negative_values:
+            warnings.append(
+                "Negative values are compatible with a documented log2-transformed expression scale; "
+                "do not interpret them as negative molecule counts."
             )
     if data_kind == "unverified_expression":
         warnings.append(
@@ -410,6 +428,7 @@ def inspect_expression_matrix(
             "matrix_sample_count": len(sample_columns),
             "selected_sample_count": len(selected_ids),
             "data_kind": data_kind,
+            "normalization_method": normalization_method,
             "minimum_value": minimum,
             "maximum_value": maximum,
             "zero_fraction": zero_values / total_values if total_values else None,
