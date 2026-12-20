@@ -29,6 +29,7 @@ class JpkNanoTrackerSummary:
     source_software: str | None
     acquisition_date: str | None
     columns: tuple[str, ...]
+    time_column: str
     fancy_names: tuple[str, ...]
     calibration_slots: tuple[str, ...]
     units: tuple[str, ...]
@@ -43,7 +44,7 @@ class JpkNanoTrackerSummary:
     sample_interval_cv: float | None
     minimum_sample_interval_s: float | None
     maximum_sample_interval_s: float | None
-    median_sample_interval_s: float | None
+    sampled_median_sample_interval_s: float | None
     channel_statistics: dict[str, dict[str, float | int | str]]
     metadata: dict[str, str]
     warnings: tuple[str, ...]
@@ -67,14 +68,14 @@ class JpkNanoTrackerSummary:
             "declared_point_count": self.declared_point_count,
             "actual_point_count": self.actual_point_count,
             "time": {
-                "column": "time",
+                "column": self.time_column,
                 "unit": "s",
                 "first_time_s": self.first_time_s,
                 "last_time_s": self.last_time_s,
                 "elapsed_time_span_s": self.elapsed_time_span_s,
                 "estimated_sampling_rate_hz": self.estimated_sampling_rate_hz,
                 "mean_sample_interval_s": self.mean_sample_interval_s,
-                "median_sample_interval_s": self.median_sample_interval_s,
+                "sampled_median_sample_interval_s": self.sampled_median_sample_interval_s,
                 "sample_interval_cv": self.sample_interval_cv,
                 "minimum_sample_interval_s": self.minimum_sample_interval_s,
                 "maximum_sample_interval_s": self.maximum_sample_interval_s,
@@ -368,6 +369,7 @@ def read_jpk_nanotracker_text(
         source_software=_meta(metadata, "data-description.source-software"),
         acquisition_date=_meta(metadata, "date"),
         columns=tuple(columns),
+        time_column=time_column,
         fancy_names=tuple(fancy_names) if fancy_names else tuple(columns),
         calibration_slots=tuple(calibration_slots) if calibration_slots else tuple("" for _ in columns),
         units=tuple(units),
@@ -382,7 +384,7 @@ def read_jpk_nanotracker_text(
         sample_interval_cv=interval_cv,
         minimum_sample_interval_s=interval_min,
         maximum_sample_interval_s=interval_max,
-        median_sample_interval_s=statistics.median(interval_sample),
+        sampled_median_sample_interval_s=statistics.median(interval_sample),
         channel_statistics={
             name: accumulator.report() for name, accumulator in stats.items()
         },
