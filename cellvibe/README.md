@@ -68,6 +68,33 @@ The `cellvibe.modalities` package intentionally separates three measurement type
 
 These paths have different units, calibration requirements and endpoints. A shared file inspector does not make their data interchangeable. See [scientific analysis contracts](docs/analysis-contracts.md) before adapting an instrument-specific parser.
 
+## Transcriptomics matrix inspection
+
+A separate, conservative RNA-seq ingestion path validates gene/feature-by-sample TSV matrices and sample metadata. It supports plain TSV, gzip-compressed TSV and the data-table section of GEO Series Matrix files.
+
+The matrix scale must be declared explicitly:
+
+- `raw_counts`: integer-valued counts only.
+- `estimated_counts`: non-negative fractional or integer estimated counts.
+- `normalized_expression`: processed values such as CPM/TPM/FPKM; the normalization method must be recorded from the source.
+
+Example using the U251 sample manifest included for GEO GSE261187:
+
+~~~bash
+cellvibe-rnaseq-inspect path/to/GSE261187_CPM.txt.gz \
+  --data-kind normalized_expression \
+  --metadata examples/geo/GSE261187_U251_sample_metadata.tsv \
+  --series-accession GSE261187 \
+  --organism "Homo sapiens" \
+  --output reports/GSE261187_U251_matrix_qc.json
+~~~
+
+The manifest lists six U251 samples from GSE261187. The GEO file is explicitly described as CPM, not raw integer counts. Its listed U251 groups are DAC at 2 days (one sample), DAC at 4 days (three samples) and DMSO at 4 days (two samples). The 2-day group has no matched DMSO sample in the listed U251 records; do not infer a treatment contrast from it. The 4-day groups are small. The tool checks matrix structure and metadata alignment only; it does not perform differential expression or infer treatment effects.
+
+For GSE290025, GEO's overall-design text says four samples per group, but the currently displayed sample list shows four DMSO-treated U251 samples and no listed comparator group. Resolve this discrepancy with the submitter or fuller study records before attempting a group comparison.
+
+See [transcriptomics analysis contract](docs/analysis-contracts.md#4-transcriptomics-contract) and the [public GEO dataset notes](references/public-u251-reference-sources.md).
+
 ## CSV format
 
 The following is the **starter's synthetic demonstration schema only**. It has not been verified against the instrument-native U251 recording export.
