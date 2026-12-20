@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0",
+  "title": "CellVibe CVP method profiles",
+  "status": "reference registry only; not a claim of exact reproduction",
+  "updated_at": "2026-12-20",
+  "profiles": [
+    {
+      "id": "topham_2025_single_cell_cvp",
+      "paper": "A comprehensive method to analyze single-cell vibrations",
+      "doi": "10.1016/j.bpj.2024.11.003",
+      "published": "2025-01-07",
+      "acquisition": {
+        "instrument": "Bruker/JPK NanoTracker 2 optical tweezers",
+        "force_source": "calibrated force readout from quadrant photodetector",
+        "sampling_rate_hz": 20000,
+        "recording_design": "five continuous U251 cell recordings and five 8–10 µm polystyrene-bead recordings",
+        "segment_duration_s": 5,
+        "samples_per_segment": 100000,
+        "nyquist_hz": 10000,
+        "frequency_bin_spacing_hz": 0.2
+      },
+      "spectral_processing": {
+        "window": "Hann (Hanning)",
+        "reported_power_spectrum": "abs(FFT(windowed_segment))^2 / N",
+        "frequency_band_used_for_interpretation_hz": [
+          1,
+          5000
+        ],
+        "note": "The paper's 10,000 Hz value is the Nyquist limit at 20 kHz sampling, not the 0.2 Hz Fourier-bin spacing for a 5-second segment."
+      },
+      "peak_and_model_processing": {
+        "peak_detection": [
+          "modified simple peak-finding and baseline-correction approach",
+          "Z-score-based peak detection"
+        ],
+        "peak_intensity": "area under the curve (AUC)",
+        "cross_segment_peak_aggregation_tolerance_hz": 25,
+        "minimum_segment_prevalence": 0.3,
+        "scaling": "unit-variance scaling by frequency feature",
+        "multivariate_model": "PCA",
+        "reported_cell_associated_frequencies_hz": [
+          402.6,
+          1254.6,
+          1909,
+          2169.4,
+          3462.8
+        ]
+      },
+      "replication_gaps": [
+        "Exact segment overlap/stride is not fully specified in the accessible methods text.",
+        "The full VSAS implementation and every peak-detector tuning parameter have not yet been independently inspected.",
+        "The supplementary single-cell model workbook, detected-peaks CSV, and RMS code/data ZIP are listed, but their contents have not yet been ingested into CellVibe.",
+        "The original continuous force-time traces were not confirmed as available in the public supplementary package."
+      ],
+      "statistical_caution": "The paper describes 801 cell and 945 bead power-spectrum segments for Welch tests, nested within five cell and five bead recordings. Reproduction should preserve recording identity and include a cell/bead-level or hierarchical sensitivity analysis rather than assuming every segment is an independent biological replicate.",
+      "raw_data_status": "raw continuous traces not confirmed publicly; derived supplementary materials are listed",
+      "source_urls": [
+        "https://doi.org/10.1016/j.bpj.2024.11.003",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC11739874/"
+      ]
+    },
+    {
+      "id": "topham_2026_cohort_cvp",
+      "paper": "Single-cell vibration analysis for potential diagnostic applications",
+      "doi": "10.1016/j.bpr.2026.100252",
+      "published": "2026-03-11",
+      "acquisition": {
+        "instrument": "Bruker/JPK NanoTracker 2 optical tweezers",
+        "sampling_rate_hz": 100000,
+        "recording_duration_s": 15,
+        "expected_samples_per_recording": 1500000,
+        "nyquist_hz": 50000,
+        "frequency_bin_spacing_hz": 0.06666666666666667,
+        "cohort_design": "403 timestamp-named U251 recordings used as a reference/control cohort in comparisons with separate A549 groups"
+      },
+      "spectral_and_feature_processing": {
+        "peak_aggregation_tolerance_hz": 100,
+        "classifier": "PLS-DA",
+        "train_test_split": {
+          "training_fraction": 0.7,
+          "testing_fraction": 0.3,
+          "stratified": true
+        },
+        "cross_validation_folds": 10,
+        "scaling": "unit-variance autoscaling",
+        "model_tuning": "RMSEP and precision-recall analysis; one-vs-all treatment for multiclass comparisons"
+      },
+      "public_data_status": {
+        "dataverse_doi": "10.7910/DVN/G7ZSG7",
+        "total_u251_files": 403,
+        "content_level_files_verified_by_cellvibe": 3,
+        "content_level_result": "two short exports flagged against 1,500,000 declared points; one complete 1,500,000-point export parsed without warnings",
+        "per_record_sample_mapping": "not exposed in the public Dataverse file listing inspected by CellVibe",
+        "remaining_files": "not content-validated"
+      },
+      "replication_gaps": [
+        "The public file listing does not expose a verified file-to-cell/biological-replicate/acquisition-session mapping.",
+        "The two short exports must remain flagged; do not silently pad, interpolate, or exclude them.",
+        "The remaining 400 files have not been content-validated by CellVibe.",
+        "Full paper-equivalent PLS-DA reproduction requires the original per-record metadata, complete feature extraction details, and evaluation split logic."
+      ],
+      "statistical_caution": "Do not split at recording level and claim biological independence until cell identity, replicate structure, and acquisition grouping are known. Keep the U251 reference cohort separate from A549 experimental conditions.",
+      "raw_data_status": "public Dataverse raw exports available; only three individual U251 files content-validated by CellVibe so far",
+      "source_urls": [
+        "https://doi.org/10.1016/j.bpr.2026.100252",
+        "https://pubmed.ncbi.nlm.nih.gov/41548874/",
+        "https://doi.org/10.7910/DVN/G7ZSG7"
+      ]
+    }
+  ],
+  "guardrails": [
+    "Never pool the 2025 five-cell/bead experiment with the 2026 403-file cohort.",
+    "Never treat 5-second segments from one continuous recording as independent biological replicates.",
+    "Never infer sample identity, treatment, chamber, or replicate labels from timestamp filenames.",
+    "Never substitute the public optical-tweezers datasets for the five private CellVibe pilot recordings.",
+    "No CVP output from these reference datasets is a validated CellVibe biological-integrity metric or evidence of an acoustic-exposure effect."
+  ]
+}
