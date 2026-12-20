@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import math
 from collections import Counter
 from pathlib import Path
@@ -19,6 +20,15 @@ class TranscriptomicsValidationError(ValueError):
 
 
 _ALLOWED_DATA_KINDS = {"raw_counts", "estimated_counts", "normalized_expression"}
+
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _open_text(path: Path) -> TextIO:
@@ -252,6 +262,15 @@ def inspect_expression_matrix(
                 + ", ".join(small_groups)
                 + ". This is not sufficient for a replicated group-level inference."
             )
+        two_sample_groups = sorted(
+            group for group, count in group_counts.items() if group != "UNSPECIFIED" and count == 2
+        )
+        if two_sample_groups:
+            warnings.append(
+                "Some annotated groups have only two samples: "
+                + ", ".join(two_sample_groups)
+                + ". Replication is limited; this QC report does not assess statistical power."
+            )
         if unannotated_matrix_samples:
             warnings.append(
                 f"{len(unannotated_matrix_samples)} matrix sample(s) were not included in the supplied metadata subset."
@@ -265,12 +284,14 @@ def inspect_expression_matrix(
             "Estimated counts may be fractional; confirm the quantifier and downstream method before inference."
         )
 
+    metadata_source = Path(sample_metadata_path) if sample_metadata_path is not None else None
     return {
         "report_schema_version": "1.0",
         "tool": "cellvibe-rnaseq-inspect",
         "input": {
             "filename": source.name,
             "size_bytes": source.stat().st_size,
+            "sha256": _sha256(source),
             "series_accession": series_accession,
             "organism": organism,
         },
@@ -290,6 +311,8 @@ def inspect_expression_matrix(
         },
         "sample_metadata": {
             "provided": sample_metadata_path is not None,
+            "filename": metadata_source.name if metadata_source else None,
+            "sha256": _sha256(metadata_source) if metadata_source else None,
             "sample_count": len(metadata_rows),
             "fields": metadata_fields,
             "group_counts": dict(group_counts) if metadata_rows and "group" in metadata_fields else {},
