@@ -459,6 +459,8 @@ class WorkspaceStore:
         qc_rules = _require_text(payload.get("predeclared_qc_rules"), "predeclared_qc_rules", max_length=2_000, required=True)
         review_notes = _require_text(payload.get("review_notes"), "review_notes", max_length=2_000)
         reason = _require_text(payload.get("change_reason"), "change_reason", max_length=500, required=True)
+        if analysis_method.upper().startswith("DRAFT PLACEHOLDER") or qc_rules.upper().startswith("DRAFT PLACEHOLDER"):
+            raise ValueError("Replace the draft placeholder with a study-specific analysis method and predeclared QC rules.")
         spectrum_requested = payload.get("spectrum_requested", False)
         if not isinstance(spectrum_requested, bool):
             raise ValueError("spectrum_requested must be true or false.")
