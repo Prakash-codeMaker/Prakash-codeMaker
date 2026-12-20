@@ -430,3 +430,22 @@ The public-data integration now runs `scripts/explore_public_geo.py` after struc
 - GSE290025: per-sample observed/missing/fractional counts, pairwise-complete Spearman correlations and a descriptive ranking of features by median observed matrix value. Missing cells remain missing. Because the numeric scale of the deposited table remains unresolved, these rankings are not presented as normalized miRNA abundance.
 
 The script writes JSON and Markdown summaries into the workflow artifact alongside matrix QC and provenance reports.
+
+
+## 22. U251 optical-tweezers / vibration-force reference dataset
+
+### Harvard Dataverse: 10.7910/DVN/G7ZSG7
+
+- Dataset: [Optical Tweezers Force Spectroscopy Dataset of A549 and U251 Cells Across Chamber, Viscosity, and Cell-Cycle Conditions](https://doi.org/10.7910/DVN/G7ZSG7). Version 1, published 2025-11-01; dataset-level license CC0 1.0.
+- U251 Glioblastoma Recordings folder: **403** JPK text exports, **63,515,973,683 bytes (59.154 GiB)**. The manifest is `references/harvard_dataverse_u251_optical_tweezers_manifest.tsv`; it contains each Dataverse file ID, original label, size and MD5 digest.
+- Dataset description says each record is a 15-second single-cell measurement at 100 kHz on a Bruker NanoTracker 2 optical-tweezers system. The 2026 paper's Methods describe 500-mW optical trapping, QPD detection and samples maintained at 37°C. The paper explains that raw photodetector signals are calibrated through a measurement-chain/detector-specific procedure; the X dimension was examined in this study. <https://pmc.ncbi.nlm.nih.gov/articles/PMC12915227/>
+- The paper uses 403 U251 cell recordings as the control/reference class when evaluating A549 measurements under alternative chamber geometry, cell-cycle synchronization and medium-viscosity conditions. It does not treat the 403 U251 recordings as 403 different U251 treatment groups.
+- A representative JPK export header includes 10 channels: xSignal1/ySignal1/zSignal1 (N), xLaserOutput1/yLaserOutput1 (m), time/seriesTime (s), distance, trapDistance and xPiezoOutput (m). Calibration-slot metadata labels the first three channels force. A 15-second, 1,500,000-point segment implies 100 kHz; the inspected first time increments are 10 microseconds.
+- The U251 folder's 403 file labels are timestamp-like names and descriptions are blank. The folder-level file inventory does not expose condition/replicate labels for each file. Preserve the paper's published U251 control-cohort role but do not split individual recordings by inferred condition, replicate or timestamp.
+- Only a short public header/data excerpt was inspected for parser regression. The entire raw recording and the 59.154-GiB folder have not been downloaded or analyzed.
+
+### Scientific relevance and limits
+
+This deposit is a close external reference for single-cell force/vibration signals from U251 glioblastoma cells. It is not an AFM indentation dataset and not an acoustic-exposure dataset: the cell is held in an optical trap and its force fluctuations are detected through a QPD. It may help develop time-domain, noise and frequency-analysis methods, but its acquisition physics and calibration chain are distinct from CellVibe's planned acoustic and AFM endpoints.
+
+The parser added for this source is `cellvibe.modalities.jpk_nanotracker`. It streams native exports and records units, column metadata, sample timing, channel statistics and checksums without recalibrating the signal or assigning biological meaning.
