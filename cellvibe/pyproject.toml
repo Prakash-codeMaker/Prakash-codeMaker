@@ -20,6 +20,7 @@ dev = [
 
 [project.scripts]
 cellvibe-qc = "cellvibe.cli:main"
+cellvibe-inspect = "cellvibe.inspect_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
