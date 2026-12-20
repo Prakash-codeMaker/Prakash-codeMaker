@@ -161,16 +161,42 @@ def inspect_expression_matrix(
             }
             metadata_ids = [row["sample_id"] for row in metadata_rows]
             matrix_id_set = set(sample_columns)
-            missing_from_matrix = sorted(set(metadata_ids) - matrix_id_set)
-            if missing_from_matrix:
+            sample_to_matrix_column = {
+                row["sample_id"]: (
+                    row.get("matrix_column", "").strip() or row["sample_id"]
+                )
+                for row in metadata_rows
+            } if metadata_rows else {sample_id: sample_id for sample_id in sample_columns}
+
+            mapped_columns = list(sample_to_matrix_column.values())
+            duplicate_mappings = sorted(
+                column for column, count in Counter(mapped_columns).items() if count > 1
+            )
+            if duplicate_mappings:
                 raise TranscriptomicsValidationError(
-                    "Metadata sample IDs are absent from the matrix: "
-                    + ", ".join(missing_from_matrix)
+                    "Multiple sample IDs map to the same matrix_column: "
+                    + ", ".join(duplicate_mappings)
+                )
+
+            missing_from_matrix = sorted(
+                sample_id
+                for sample_id, matrix_column in sample_to_matrix_column.items()
+                if matrix_column not in matrix_id_set
+            )
+            if missing_from_matrix:
+                missing_details = [
+                    f"{sample_id} -> {sample_to_matrix_column[sample_id]}"
+                    for sample_id in missing_from_matrix
+                ]
+                raise TranscriptomicsValidationError(
+                    "Metadata sample IDs/matrix_column labels are absent from the matrix: "
+                    + ", ".join(missing_details)
                 )
 
             selected_ids = metadata_ids if metadata_rows else sample_columns
+            mapped_column_set = set(mapped_columns)
             unannotated_matrix_samples = (
-                sorted(matrix_id_set - set(metadata_ids)) if metadata_rows else []
+                sorted(matrix_id_set - mapped_column_set) if metadata_rows else []
             )
 
             seen_features: set[str] = set()
@@ -206,7 +232,8 @@ def inspect_expression_matrix(
                 feature_count += 1
 
                 for sample_id in selected_ids:
-                    raw_value = values[sample_index[sample_id]].strip()
+                    matrix_column = sample_to_matrix_column[sample_id]
+                    raw_value = values[sample_index[matrix_column]].strip()
                     if not raw_value:
                         raise TranscriptomicsValidationError(
                             f"Line {row_number}: blank value for sample {sample_id}"
@@ -307,6 +334,10 @@ def inspect_expression_matrix(
             "zero_fraction": zero_values / total_values if total_values else None,
             "sample_totals": sample_totals,
             "selected_sample_ids": selected_ids,
+            "selected_matrix_columns": {
+                sample_id: sample_to_matrix_column[sample_id]
+                for sample_id in selected_ids
+            },
             "unannotated_matrix_samples": unannotated_matrix_samples,
         },
         "sample_metadata": {
