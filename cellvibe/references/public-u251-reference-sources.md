@@ -147,14 +147,37 @@ This is useful as a *different-cell-line* reference for workbook layouts and mec
 
 ## 9. Public acoustic-measurement references (not cell-pilot data)
 
-### 9a. Hydrophone mapping of focused ultrasound fields
+### 9a. Repeatability and reproducibility of hydrophone measurements
 
-- Dataset DOI: https://doi.org/10.5522/04/14217044.v1
-- Research catalogue entry: https://gtr.ukri.org/project/BB31F701-1502-4497-A514-17B4EDFA41CE
-- The catalogue describes planar acoustic-field scans made with a 1 MHz single-element spherically focused transducer and a 0.2 mm PVDF needle hydrophone, including short-burst (3-cycle) source characterisation and scans after propagation through skull phantoms.
-- This is relevant to hydrophone/acoustic-field metrology, not U251 cells. It does not establish CellVibe transducer output, pressure, intensity or coupling conditions.
+- Dataset: [Repeatability and reproducibility of hydrophone measurements of medical ultrasound fields](https://rdr.ucl.ac.uk/articles/dataset/Repeatability_and_reproducibility_of_hydrophone_measurements_of_medical_ultrasound_fields/14217044), DOI https://doi.org/10.5522/04/14217044.v1.
+- Repository record: UCL Research Data Repository / Figshare; CC BY 4.0.
+- Describes independent measurements made with two probe hydrophones (0.2 mm and 40 μm) and two membrane hydrophones (0.4 mm and 0.2 mm differential), comparing repeatability across ultrasound fields and driving conditions.
+- A reported repeatability setup uses a Sonic Concepts H151 single-element focusing bowl transducer at 1.1 MHz, with five independent measurements under a 4-cycle burst and quasi-steady-state conditions.
+- This is useful for understanding acoustic measurement repeatability and hydrophone choice. It is not U251 data or a CellVibe calibration.
 
-### 9b. Clinical focused-ultrasound sonication parameters
+### 9b. Hydrophone mapping through skull phantoms
+
+- Dataset: [Sensitivity of simulated transcranial ultrasound fields to acoustic medium property maps](https://rdr.ucl.ac.uk/articles/dataset/Sensitivity_of_simulated_transcranial_ultrasound_fields_to_acoustic_medium_property_maps/14200220), DOI https://doi.org/10.5522/04/14200220.v2.
+- Repository record: UCL Research Data Repository / Figshare; CC BY 4.0.
+- Uses a 1 MHz single-element spherically focused PA332 transducer and a 0.2 mm PVDF needle hydrophone; source measurements include short 3-cycle bursts and planar scans before and after skull phantoms.
+- The record describes five hydrophone scan datasets plus supplementary HDF5 medium maps (sound speed, attenuation and density) and an STL skull-phantom geometry.
+- This is a useful acoustic-field metrology and file-format reference, but it is not cell-culture exposure data and must not establish CellVibe conditions.
+
+### 9c. Holographic P4-1 medical-transducer characterization dataset
+
+- Dataset: [Characterization data P4-1 transducer](https://doi.org/10.5281/zenodo.17095585), DOI https://doi.org/10.5281/zenodo.17095585, published 2025-09.
+- Open-source methods repository: https://github.com/PROTEUS-SIM/transducer-characterization
+- The dataset lists MATLAB files: `ScanData.mat` for hydrophone scans (including scan grid, propagation medium and oscilloscope voltage in mV); `TransmitData.mat` for transducer properties and electronic transmit waveform; and `ReceiveData.mat` for receive voltage data. It also includes PROTEUS-I validation data.
+- The code repository describes hydrophone scan arrays with dimensions Nx × Ny × Nsamples, where the final axis is time-domain hydrophone voltage.
+- This is a medical-imaging transducer characterization dataset, not cell-exposure data. It may inform acoustic measurement file schemas and metadata design, but cannot supply CellVibe pressure values or pilot recordings.
+
+### 9d. Rapid spatial mapping of focused ultrasound fields
+
+- Dataset: [Rapid Spatial Mapping of Focused Ultrasound Fields Using a Planar Fabry–Pérot Sensor](https://doi.org/10.5522/04/14217200.v1), DOI https://doi.org/10.5522/04/14217200.v1.
+- The catalogue describes focal-plane and axial planar scans across multiple drive levels, repeated acquisitions, and a hydrophone scan used to define a source boundary condition.
+- This is a useful field-mapping reference, not U251 cell data. Do not use its drive-level measurements as CellVibe exposure parameters.
+
+### 9e. Clinical focused-ultrasound sonication parameters
 
 - Dataset: [Sonication-level parameters from focused ultrasound treatments in human patients](https://datadryad.org/dataset/doi:10.5061/dryad.qjq2bvqs7), DOI https://doi.org/10.5061/dryad.qjq2bvqs7.
 - The dataset describes per-sonication parameters including delivered/measured acoustic energy, maximum average temperature, target coordinates and sonication mode.
