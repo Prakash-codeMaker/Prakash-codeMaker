@@ -40,7 +40,7 @@ def read_matrix(path: Path) -> dict:
     # Detect the text encoding from the decompressed byte-order mark.
     with opener(path, "rb") as probe:
         prefix = probe.read(4)
-    if prefix.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
+    if prefix.startswith((b"\xff\xfe", b"\xfe\xff")):
         encoding = "utf-16"
     else:
         encoding = "utf-8-sig"
