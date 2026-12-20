@@ -397,6 +397,11 @@ def inspect_expression_matrix(
             "blank_value_policy": blank_value_policy,
             "imputed_zero_count": imputed_zero_values,
             "sample_totals": sample_totals,
+            "sample_totals_semantics": (
+                "Descriptive sums of observed numeric matrix entries only; not interpreted as "
+                "library sizes or biological endpoints. With blank_value_policy='skip', missing "
+                "cells are excluded from these sums."
+            ),
             "selected_sample_ids": selected_ids,
             "selected_matrix_columns": {
                 sample_id: sample_to_matrix_column[sample_id]
