@@ -73,3 +73,12 @@ The private five CellVibe U251 pilot recordings remain a different dataset. They
 - Al-Khaz’Aly et al. (2025): [DOI](https://doi.org/10.1016/j.bpj.2024.11.003) · [PMC full text and supplementary listing](https://pmc.ncbi.nlm.nih.gov/articles/PMC11739874/)
 - Topham et al. (2026): [DOI](https://doi.org/10.1016/j.bpr.2026.100252) · [PubMed record](https://pubmed.ncbi.nlm.nih.gov/41548874/)
 - Harvard Dataverse: [DVN/G7ZSG7](https://doi.org/10.7910/DVN/G7ZSG7)
+
+
+## Engine implementation status
+
+CellVibe now includes an initial independent 2025-profile processor and CLI: [engine implementation notes](cvp-engine-2025.md). The command is registered as cellvibe-cvp-2025. It uses the source-specified sampling/window/FFT formula, frequency band, peak aggregation tolerance, prevalence threshold and per-feature scaling. The exact VSAS peak detector is not fully specified in the available methods; the implemented baseline/prominence/MAD detector is an explicit approximation with exposed defaults. It must not be described as the authors' software or as an exact reproduction.
+
+CI test runs on the implementation commit:
+- [Full Python test suite](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50628531751)
+- [CellVibe QC test workflow](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/50628531706)
