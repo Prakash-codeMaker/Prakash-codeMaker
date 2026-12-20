@@ -68,7 +68,7 @@ def test_rejects_empty_file(tmp_path):
 
 def test_rejects_non_utf8_text(tmp_path):
     source = tmp_path / "legacy.csv"
-    source.write_bytes(b"timestamp,signal\n\\xff,1.0\n")
+    source.write_bytes(b"timestamp,signal\n\xff,1.0\n")
 
     with pytest.raises(FileInspectionError, match="UTF-8"):
         inspect_delimited_file(source)
