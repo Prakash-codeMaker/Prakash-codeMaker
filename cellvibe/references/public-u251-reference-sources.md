@@ -455,3 +455,8 @@ The parser added for this source is `cellvibe.modalities.jpk_nanotracker`. It st
 
 The CellVibe workflow verified two actual Harvard Dataverse files by MD5 before parsing. File 13106613 (`force-save-2025.01.31-18.12.11.610.txt`) is 10,852,892 bytes and contains 97,485 data rows despite a header declaring 1,500,000 points over 15 seconds; its time span is 0.97484 seconds at 100 kHz. CellVibe flags this mismatch. File 13106148 (`force-save-2025.01.14-15.59.51.052.txt`) is 146,961,274 bytes and contains 1,500,000 rows spanning 14.99999 seconds at approximately 100 kHz, with no warnings. Both source MD5 checksums matched Dataverse. Detailed descriptive force-channel summaries are recorded in [the validation report](../reports/harvard-dataverse-u251-nanotracker-validation.md).
 
+
+
+### Single-recording spectrum validation
+
+The complete 1,500,000-point U251 reference recording (Dataverse file ID 13106148) was used for a one-trace Hann-windowed periodogram of the native xSignal1 channel. At approximately 100 kHz, the spectrum has 0.0666667-Hz bin spacing and a 50-kHz Nyquist limit. Integrated PSD (7.870183338259317 × 10⁻²⁵ N²) matched the Hann-windowed time-domain mean-square power (7.8701833382595315 × 10⁻²⁵ N²) to a 2.73 × 10⁻¹⁴ relative difference. The first non-zero frequency bin was the largest local peak; the strongest peak at or above 1 Hz was approximately 1,512.93 Hz. The power distribution was 81.93% below 100 Hz, 0.95% from 100–1,000 Hz, 9.20% from 1–15 kHz and 7.92% from 15–50 kHz. These are single-file descriptive values, not a U251 cohort signature, treatment response or validated biological feature. The workflow and parser source are linked in the validation report.
