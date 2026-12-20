@@ -37,6 +37,6 @@ def test_profiles_remain_distinct_and_guardrails_are_explicit():
     profiles = {item["id"]: item for item in data["profiles"]}
 
     assert profiles["topham_2025_single_cell_cvp"]["acquisition"]["sampling_rate_hz"] != profiles["topham_2026_cohort_cvp"]["acquisition"]["sampling_rate_hz"]
-    assert profiles["topham_2025_single_cell_cvp"]["multivariate_model_processing"]["multivariate_model"] == "PCA"
+    assert profiles["topham_2025_single_cell_cvp"]["peak_and_model_processing"]["multivariate_model"] == "PCA"
     assert profiles["topham_2026_cohort_cvp"]["spectral_and_feature_processing"]["classifier"] == "PLS-DA"
     assert any("Never pool" in rule for rule in data["guardrails"])
