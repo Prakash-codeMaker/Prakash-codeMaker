@@ -251,7 +251,7 @@ def download_and_verify(
     if (
         parsed_url.scheme != "https"
         or parsed_url.netloc.lower() != "dataverse.harvard.edu"
-        or not re.fullmatch(r"/api/access/datafile/\\d+", parsed_url.path)
+        or not re.fullmatch(r"/api/access/datafile/[0-9]+", parsed_url.path)
         or parsed_url.query
         or parsed_url.fragment
     ):
