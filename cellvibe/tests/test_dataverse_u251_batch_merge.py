@@ -82,6 +82,7 @@ def write_batch_report(
             "eligible_manifest_row_start_inclusive": start,
             "eligible_manifest_row_end_exclusive": end,
             "expected_download_bytes": sum(int(row["file_size_bytes"]) for row in batch),
+            "max_batch_bytes": 4 * 1024 * 1024 * 1024,
         },
         "selected_file_ids": [row["file_id"] for row in batch],
         "files": [
@@ -212,4 +213,21 @@ def test_merger_requires_sha256_for_each_parsed_file(tmp_path):
     report_path.write_text(json.dumps(report), encoding="utf-8")
 
     with pytest.raises(BatchReportValidationError, match="missing a valid SHA-256"):
+        merge_batch_reports(manifest, [report_path], excluded_file_ids=set())
+
+
+
+def test_merger_rejects_manifest_batch_above_transfer_ceiling(tmp_path):
+    manifest = write_manifest(
+        tmp_path / "manifest.tsv",
+        [manifest_row(index) for index in range(2)],
+    )
+    report_path = write_batch_report(
+        manifest, tmp_path / "batch-0.json", batch_size=2, batch_index=0
+    )
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["sample_design"]["expected_download_bytes"] = 4 * 1024 * 1024 * 1024 + 1
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+    with pytest.raises(BatchReportValidationError, match="planned download byte count"):
         merge_batch_reports(manifest, [report_path], excluded_file_ids=set())
