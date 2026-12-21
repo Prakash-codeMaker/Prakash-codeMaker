@@ -81,6 +81,7 @@ def write_batch_report(
             "batch_count": (len(rows) + batch_size - 1) // batch_size,
             "eligible_manifest_row_start_inclusive": start,
             "eligible_manifest_row_end_exclusive": end,
+            "expected_download_bytes": sum(int(row["file_size_bytes"]) for row in batch),
         },
         "selected_file_ids": [row["file_id"] for row in batch],
         "files": [
