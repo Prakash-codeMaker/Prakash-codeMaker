@@ -326,6 +326,8 @@ def validate_sample(
     batch_index: int = 0,
 ) -> dict[str, Any]:
     """Download, checksum, parse and report each selected public file in turn."""
+    manifest_path = Path(manifest_path)
+    manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
     rows, manifest_stats = load_eligible_manifest_rows(
         manifest_path, excluded_file_ids=excluded_file_ids
     )
@@ -375,6 +377,7 @@ def validate_sample(
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_doi": "10.7910/DVN/G7ZSG7",
         "dataset_version": "1",
+        "manifest_sha256": manifest_sha256,
         "sample_design": {
             **sample_design,
             "excluded_previously_validated_file_ids": sorted(excluded_file_ids),
