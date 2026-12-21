@@ -45,7 +45,7 @@ def write_manifest(path: Path, rows: list[dict[str, str]]) -> Path:
 def manifest_row(file_id: str, minute: int, *, restricted: str = "false") -> dict[str, str]:
     return {
         "file_id": file_id,
-        "filename": f"force-save-2025.01.14-15:{minute:02d}:00.000.txt",
+        "filename": f"force-save-2025.01.14-15.{minute:02d}.00.000.txt",
         "directory_label": "U251 Glioblastoma Recordings",
         "file_size_bytes": "1234",
         "md5": "a" * 32,
