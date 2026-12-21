@@ -19,6 +19,7 @@ from typing import Any
 try:
     from .validate_dataverse_u251_sample import (
         DEFAULT_EXCLUDED_IDS,
+        MAX_BATCH_BYTES,
         MAX_SAMPLE_SIZE,
         load_eligible_manifest_rows,
         select_contiguous_batch,
@@ -125,6 +126,14 @@ def merge_batch_reports(
         expected_batch = select_contiguous_batch(rows, batch_size, current_index)
         expected_ids = [row["file_id"] for row in expected_batch]
         expected_download_bytes = sum(int(row["file_size_bytes"]) for row in expected_batch)
+        if expected_download_bytes > MAX_BATCH_BYTES:
+            raise BatchReportValidationError(
+                f"{report_path}: manifest slice exceeds the per-run transfer ceiling"
+            )
+        if design.get("max_batch_bytes") != MAX_BATCH_BYTES:
+            raise BatchReportValidationError(
+                f"{report_path}: batch report does not declare the required transfer ceiling"
+            )
         if design.get("expected_download_bytes") != expected_download_bytes:
             raise BatchReportValidationError(
                 f"{report_path}: planned download byte count does not match manifest"
