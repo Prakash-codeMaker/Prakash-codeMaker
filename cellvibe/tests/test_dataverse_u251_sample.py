@@ -13,6 +13,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.validate_dataverse_u251_sample import (
+    DEFAULT_EXCLUDED_IDS,
     ManifestValidationError,
     download_and_verify,
     load_eligible_manifest_rows,
@@ -329,3 +330,31 @@ def test_contiguous_batch_rejects_negative_index():
 
     with pytest.raises(ValueError, match="batch_index must be non-negative"):
         select_contiguous_batch(rows, batch_size=2, batch_index=-1)
+
+
+
+def test_repository_manifest_partitions_all_remaining_public_files_once():
+    repo_root = Path(__file__).resolve().parents[1]
+    manifest_path = (
+        repo_root
+        / "references"
+        / "harvard_dataverse_u251_optical_tweezers_manifest.tsv"
+    )
+    rows, stats = load_eligible_manifest_rows(
+        manifest_path,
+        excluded_file_ids=set(DEFAULT_EXCLUDED_IDS),
+    )
+
+    batches = [
+        select_contiguous_batch(rows, batch_size=20, batch_index=index)
+        for index in range((len(rows) + 19) // 20)
+    ]
+    audited_ids = [row["file_id"] for batch in batches for row in batch]
+
+    assert stats["manifest_public_rows"] == 403
+    assert stats["previously_validated_rows_excluded"] == 3
+    assert len(rows) == 400
+    assert len(batches) == 20
+    assert [len(batch) for batch in batches] == [20] * 20
+    assert audited_ids == [row["file_id"] for row in rows]
+    assert len(set(audited_ids)) == 400
