@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: CellVibe support and design questions
+    url: https://github.com/cell-vibe
+    about: Read the project profile and choose the relevant repository or discussion area.
+  - name: Security reporting
+    url: https://github.com/cell-vibe
+    about: Do not report vulnerabilities in public issues; use private reporting where available.

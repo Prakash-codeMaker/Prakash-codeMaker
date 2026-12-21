@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a reproducible software or documentation problem.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not attach private, identifiable, restricted or unpublished experimental data. Use a synthetic or shareable example."
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the exact error and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CellVibe version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Provide commands, configuration and a small synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: scientific_context
+    attributes:
+      label: Measurement context
+      description: If relevant, state modality, instrument/export format, units and calibration assumptions.
+    validations:
+      required: false

@@ -1,0 +1,41 @@
+name: Feature request
+description: Propose an improvement to CellVibe.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or research workflow
+      description: What task is difficult or currently unsupported?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, interface or standard you have in mind.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data model / metadata
+        - Instrument interoperability
+        - Quality control
+        - Signal / mechanics analysis
+        - Microscopy / imaging
+        - Workbench / visualization
+        - Workflows / deployment
+        - Documentation / governance
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation and evidence
+      description: What tests, reference data, calibration or domain review would demonstrate the feature works?
+    validations:
+      required: false
