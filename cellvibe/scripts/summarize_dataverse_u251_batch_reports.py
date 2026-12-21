@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -123,6 +124,11 @@ def merge_batch_reports(
 
         expected_batch = select_contiguous_batch(rows, batch_size, current_index)
         expected_ids = [row["file_id"] for row in expected_batch]
+        expected_download_bytes = sum(int(row["file_size_bytes"]) for row in expected_batch)
+        if design.get("expected_download_bytes") != expected_download_bytes:
+            raise BatchReportValidationError(
+                f"{report_path}: planned download byte count does not match manifest"
+            )
         reported_ids = report.get("selected_file_ids")
         if reported_ids != expected_ids:
             raise BatchReportValidationError(
@@ -164,6 +170,14 @@ def merge_batch_reports(
                 raise BatchReportValidationError(
                     f"{report_path}: file metadata mismatch for Dataverse ID {file_id}"
                 )
+            if record.get("parser_status") == "parsed":
+                source_sha256 = record.get("sha256")
+                if not isinstance(source_sha256, str) or not re.fullmatch(
+                    r"[0-9a-f]{64}", source_sha256
+                ):
+                    raise BatchReportValidationError(
+                        f"{report_path}: parsed file {file_id} is missing a valid SHA-256"
+                    )
             seen_file_ids.add(file_id)
             all_file_records[file_id] = record
 
@@ -189,6 +203,13 @@ def merge_batch_reports(
         1 for item in ordered_records if item.get("integrity", {}).get("md5_verified") is True
     )
     parsed = sum(1 for item in ordered_records if item.get("parser_status") == "parsed")
+    sha256_recorded = sum(
+        1
+        for item in ordered_records
+        if item.get("parser_status") == "parsed"
+        and isinstance(item.get("sha256"), str)
+        and re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
+    )
     parsed_without_warnings = sum(
         1
         for item in ordered_records
@@ -222,6 +243,7 @@ def merge_batch_reports(
         coverage_complete
         and integrity_complete
         and parsing_complete
+        and sha256_recorded == parsed
         and warning_free
         and failed == 0
         and point_counts_complete
@@ -249,6 +271,7 @@ def merge_batch_reports(
             "coverage_complete": coverage_complete,
             "integrity_verified_files": integrity_verified,
             "parsed_files": parsed,
+            "sha256_recorded_files": sha256_recorded,
             "parsed_without_warnings": parsed_without_warnings,
             "parsed_with_warnings": parsed_with_warnings,
             "failed_files": failed,
