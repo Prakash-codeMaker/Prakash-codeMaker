@@ -29,7 +29,7 @@ DEFAULT_EXCLUDED_IDS = ("13106613", "13106148", "13106474")
 MAX_SAMPLE_SIZE = 20  # Keeps a single GitHub-hosted runner audit below roughly 3–3.5 GB.
 MD5_PATTERN = re.compile(r"^[0-9a-fA-F]{32}$")
 FILENAME_PATTERN = re.compile(
-    r"^force-save-\\d{4}\\.\\d{2}\\.\\d{2}-\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{3}\\.txt$"
+    r"^force-save-\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{3}\.txt$"
 )
 REQUIRED_COLUMNS = {
     "file_id",
@@ -70,14 +70,14 @@ def load_eligible_manifest_rows(
         for line_number, raw in enumerate(reader, start=2):
             file_id = (raw.get("file_id") or "").strip()
             filename = (raw.get("filename") or "").strip()
-            if not re.fullmatch(r"\\d+", file_id):
+            if not re.fullmatch(r"\d+", file_id):
                 raise ManifestValidationError(
                     f"Manifest line {line_number} has a non-numeric Dataverse file ID"
                 )
             if (
                 not FILENAME_PATTERN.fullmatch(filename)
                 or "/" in filename
-                or "\\\\" in filename
+                or "\\" in filename
                 or Path(filename).name != filename
             ):
                 raise ManifestValidationError(
