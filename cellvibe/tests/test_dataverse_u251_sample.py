@@ -298,6 +298,7 @@ def test_missing_declared_point_count_is_not_misreported_as_mismatch(tmp_path):
             report = validate_sample(manifest, sample_size=1, excluded_file_ids=set())
 
     assert report["files"][0]["parser_status"] == "parsed"
+    assert report["manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
     assert report["files"][0]["declared_point_count_matches"] is None
     assert report["summary"]["declared_point_count_mismatches"] == 0
     assert report["summary"]["missing_declared_point_counts"] == 1
