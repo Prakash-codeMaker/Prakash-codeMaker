@@ -16,6 +16,7 @@ from scripts.validate_dataverse_u251_sample import (
     ManifestValidationError,
     download_and_verify,
     load_eligible_manifest_rows,
+    select_contiguous_batch,
     select_systematic_time_sample,
 )
 
@@ -299,3 +300,32 @@ def test_missing_declared_point_count_is_not_misreported_as_mismatch(tmp_path):
     assert report["files"][0]["declared_point_count_matches"] is None
     assert report["summary"]["declared_point_count_mismatches"] == 0
     assert report["summary"]["missing_declared_point_counts"] == 1
+
+
+
+def test_contiguous_batches_cover_rows_exactly_once_without_overlap():
+    rows = [manifest_row(str(i), i) for i in range(43)]
+
+    batches = [
+        select_contiguous_batch(rows, batch_size=20, batch_index=index)
+        for index in range(3)
+    ]
+    flattened = [row["file_id"] for batch in batches for row in batch]
+
+    assert [len(batch) for batch in batches] == [20, 20, 3]
+    assert flattened == [str(i) for i in range(43)]
+    assert len(set(flattened)) == 43
+
+
+def test_contiguous_batch_rejects_out_of_range_index():
+    rows = [manifest_row(str(i), i) for i in range(21)]
+
+    with pytest.raises(ValueError, match="outside the 2 available batches"):
+        select_contiguous_batch(rows, batch_size=20, batch_index=2)
+
+
+def test_contiguous_batch_rejects_negative_index():
+    rows = [manifest_row(str(i), i) for i in range(5)]
+
+    with pytest.raises(ValueError, match="batch_index must be non-negative"):
+        select_contiguous_batch(rows, batch_size=2, batch_index=-1)
