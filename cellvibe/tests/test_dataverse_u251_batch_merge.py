@@ -194,3 +194,20 @@ def test_merger_rejects_per_file_checksum_metadata_mismatch(tmp_path):
 
     with pytest.raises(BatchReportValidationError, match="file metadata mismatch"):
         merge_batch_reports(manifest, [report_path], excluded_file_ids=set())
+
+
+
+def test_merger_requires_sha256_for_each_parsed_file(tmp_path):
+    manifest = write_manifest(
+        tmp_path / "manifest.tsv",
+        [manifest_row(index) for index in range(2)],
+    )
+    report_path = write_batch_report(
+        manifest, tmp_path / "batch-0.json", batch_size=2, batch_index=0
+    )
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["files"][0].pop("sha256")
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+
+    with pytest.raises(BatchReportValidationError, match="missing a valid SHA-256"):
+        merge_batch_reports(manifest, [report_path], excluded_file_ids=set())
