@@ -373,3 +373,16 @@ The public Dataverse file-list API exposes no per-file sample-key, biological-re
 - [Use the blank 26-field data-owner context template](references/harvard_dataverse_u251_context.template.tsv).
 
 The template is intentionally blank. It must be populated from an authoritative data-owner mapping or source record before any file-level biological grouping or inferential analysis. These file checks establish export integrity and parser behaviour only; they do not validate a biological phenotype, diagnostic performance or an AMI score.
+
+
+### Full file-inventory coverage in bounded batches
+
+The manual GitHub Actions workflow also supports a non-overlapping enumeration mode. To cover all remaining eligible public U251 manifest entries, run it with:
+
+- `selection_mode = contiguous_batch`
+- `sample_size = 20`
+- `batch_index = 0, 1, 2, ...` (zero-based)
+
+The current manifest has 400 eligible entries after excluding the three files already examined individually, so 20 batches of 20 cover those 400 entries exactly once; the first three excluded files retain their separate prior reports. Each run records its manifest-row interval and selected Dataverse file IDs. The final batch can be smaller if the manifest changes.
+
+This is a file-level inventory plan, not a biological-replicate count or a probability sample. Run batches deliberately and retain every JSON artifact so the full coverage can be reconciled by Dataverse file ID. The total remaining download volume is substantial (roughly 60 GB); the workflow processes files one at a time and does not upload raw recordings.
