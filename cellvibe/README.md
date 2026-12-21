@@ -390,8 +390,8 @@ This is a file-level inventory plan, not a biological-replicate count or a proba
 Each batch report includes a SHA-256 fingerprint of the exact manifest snapshot. After downloading the JSON artifacts from all batch runs into one local folder, reconcile them against the same manifest:
 
 ~~~bash
-python scripts/summarize_dataverse_u251_batch_reports.py \\
-  --reports reports/batch-*.json \\
+python scripts/summarize_dataverse_u251_batch_reports.py \
+  --reports reports/batch-*.json \
   --output reports/u251_contiguous_batch_qc_summary.json
 ~~~
 
