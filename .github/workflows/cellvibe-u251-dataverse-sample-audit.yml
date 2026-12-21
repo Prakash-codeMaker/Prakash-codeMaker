@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate-time-spaced-public-sample:
+  validate-public-sample-or-batch:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -58,7 +58,7 @@ jobs:
       - name: Test sample selection and checksum logic
         run: python -m pytest tests/test_dataverse_u251_sample.py tests/test_nanotracker.py
 
-      - name: Download, checksum and parse the time-spaced U251 sample
+      - name: Download, checksum and parse the selected U251 files
         id: audit
         continue-on-error: true
         env:
