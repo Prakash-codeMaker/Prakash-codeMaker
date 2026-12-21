@@ -91,6 +91,7 @@ def write_batch_report(
                 "expected_bytes": int(row["file_size_bytes"]),
                 "expected_md5": row["md5"],
                 "integrity": {"md5_verified": True},
+                "sha256": "b" * 64,
                 "parser_status": "parsed",
                 "download_and_parse_status": "parsed_no_parser_warnings",
                 "declared_point_count_matches": True,
