@@ -395,5 +395,5 @@ python scripts/summarize_dataverse_u251_batch_reports.py \
   --output reports/u251_contiguous_batch_qc_summary.json
 ~~~
 
-The reconciler rejects mixed manifest snapshots, duplicated batches, unexpected file IDs, and filename/size/MD5 mismatches. Its output distinguishes complete file-inventory coverage from file-level QC success; neither result establishes biological replication or biological validity.
+Each Actions artifact is retained for 30 days and uses a unique run/batch filename; preserve the downloaded JSON files. The reconciler rejects mixed manifest snapshots, duplicated batches, unexpected file IDs, missing SHA-256 hashes, and filename/size/MD5 mismatches. Its output distinguishes complete file-inventory coverage from file-level QC success; neither result establishes biological replication or biological validity.
 
