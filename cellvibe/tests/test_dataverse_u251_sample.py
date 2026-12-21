@@ -369,3 +369,23 @@ def test_manifest_loader_rejects_oversized_individual_file(tmp_path):
 
     with pytest.raises(ManifestValidationError, match="per-file size limit"):
         load_eligible_manifest_rows(path)
+
+
+
+def test_selected_batch_cannot_exceed_transfer_byte_ceiling(tmp_path):
+    from scripts.validate_dataverse_u251_sample import MAX_BATCH_BYTES, validate_sample
+
+    oversized_batch = [
+        manifest_row(str(index + 1), index) for index in range(9)
+    ]
+    for row in oversized_batch:
+        row["file_size_bytes"] = str(512 * 1024 * 1024)
+    manifest = write_manifest(tmp_path / "manifest.tsv", oversized_batch)
+
+    with pytest.raises(ValueError, match="per-run transfer limit"):
+        validate_sample(
+            manifest,
+            sample_size=9,
+            excluded_file_ids=set(),
+            selection_mode="time_spaced",
+        )
