@@ -57,7 +57,7 @@ def manifest_row(file_id: str, minute: int, *, restricted: str = "false") -> dic
 
 def test_manifest_loader_excludes_previously_checked_and_restricted_rows(tmp_path):
     rows = [manifest_row(str(i), i) for i in range(8)]
-    rows.append(manifest_row("restricted", 9, restricted="true"))
+    rows.append(manifest_row("900", 9, restricted="true"))
     path = write_manifest(tmp_path / "manifest.tsv", rows)
 
     eligible, stats = load_eligible_manifest_rows(
@@ -171,3 +171,81 @@ def test_sample_size_respects_runner_safety_cap():
 
     with pytest.raises(ValueError, match="safety limit of 20"):
         select_systematic_time_sample(rows, 21)
+
+
+
+def test_manifest_loader_rejects_path_traversal_filename(tmp_path):
+    row = manifest_row("1", 1)
+    row["filename"] = "../outside.txt"
+    path = write_manifest(tmp_path / "manifest.tsv", [row])
+
+    with pytest.raises(ManifestValidationError, match="unsafe or unexpected filename"):
+        load_eligible_manifest_rows(path)
+
+
+def test_manifest_loader_requires_file_id_to_match_download_endpoint(tmp_path):
+    row = manifest_row("1", 1)
+    row["dataverse_api_download_url"] = "https://dataverse.harvard.edu/api/access/datafile/2"
+    path = write_manifest(tmp_path / "manifest.tsv", [row])
+
+    with pytest.raises(ManifestValidationError, match="unexpected Dataverse download URL"):
+        load_eligible_manifest_rows(path)
+
+
+def test_manifest_loader_rejects_duplicate_filenames(tmp_path):
+    rows = [manifest_row("1", 1), manifest_row("2", 1)]
+    path = write_manifest(tmp_path / "manifest.tsv", rows)
+
+    with pytest.raises(ManifestValidationError, match="Duplicate Dataverse filename"):
+        load_eligible_manifest_rows(path)
+
+
+def test_download_rejects_negative_retries_before_network_access(tmp_path):
+    with pytest.raises(ValueError, match="retries must be a non-negative"):
+        download_and_verify(
+            "https://dataverse.harvard.edu/api/access/datafile/1",
+            tmp_path / "fixture.txt",
+            expected_size=1,
+            expected_md5="a" * 32,
+            retries=-1,
+        )
+
+
+def test_parser_failure_preserves_successful_checksum_verification(tmp_path):
+    payload = b"public synthetic fixture"
+    digest = hashlib.md5(payload, usedforsecurity=False).hexdigest()
+    manifest = write_manifest(
+        tmp_path / "manifest.tsv",
+        [manifest_row("1", 1)],
+    )
+    row = manifest_row("1", 1)
+    row["file_size_bytes"] = str(len(payload))
+    row["md5"] = digest
+    manifest = write_manifest(tmp_path / "manifest.tsv", [row])
+
+    def fake_download(url, destination, **kwargs):
+        Path(destination).write_bytes(payload)
+        return {"bytes_downloaded": len(payload), "md5_verified": True, "md5": digest}
+
+    with patch("scripts.validate_dataverse_u251_sample.download_and_verify", side_effect=fake_download):
+        with patch(
+            "scripts.validate_dataverse_u251_sample.read_jpk_nanotracker_text",
+            side_effect=ValueError("synthetic parser failure"),
+        ):
+            from scripts.validate_dataverse_u251_sample import validate_sample
+
+            report = validate_sample(
+                manifest,
+                sample_size=1,
+                excluded_file_ids=set(),
+            )
+
+    file_record = report["files"][0]
+    assert file_record["download_status"] == "downloaded"
+    assert file_record["integrity_status"] == "verified"
+    assert file_record["integrity"]["md5_verified"] is True
+    assert file_record["parser_status"] == "failed"
+    assert file_record["failure_stage"] == "parser"
+    assert report["summary"]["integrity_verified_files"] == 1
+    assert report["summary"]["parser_failures_after_verified_download"] == 1
+    assert report["summary"]["download_or_integrity_failures"] == 0
