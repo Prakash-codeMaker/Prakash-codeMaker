@@ -9,9 +9,22 @@ on:
   workflow_dispatch:
     inputs:
       sample_size:
-        description: "Number of timestamp-spaced public U251 files to download and validate"
+        description: "Maximum number of public U251 files to download and validate in this run"
         required: false
         default: 10
+        type: number
+      selection_mode:
+        description: "Use a spaced engineering sample or enumerate the manifest in non-overlapping batches"
+        required: false
+        default: time_spaced
+        type: choice
+        options:
+          - time_spaced
+          - contiguous_batch
+      batch_index:
+        description: "Zero-based batch index for contiguous_batch mode; 0 is the first batch"
+        required: false
+        default: 0
         type: number
 
 permissions:
@@ -50,10 +63,16 @@ jobs:
         continue-on-error: true
         env:
           SAMPLE_SIZE: ${{ github.event.inputs.sample_size || '10' }}
+          SELECTION_MODE: ${{ github.event.inputs.selection_mode || 'time_spaced' }}
+          BATCH_INDEX: ${{ github.event.inputs.batch_index || '0' }}
         run: |
-          python scripts/validate_dataverse_u251_sample.py \
-            --sample-size "$SAMPLE_SIZE" \
+          ARGS=(
+            --sample-size "$SAMPLE_SIZE"
+            --selection-mode "$SELECTION_MODE"
+            --batch-index "$BATCH_INDEX"
             --output "$RUNNER_TEMP/cellvibe-u251-dataverse-sample-audit.json"
+          )
+          python scripts/validate_dataverse_u251_sample.py "${ARGS[@]}"
 
       - name: Upload QC report (raw recordings are not uploaded)
         if: always()
