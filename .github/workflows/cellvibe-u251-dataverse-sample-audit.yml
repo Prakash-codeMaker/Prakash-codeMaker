@@ -66,11 +66,12 @@ jobs:
           SELECTION_MODE: ${{ github.event.inputs.selection_mode || 'time_spaced' }}
           BATCH_INDEX: ${{ github.event.inputs.batch_index || '0' }}
         run: |
+          REPORT_PATH="$RUNNER_TEMP/cellvibe-u251-${SELECTION_MODE}-${BATCH_INDEX}-${GITHUB_RUN_ID}.json"
           ARGS=(
             --sample-size "$SAMPLE_SIZE"
             --selection-mode "$SELECTION_MODE"
             --batch-index "$BATCH_INDEX"
-            --output "$RUNNER_TEMP/cellvibe-u251-dataverse-sample-audit.json"
+            --output "$REPORT_PATH"
           )
           python scripts/validate_dataverse_u251_sample.py "${ARGS[@]}"
 
@@ -78,8 +79,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cellvibe-u251-dataverse-sample-audit
-          path: ${{ runner.temp }}/cellvibe-u251-dataverse-sample-audit.json
+          name: cellvibe-u251-audit-${{ github.run_number }}
+          path: ${{ runner.temp }}/cellvibe-u251-*.json
           if-no-files-found: warn
           retention-days: 30
 
