@@ -359,3 +359,13 @@ def test_repository_manifest_partitions_all_remaining_public_files_once():
     assert [len(batch) for batch in batches] == [20] * 20
     assert audited_ids == [row["file_id"] for row in rows]
     assert len(set(audited_ids)) == 400
+
+
+
+def test_manifest_loader_rejects_oversized_individual_file(tmp_path):
+    row = manifest_row("1", 1)
+    row["file_size_bytes"] = str(512 * 1024 * 1024 + 1)
+    path = write_manifest(tmp_path / "manifest.tsv", [row])
+
+    with pytest.raises(ManifestValidationError, match="per-file size limit"):
+        load_eligible_manifest_rows(path)
