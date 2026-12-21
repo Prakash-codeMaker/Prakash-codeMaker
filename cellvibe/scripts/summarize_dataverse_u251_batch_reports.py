@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -227,9 +228,7 @@ def merge_batch_reports(
     )
 
     return {
-        "created_utc": __import__("datetime").datetime.now(
-            __import__("datetime").timezone.utc
-        ).isoformat(),
+        "created_utc": datetime.now(timezone.utc).isoformat(),
         "dataset_doi": "10.7910/DVN/G7ZSG7",
         "dataset_version": "1",
         "manifest_sha256": manifest_sha256,
