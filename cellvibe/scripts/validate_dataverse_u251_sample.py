@@ -28,6 +28,9 @@ from cellvibe.modalities.jpk_nanotracker import read_jpk_nanotracker_text
 DEFAULT_EXCLUDED_IDS = ("13106613", "13106148", "13106474")
 MAX_SAMPLE_SIZE = 20  # Keeps a single GitHub-hosted runner audit below roughly 3–3.5 GB.
 MD5_PATTERN = re.compile(r"^[0-9a-fA-F]{32}$")
+FILENAME_PATTERN = re.compile(
+    r"^force-save-\\d{4}\\.\\d{2}\\.\\d{2}-\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{3}\\.txt$"
+)
 REQUIRED_COLUMNS = {
     "file_id",
     "filename",
@@ -51,6 +54,7 @@ def load_eligible_manifest_rows(
     excluded_file_ids = excluded_file_ids or set()
     rows: list[dict[str, str]] = []
     seen_ids: set[str] = set()
+    seen_filenames: set[str] = set()
     restricted_count = 0
     previously_validated_count = 0
 
@@ -66,15 +70,38 @@ def load_eligible_manifest_rows(
         for line_number, raw in enumerate(reader, start=2):
             file_id = (raw.get("file_id") or "").strip()
             filename = (raw.get("filename") or "").strip()
-            if not file_id or not filename:
+            if not re.fullmatch(r"\\d+", file_id):
                 raise ManifestValidationError(
-                    f"Manifest line {line_number} has an empty file_id or filename"
+                    f"Manifest line {line_number} has a non-numeric Dataverse file ID"
                 )
+            if (
+                not FILENAME_PATTERN.fullmatch(filename)
+                or "/" in filename
+                or "\\\\" in filename
+                or Path(filename).name != filename
+            ):
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has an unsafe or unexpected filename"
+                )
+            try:
+                datetime.strptime(
+                    filename.removeprefix("force-save-").removesuffix(".txt"),
+                    "%Y.%m.%d-%H.%M.%S.%f",
+                )
+            except ValueError as exc:
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} has an invalid timestamp filename"
+                ) from exc
             if file_id in seen_ids:
                 raise ManifestValidationError(
                     f"Duplicate Dataverse file ID {file_id!r} on line {line_number}"
                 )
             seen_ids.add(file_id)
+            if filename in seen_filenames:
+                raise ManifestValidationError(
+                    f"Duplicate Dataverse filename {filename!r} on line {line_number}"
+                )
+            seen_filenames.add(filename)
 
             restricted = (raw.get("restricted") or "").strip().lower()
             if restricted == "true":
@@ -107,8 +134,10 @@ def load_eligible_manifest_rows(
             parsed_url = urlparse(download_url)
             if (
                 parsed_url.scheme != "https"
-                or parsed_url.hostname != "dataverse.harvard.edu"
-                or not parsed_url.path.startswith("/api/access/datafile/")
+                or parsed_url.netloc.lower() != "dataverse.harvard.edu"
+                or parsed_url.path != f"/api/access/datafile/{file_id}"
+                or parsed_url.query
+                or parsed_url.fragment
             ):
                 raise ManifestValidationError(
                     f"Manifest line {line_number} has an unexpected Dataverse download URL"
@@ -175,6 +204,24 @@ def download_and_verify(
     retries: int = 4,
 ) -> dict[str, Any]:
     """Stream one public file to disk and verify its exact size and Dataverse MD5."""
+    if isinstance(expected_size, bool) or expected_size <= 0:
+        raise ValueError("expected_size must be a positive integer")
+    if not MD5_PATTERN.fullmatch(expected_md5):
+        raise ValueError("expected_md5 must be a 32-character hexadecimal digest")
+    if timeout_seconds <= 0:
+        raise ValueError("timeout_seconds must be positive")
+    if isinstance(retries, bool) or retries < 0:
+        raise ValueError("retries must be a non-negative integer")
+    parsed_url = urlparse(url)
+    if (
+        parsed_url.scheme != "https"
+        or parsed_url.netloc.lower() != "dataverse.harvard.edu"
+        or not parsed_url.path.startswith("/api/access/datafile/")
+        or parsed_url.query
+        or parsed_url.fragment
+    ):
+        raise ValueError("download URL is not an approved Harvard Dataverse file endpoint")
+
     target = Path(destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     last_error: Exception | None = None
@@ -278,7 +325,11 @@ def validate_sample(
             "expected_bytes": int(item["file_size_bytes"]),
             "expected_md5": item["md5"],
             "download_and_parse_status": "started",
+            "download_status": "not_started",
+            "integrity_status": "not_checked",
+            "parser_status": "not_started",
         }
+        integrity: dict[str, Any] | None = None
         try:
             with tempfile.TemporaryDirectory(prefix="cellvibe-u251-") as temp_dir:
                 local_path = Path(temp_dir) / item["filename"]
@@ -290,6 +341,13 @@ def validate_sample(
                     timeout_seconds=timeout_seconds,
                     retries=retries,
                 )
+                record.update(
+                    {
+                        "download_status": "downloaded",
+                        "integrity_status": "verified",
+                        "integrity": integrity,
+                    }
+                )
                 report = read_jpk_nanotracker_text(local_path).to_dict()
                 declared_points = report.get("declared_point_count")
                 actual_points = report.get("actual_point_count")
@@ -299,7 +357,7 @@ def validate_sample(
                         "download_and_parse_status": (
                             "parsed_no_parser_warnings" if not warnings else "parsed_with_warnings"
                         ),
-                        "integrity": integrity,
+                        "parser_status": "parsed",
                         "sha256": report["source"]["sha256"],
                         "instrument": report.get("instrument"),
                         "source_software": report.get("source_software"),
@@ -316,20 +374,40 @@ def validate_sample(
                         "sample_interval_cv": report["time"]["sample_interval_cv"],
                         "warnings": warnings,
                         "declared_point_count_matches": (
-                            declared_points is not None
-                            and actual_points == declared_points
+                            None if declared_points is None else actual_points == declared_points
                         ),
                     }
                 )
         except Exception as exc:  # continue so one bad export does not hide later findings
             record["download_and_parse_status"] = "failed"
+            if integrity is not None:
+                record["download_status"] = "downloaded"
+                record["integrity_status"] = "verified"
+                record["parser_status"] = "failed"
+                record["failure_stage"] = "parser"
+            else:
+                record["download_status"] = "failed"
+                record["integrity_status"] = "failed"
+                record["failure_stage"] = "download_or_integrity"
             record["error"] = f"{type(exc).__name__}: {exc}"
         result["files"].append(record)
 
     result["summary"] = {
         "selected_files": len(sample),
+        "downloaded_files": sum(
+            1 for item in result["files"] if item.get("download_status") == "downloaded"
+        ),
         "integrity_verified_files": sum(
             1 for item in result["files"] if item.get("integrity", {}).get("md5_verified")
+        ),
+        "parsed_files": sum(
+            1 for item in result["files"] if item.get("parser_status") == "parsed"
+        ),
+        "parser_failures_after_verified_download": sum(
+            1 for item in result["files"] if item.get("failure_stage") == "parser"
+        ),
+        "download_or_integrity_failures": sum(
+            1 for item in result["files"] if item.get("failure_stage") == "download_or_integrity"
         ),
         "parsed_without_warnings": sum(
             1 for item in result["files"]
@@ -344,7 +422,13 @@ def validate_sample(
         ),
         "declared_point_count_mismatches": sum(
             1 for item in result["files"]
-            if item.get("declared_point_count_matches") is False
+            if item.get("parser_status") == "parsed"
+            and item.get("declared_point_count_matches") is False
+        ),
+        "missing_declared_point_counts": sum(
+            1 for item in result["files"]
+            if item.get("parser_status") == "parsed"
+            and item.get("declared_point_count_matches") is None
         ),
         "biological_inference_performed": False,
         "cohort_prevalence_estimated": False,
