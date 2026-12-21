@@ -194,6 +194,29 @@ def select_systematic_time_sample(
     return [rows[index] for index in indices]
 
 
+
+def select_contiguous_batch(
+    rows: list[dict[str, str]],
+    batch_size: int,
+    batch_index: int,
+) -> list[dict[str, str]]:
+    """Select one non-overlapping, zero-based batch from the sorted manifest."""
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int):
+        raise TypeError("batch_size must be an integer")
+    if batch_size < 1 or batch_size > MAX_SAMPLE_SIZE:
+        raise ValueError(f"batch_size must be between 1 and {MAX_SAMPLE_SIZE}")
+    if isinstance(batch_index, bool) or not isinstance(batch_index, int):
+        raise TypeError("batch_index must be an integer")
+    if batch_index < 0:
+        raise ValueError("batch_index must be non-negative")
+    start = batch_index * batch_size
+    if start >= len(rows):
+        batch_count = (len(rows) + batch_size - 1) // batch_size
+        raise ValueError(
+            f"batch_index {batch_index} is outside the {batch_count} available batches"
+        )
+    return rows[start : start + batch_size]
+
 def download_and_verify(
     url: str,
     destination: str | Path,
@@ -287,28 +310,62 @@ def validate_sample(
     excluded_file_ids: set[str],
     timeout_seconds: int = 120,
     retries: int = 4,
+    selection_mode: str = "time_spaced",
+    batch_index: int = 0,
 ) -> dict[str, Any]:
     """Download, checksum, parse and report each selected public file in turn."""
     rows, manifest_stats = load_eligible_manifest_rows(
         manifest_path, excluded_file_ids=excluded_file_ids
     )
-    sample = select_systematic_time_sample(rows, sample_size)
-    result: dict[str, Any] = {
-        "created_utc": datetime.now(timezone.utc).isoformat(),
-        "dataset_doi": "10.7910/DVN/G7ZSG7",
-        "dataset_version": "1",
-        "sample_design": {
+    if selection_mode == "time_spaced":
+        sample = select_systematic_time_sample(rows, sample_size)
+        sample_design = {
+            "mode": "time_spaced",
             "method": "systematic, equally spaced positions after filename-time sorting",
             "sample_size": sample_size,
             "max_sample_size": MAX_SAMPLE_SIZE,
             "sort_key": "filename (contains acquisition timestamp)",
             "randomized": False,
-            "excluded_previously_validated_file_ids": sorted(excluded_file_ids),
+            "batch_index": None,
+            "batch_count": None,
             "warning": (
                 "This time-spaced engineering sample is not a probability sample. "
                 "It must not be used to estimate cohort-wide error prevalence or "
                 "to make biological/statistical claims."
             ),
+        }
+    elif selection_mode == "contiguous_batch":
+        sample = select_contiguous_batch(rows, sample_size, batch_index)
+        batch_count = (len(rows) + sample_size - 1) // sample_size
+        row_start = batch_index * sample_size
+        sample_design = {
+            "mode": "contiguous_batch",
+            "method": "non-overlapping contiguous slices of the filename-time-sorted manifest",
+            "sample_size_requested": sample_size,
+            "sample_size_selected": len(sample),
+            "max_sample_size": MAX_SAMPLE_SIZE,
+            "sort_key": "filename (contains acquisition timestamp)",
+            "randomized": False,
+            "batch_index": batch_index,
+            "batch_count": batch_count,
+            "eligible_manifest_row_start_inclusive": row_start,
+            "eligible_manifest_row_end_exclusive": row_start + len(sample),
+            "warning": (
+                "This is a complete file-inventory partition only when every batch is run. "
+                "It is not a probability sample and does not establish independent "
+                "biological replicates or support biological inference."
+            ),
+        }
+    else:
+        raise ValueError("selection_mode must be 'time_spaced' or 'contiguous_batch'")
+
+    result: dict[str, Any] = {
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "dataset_doi": "10.7910/DVN/G7ZSG7",
+        "dataset_version": "1",
+        "sample_design": {
+            **sample_design,
+            "excluded_previously_validated_file_ids": sorted(excluded_file_ids),
         },
         "manifest": manifest_stats,
         "eligible_rows_after_exclusions": len(rows),
@@ -454,6 +511,18 @@ def main() -> int:
     )
     parser.add_argument("--sample-size", type=int, default=10)
     parser.add_argument(
+        "--selection-mode",
+        choices=("time_spaced", "contiguous_batch"),
+        default="time_spaced",
+        help="Use an engineering coverage sample or a non-overlapping manifest batch.",
+    )
+    parser.add_argument(
+        "--batch-index",
+        type=int,
+        default=0,
+        help="Zero-based batch index; used only with --selection-mode contiguous_batch.",
+    )
+    parser.add_argument(
         "--exclude-file-ids",
         default=",".join(DEFAULT_EXCLUDED_IDS),
         help="Comma-separated IDs already audited individually; excluded from this batch.",
@@ -471,6 +540,8 @@ def main() -> int:
             excluded_file_ids=excluded,
             timeout_seconds=args.timeout_seconds,
             retries=args.retries,
+            selection_mode=args.selection_mode,
+            batch_index=args.batch_index,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
