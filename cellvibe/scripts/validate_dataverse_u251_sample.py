@@ -26,7 +26,9 @@ from cellvibe.modalities.jpk_nanotracker import read_jpk_nanotracker_text
 
 
 DEFAULT_EXCLUDED_IDS = ("13106613", "13106148", "13106474")
-MAX_SAMPLE_SIZE = 20  # Keeps a single GitHub-hosted runner audit below roughly 3–3.5 GB.
+MAX_SAMPLE_SIZE = 20  # Hard cap on files processed by one runner.
+MAX_FILE_SIZE_BYTES = 512 * 1024 * 1024  # Reject implausibly large individual exports.
+MAX_BATCH_BYTES = 4 * 1024 * 1024 * 1024  # Keep one run's transfer below 4 GiB.
 MD5_PATTERN = re.compile(r"^[0-9a-fA-F]{32}$")
 FILENAME_PATTERN = re.compile(
     r"^force-save-\d{4}\.\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2}\.\d{3}\.txt$"
@@ -122,6 +124,11 @@ def load_eligible_manifest_rows(
             if size <= 0:
                 raise ManifestValidationError(
                     f"Manifest line {line_number} must have a positive file size"
+                )
+            if size > MAX_FILE_SIZE_BYTES:
+                raise ManifestValidationError(
+                    f"Manifest line {line_number} exceeds the per-file size limit "
+                    f"of {MAX_FILE_SIZE_BYTES} bytes"
                 )
 
             md5 = (raw.get("md5") or "").strip().lower()
@@ -231,8 +238,12 @@ def download_and_verify(
         isinstance(expected_size, bool)
         or not isinstance(expected_size, int)
         or expected_size <= 0
+        or expected_size > MAX_FILE_SIZE_BYTES
     ):
-        raise ValueError("expected_size must be a positive integer")
+        raise ValueError(
+            f"expected_size must be a positive integer no greater than "
+            f"{MAX_FILE_SIZE_BYTES} bytes"
+        )
     if not MD5_PATTERN.fullmatch(expected_md5):
         raise ValueError("expected_md5 must be a 32-character hexadecimal digest")
     if (
@@ -372,6 +383,17 @@ def validate_sample(
         }
     else:
         raise ValueError("selection_mode must be 'time_spaced' or 'contiguous_batch'")
+
+    planned_batch_bytes = sum(int(item["file_size_bytes"]) for item in sample)
+    if planned_batch_bytes > MAX_BATCH_BYTES:
+        raise ValueError(
+            f"Selected batch requires {planned_batch_bytes} bytes, exceeding the "
+            f"{MAX_BATCH_BYTES}-byte per-run transfer limit"
+        )
+
+    sample_design["expected_download_bytes"] = planned_batch_bytes
+    sample_design["max_file_size_bytes"] = MAX_FILE_SIZE_BYTES
+    sample_design["max_batch_bytes"] = MAX_BATCH_BYTES
 
     result: dict[str, Any] = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
