@@ -386,3 +386,14 @@ The manual GitHub Actions workflow also supports a non-overlapping enumeration m
 The current manifest has 400 eligible entries after excluding the three files already examined individually, so 20 batches of 20 cover those 400 entries exactly once; the first three excluded files retain their separate prior reports. Each run records its manifest-row interval and selected Dataverse file IDs. The final batch can be smaller if the manifest changes.
 
 This is a file-level inventory plan, not a biological-replicate count or a probability sample. Run batches deliberately and retain every JSON artifact so the full coverage can be reconciled by Dataverse file ID. The total remaining download volume is substantial (roughly 60 GB); the workflow processes files one at a time and does not upload raw recordings.
+
+Each batch report includes a SHA-256 fingerprint of the exact manifest snapshot. After downloading the JSON artifacts from all batch runs into one local folder, reconcile them against the same manifest:
+
+~~~bash
+python scripts/summarize_dataverse_u251_batch_reports.py \\
+  --reports reports/batch-*.json \\
+  --output reports/u251_contiguous_batch_qc_summary.json
+~~~
+
+The reconciler rejects mixed manifest snapshots, duplicated batches, unexpected file IDs, and filename/size/MD5 mismatches. Its output distinguishes complete file-inventory coverage from file-level QC success; neither result establishes biological replication or biological validity.
+
