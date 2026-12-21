@@ -227,19 +227,31 @@ def download_and_verify(
     retries: int = 4,
 ) -> dict[str, Any]:
     """Stream one public file to disk and verify its exact size and Dataverse MD5."""
-    if isinstance(expected_size, bool) or expected_size <= 0:
+    if (
+        isinstance(expected_size, bool)
+        or not isinstance(expected_size, int)
+        or expected_size <= 0
+    ):
         raise ValueError("expected_size must be a positive integer")
     if not MD5_PATTERN.fullmatch(expected_md5):
         raise ValueError("expected_md5 must be a 32-character hexadecimal digest")
-    if timeout_seconds <= 0:
-        raise ValueError("timeout_seconds must be positive")
-    if isinstance(retries, bool) or retries < 0:
+    if (
+        isinstance(timeout_seconds, bool)
+        or not isinstance(timeout_seconds, (int, float))
+        or timeout_seconds <= 0
+    ):
+        raise ValueError("timeout_seconds must be a positive number")
+    if (
+        isinstance(retries, bool)
+        or not isinstance(retries, int)
+        or retries < 0
+    ):
         raise ValueError("retries must be a non-negative integer")
     parsed_url = urlparse(url)
     if (
         parsed_url.scheme != "https"
         or parsed_url.netloc.lower() != "dataverse.harvard.edu"
-        or not parsed_url.path.startswith("/api/access/datafile/")
+        or not re.fullmatch(r"/api/access/datafile/\\d+", parsed_url.path)
         or parsed_url.query
         or parsed_url.fragment
     ):
