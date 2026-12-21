@@ -373,7 +373,7 @@ def test_manifest_loader_rejects_oversized_individual_file(tmp_path):
 
 
 def test_selected_batch_cannot_exceed_transfer_byte_ceiling(tmp_path):
-    from scripts.validate_dataverse_u251_sample import MAX_BATCH_BYTES, validate_sample
+    from scripts.validate_dataverse_u251_sample import validate_sample
 
     oversized_batch = [
         manifest_row(str(index + 1), index) for index in range(9)
