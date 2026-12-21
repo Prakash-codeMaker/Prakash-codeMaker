@@ -249,3 +249,53 @@ def test_parser_failure_preserves_successful_checksum_verification(tmp_path):
     assert report["summary"]["integrity_verified_files"] == 1
     assert report["summary"]["parser_failures_after_verified_download"] == 1
     assert report["summary"]["download_or_integrity_failures"] == 0
+
+
+
+def test_missing_declared_point_count_is_not_misreported_as_mismatch(tmp_path):
+    from scripts.validate_dataverse_u251_sample import validate_sample
+
+    payload = b"public synthetic fixture"
+    digest = hashlib.md5(payload, usedforsecurity=False).hexdigest()
+    row = manifest_row("1", 1)
+    row["file_size_bytes"] = str(len(payload))
+    row["md5"] = digest
+    manifest = write_manifest(tmp_path / "manifest.tsv", [row])
+
+    def fake_download(url, destination, **kwargs):
+        Path(destination).write_bytes(payload)
+        return {"bytes_downloaded": len(payload), "md5_verified": True, "md5": digest}
+
+    parsed_report = {
+        "source": {"sha256": "b" * 64},
+        "declared_point_count": None,
+        "actual_point_count": 5,
+        "warnings": [],
+        "instrument": "synthetic test fixture",
+        "source_software": None,
+        "acquisition_date": None,
+        "columns": ["time", "signal"],
+        "units": {"time": "s", "signal": "N"},
+        "declared_duration_s": None,
+        "time": {
+            "elapsed_time_span_s": 0.4,
+            "estimated_sampling_rate_hz": 10.0,
+            "sample_interval_cv": 0.0,
+        },
+    }
+
+    class FakeParseResult:
+        def to_dict(self):
+            return parsed_report
+
+    with patch("scripts.validate_dataverse_u251_sample.download_and_verify", side_effect=fake_download):
+        with patch(
+            "scripts.validate_dataverse_u251_sample.read_jpk_nanotracker_text",
+            return_value=FakeParseResult(),
+        ):
+            report = validate_sample(manifest, sample_size=1, excluded_file_ids=set())
+
+    assert report["files"][0]["parser_status"] == "parsed"
+    assert report["files"][0]["declared_point_count_matches"] is None
+    assert report["summary"]["declared_point_count_mismatches"] == 0
+    assert report["summary"]["missing_declared_point_counts"] == 1
