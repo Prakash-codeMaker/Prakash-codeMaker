@@ -1,5 +1,5 @@
 {
-  "metadata_schema_version": "0.1.0",
+  "metadata_schema_version": "0.2.0",
   "status": "template_only_not_yet_verified_against_instrument_export",
   "recording_id": "BLINDED_RECORDING_ID",
   "input_file": {
@@ -34,7 +34,14 @@
     "filter_settings": null,
     "calibration_reference": null,
     "clock_origin": null,
-    "trigger_definition": null
+    "trigger_definition": null,
+    "digitizer_model": null,
+    "digitizer_channel": null,
+    "digitizer_input_range": null,
+    "anti_alias_filter": null,
+    "measured_drive_voltage_v": null,
+    "measured_drive_current_a": null,
+    "electrical_monitor_file": null
   },
   "sample": {
     "cell_line": "U251",
@@ -59,7 +66,90 @@
     "coupling_medium": null,
     "calibration_reference": null,
     "temperature_before_c": null,
-    "temperature_after_c": null
+    "temperature_after_c": null,
+    "frequency_source": null,
+    "intensity_definition": null,
+    "acoustic_setting_status": "not_verified"
+  },
+  "transducer": {
+    "manufacturer": null,
+    "model": null,
+    "serial_or_lot": null,
+    "nominal_center_frequency_hz": null,
+    "nominal_bandwidth_hz": null,
+    "impedance_reference_file": null,
+    "datasheet_reference": null,
+    "mounting_orientation": null,
+    "manufacturer_operating_limits_reference": null
+  },
+  "acoustic_measurement": {
+    "sensor_type": null,
+    "sensor_manufacturer": null,
+    "sensor_model": null,
+    "sensor_serial_or_lot": null,
+    "active_element_diameter_m": null,
+    "calibration_certificate_reference": null,
+    "calibration_date": null,
+    "calibration_valid_frequency_min_hz": null,
+    "calibration_valid_frequency_max_hz": null,
+    "sensitivity_profile_reference": null,
+    "preamplifier_model": null,
+    "preamplifier_gain_db": null,
+    "attenuator_db": null,
+    "measurement_chain_response_reference": null,
+    "sensor_position_coordinates_mm": null,
+    "measurement_plane_reference": null,
+    "native_measured_quantity": null,
+    "native_unit": null,
+    "raw_measurement_file": null,
+    "conversion_method_reference": null
+  },
+  "acoustic_output": {
+    "measurement_status": "not_measured",
+    "peak_positive_pressure_pa": null,
+    "peak_negative_pressure_pa": null,
+    "rms_pressure_pa": null,
+    "intensity_spta_w_cm2": null,
+    "intensity_sppa_w_cm2": null,
+    "derived_quantity_method": null,
+    "assumptions": null,
+    "expanded_uncertainty_percent": null,
+    "uncertainty_budget_reference": null
+  },
+  "geometry": {
+    "fixture_revision": null,
+    "vessel_type": null,
+    "vessel_material": null,
+    "vessel_dimensions_mm": null,
+    "coupling_layer_material": null,
+    "coupling_layer_thickness_mm": null,
+    "medium_description": null,
+    "medium_temperature_c": null,
+    "transducer_to_sample_distance_mm": null,
+    "sample_position_coordinates_mm": null,
+    "orientation_reference": null,
+    "geometry_drawing_reference": null
+  },
+  "temperature": {
+    "sensor_manufacturer": null,
+    "sensor_model": null,
+    "sensor_serial_or_lot": null,
+    "calibration_reference": null,
+    "sensor_position_description": null,
+    "sampling_interval_s": null,
+    "time_series_file": null,
+    "temperature_before_c": null,
+    "temperature_after_c": null,
+    "temperature_max_c": null
+  },
+  "safety": {
+    "operator_checklist_reference": null,
+    "enclosure_status": null,
+    "emergency_stop_test_status": null,
+    "output_inhibit_test_status": null,
+    "over_temperature_shutdown_test_status": null,
+    "electrical_inspection_reference": null,
+    "deviations_or_faults": []
   },
   "imaging": {
     "modality": null,
@@ -72,8 +162,12 @@
   },
   "processing_history": [],
   "notes": [
-    "Replace null values only with information from the acquisition record or instrument export.",
-    "Do not infer missing units, settings, exposure values or acquisition parameters.",
-    "Keep this metadata file paired with an unchanged copy of the exported recording."
+    "Template only; it has not been verified against a specific instrument export.",
+    "Replace null values only with information from an acquisition record, instrument export, calibration record or documented measurement.",
+    "Do not infer missing units, settings, exposure values, calibration or acoustic-output parameters.",
+    "Keep commanded settings separate from measured drive and measured acoustic output.",
+    "Do not populate pressure or intensity values from a voltage trace without the applicable calibration, conversion method and uncertainty budget.",
+    "Keep this metadata file paired with an unchanged copy of the exported recording.",
+    "Do not use this template as authorization to conduct biological, human or animal exposure."
   ]
 }
