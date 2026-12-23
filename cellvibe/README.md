@@ -349,3 +349,51 @@ The publisher's 2025 supplementary peak table has been downloaded and audited, a
 ### 2025 RMS supplementary audit
 
 The publisher's Data S3 RMS code and workbooks have now been inspected. The archive includes 5-second Hann-window FFTs, 25-Hz frequency bins, a nominal 25-second time cadence, and a band statistic distinct from standard time-domain RMS. It does not include raw force-time .dat recordings. See [the full supplementary audit](docs/2025-supplementary-benchmark-audit.md), the [RMS method reference](references/2025_rms_method_reference.json), and the [workbook inventory](references/2025_rms_workbook_inventory.csv).
+
+
+## 2026 public U251 file-level and metadata audit
+
+The 2026 Harvard Dataverse deposit is a separate 100-kHz cohort and must not be mixed with the 2025 five-cell / bead CVP study. The public Dataverse version-1 API lists **894 files across five dataset folders**; the U251 folder contains **403 file entries** (about **63.52 GB**). These are file counts, not counts of independent biological replicates.
+
+A bounded, deterministic time-spaced audit checked ten additional U251 exports, excluding three files inspected earlier:
+
+- All ten matched the exact Dataverse byte-size and MD5 values before parsing.
+- All ten parsed to 1,500,000 rows, covered 14.99999 seconds and had approximately 100-kHz timing.
+- No declared-versus-actual point-count mismatches or parser warnings were recorded.
+- A second independent workflow run reproduced the same ten file IDs and SHA-256 values.
+
+Together with the three previously inspected files, **13 individual exports have been checked**. The earlier three are not all complete: two were shorter than their declared 1,500,000-point / 15-second headers. The ten-file time-spaced sample is an engineering audit, not a randomized probability sample; it cannot estimate the prevalence of incomplete files across all 403 entries.
+
+### File-to-sample metadata remains unresolved
+
+The public Dataverse file-list API exposes no per-file sample-key, biological-replicate, acquisition-session, batch or condition mapping in the inspected fields; per-file description fields are empty. The linked BioStudies record `S-EPMC12915227` lists two PDF supplements and no separate sample-mapping CSV/TSV. Therefore CellVibe does not infer sample identity or experimental condition from timestamps, filenames or file order.
+
+- [Read the ten-file time-spaced checksum and parser audit](reports/harvard-dataverse-u251-time-spaced-sample-audit-2026-12-20.md).
+- [Read the Dataverse and BioStudies metadata audit](reports/2026-dataverse-biostudies-metadata-audit-2026-12-21.md).
+- [Use the blank 26-field data-owner context template](references/harvard_dataverse_u251_context.template.tsv).
+
+The template is intentionally blank. It must be populated from an authoritative data-owner mapping or source record before any file-level biological grouping or inferential analysis. These file checks establish export integrity and parser behaviour only; they do not validate a biological phenotype, diagnostic performance or an AMI score.
+
+
+### Full file-inventory coverage in bounded batches
+
+The manual GitHub Actions workflow also supports a non-overlapping enumeration mode. To cover all remaining eligible public U251 manifest entries, run it with:
+
+- `selection_mode = contiguous_batch`
+- `sample_size = 20`
+- `batch_index = 0, 1, 2, ...` (zero-based)
+
+The current manifest has 400 eligible entries after excluding the three files already examined individually, so 20 batches of 20 cover those 400 entries exactly once; the first three excluded files retain their separate prior reports. Each run records its manifest-row interval and selected Dataverse file IDs. The final batch can be smaller if the manifest changes.
+
+This is a file-level inventory plan, not a biological-replicate count or a probability sample. Run batches deliberately and retain every JSON artifact so the full coverage can be reconciled by Dataverse file ID. The total remaining download volume is substantial (about 59.15 GiB); the workflow processes files one at a time, rejects any file over 512 MiB, and caps a single run at 4 GiB. Raw recordings are not uploaded.
+
+Each batch report includes a SHA-256 fingerprint of the exact manifest snapshot. After downloading the JSON artifacts from all batch runs into one local folder, reconcile them against the same manifest:
+
+~~~bash
+python scripts/summarize_dataverse_u251_batch_reports.py \
+  --reports reports/batch-*.json \
+  --output reports/u251_contiguous_batch_qc_summary.json
+~~~
+
+Each Actions artifact is retained for 30 days and uses a unique run/batch filename; preserve the downloaded JSON files. The reconciler rejects mixed manifest snapshots, duplicated batches, unexpected file IDs, missing SHA-256 hashes, and filename/size/MD5 mismatches. Its output distinguishes complete file-inventory coverage from file-level QC success; neither result establishes biological replication or biological validity.
+

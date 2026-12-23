@@ -36,3 +36,6 @@ An early-stage project exploring measurable cellular mechanical behaviour alongs
 - [Portfolio](https://pcj-portfolio.vercel.app/)
 - [LinkedIn](https://www.linkedin.com/in/prakash-chand-jain-coder015675328/)
 - [All repositories](https://github.com/Prakash-codeMaker?tab=repositories)
+
+
+For the expanded package documentation, instrument-specific analysis contracts and public-data validation notes, see the [CellVibe README](cellvibe/README.md). The current pull request also adds a [2026 Dataverse/BioStudies metadata audit](cellvibe/reports/2026-dataverse-biostudies-metadata-audit-2026-12-21.md) and a [blank data-owner context-mapping template](cellvibe/references/harvard_dataverse_u251_context.template.tsv). The 2026 403-file U251 folder is a file inventory, not 403 independent biological replicates; per-file sample and condition labels remain unresolved.
