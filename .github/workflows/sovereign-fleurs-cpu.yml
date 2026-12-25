@@ -36,7 +36,7 @@ jobs:
       - name: Reassemble and verify SOVEREIGN source archive
         run: |
           mkdir -p "$RUNNER_TEMP/sovereign"
-          cat research/archive_parts/part_*.b64 > "$RUNNER_TEMP/sovereign.tar.gz.b64"
+          cat research/archive_parts_fixed/part_*.b64 > "$RUNNER_TEMP/sovereign.tar.gz.b64"
           base64 --decode "$RUNNER_TEMP/sovereign.tar.gz.b64" > "$RUNNER_TEMP/sovereign.tar.gz"
           gzip -t "$RUNNER_TEMP/sovereign.tar.gz"
           tar -tzf "$RUNNER_TEMP/sovereign.tar.gz" >/dev/null
