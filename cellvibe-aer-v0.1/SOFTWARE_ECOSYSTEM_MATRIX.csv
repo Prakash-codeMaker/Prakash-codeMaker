@@ -1,0 +1,21 @@
+software,category,role_in_cellvibe,integration_priority,build_or_integrate,notes
+k-Wave,Acoustic simulation,Import modelled acoustic fields and simulation metadata,P2,Integrate,Label outputs model-derived not measured
+Field II,Ultrasound simulation,Optional transducer field simulation import,P3,Integrate,Older public release line; verify environment and licence restrictions
+COMSOL Acoustics,Multiphysics simulation,Import pressure/deformation outputs and model metadata,P2,Integrate,Commercial package; partner exports/API only where licensed
+USTB,Ultrasound signal processing,Process supported channel data or beamformed data,P1,Integrate,Python implementation available; verify input format compatibility
+Verasonics Vantage,Ultrasound acquisition,Import raw channel data and acquisition metadata,P1,Integrate,Use vendor-approved export/API; no direct instrument control in first release
+PLUS Toolkit,Ultrasound acquisition calibration streaming,Optional tracked sensor and ultrasound workflows,P3,Integrate,Validate fit for intended setup
+PIVlab,Image motion / PIV,Import displacement/velocity maps and processing outputs,P1,Integrate,Do not assume outputs equal cell-scale strain without validation
+TrackMate,Image object tracking,Import tracked particles/cells and feature tables,P2,Integrate,Fiji plugin for spots and cell-like objects
+CellProfiler,Cell phenotype analysis,Import segmentation and phenotype tables,P2,Integrate,Use established image analysis pipeline
+napari,Image visualisation,View multidimensional arrays and overlays,P2,Integrate,Potential viewer/plugin rather than custom 3D viewer
+Bio-Formats,Microscopy import/export,Read supported microscope formats and metadata,P1,Integrate,Check per-format support and metadata retention
+OMERO,Image data management,Link to institution-managed microscopy assets,P3,Integrate,Avoid becoming an image archive
+OME-Zarr,Bioimage storage,Support scalable multidimensional image files,P2,Adopt standard,Pin schema versions and validate axes/metadata
+RO-Crate,Research package/provenance,Export portable experiment data package,P1,Adopt standard,CellVibe profile can add acoustic metadata
+W3C PROV,Provenance model,Represent processing lineage and agents,P2,Adopt standard,Use PROV concepts for run lineage
+UCUM,Units,Machine-readable unit handling,P1,Adopt standard,Store quantity value and coded unit
+Benchling,ELN/R&D platform,Link runs and push report summaries via API,P3,Integrate later,Do not compete with ELN
+SciNote,ELN/LIMS,Link projects and export report references,P3,Integrate later,Check API permissions with partner customer
+DVC,Data versioning,Version analysis datasets and pipelines,P2,Use internally,May be heavy for first non-ML MVP
+MLflow,ML experiment tracking,Track future model parameters metrics and artifact lineage,P4,Defer,Only after validated benchmark dataset
