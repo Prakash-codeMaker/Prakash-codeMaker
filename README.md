@@ -20,6 +20,10 @@ An early-stage project exploring measurable cellular mechanical behaviour alongs
 
 **[Read the Cellular Exposure Passport (CEP v0.1)](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe-cep-v0.1)** — a proposed open framework linking commanded signal, measured sample-boundary input, internal construct field and donor-aware cell response. It is a research proposal, not a validated dose or consensus standard.
 
+**[Review the novelty boundary](https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/main/cellvibe-cep-v0.1/NOVELTY_BOUNDARY.md)** — ongoing work in acoustic force-field design is explicitly acknowledged.
+
+**[Submit independent critique](https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/main/cellvibe-cep-v0.1/INDEPENDENT_REVIEW.md)** — feedback is requested on missing measurements, calibration, replicate structure and falsification tests.
+
 ## Selected repositories
 
 - **[LLM Safety Evaluator](https://github.com/Prakash-codeMaker/llm-safety-evaluator)** — research-oriented prototype for studying sensitive-context disclosure. Includes a paired-context harness and a 20-case synthetic corpus. No live provider experiment or independent human-annotation round has been completed.
