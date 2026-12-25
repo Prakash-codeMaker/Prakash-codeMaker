@@ -2,46 +2,58 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from datasets import load_dataset
+from datasets import Audio, load_dataset
 from huggingface_hub import HfApi
 
 from sovereign.text import graphemes
 
 
 def decode_audio(value):
-    if isinstance(value, dict):
-        samples = value.get("array")
-        rate = int(value.get("sampling_rate") or 0)
-    elif hasattr(value, "get_all_samples"):
-        chunk = value.get_all_samples()
-        samples = getattr(chunk, "data", None)
-        rate = int(getattr(chunk, "sample_rate", 0) or 0)
-        if hasattr(samples, "detach"):
-            samples = samples.detach().cpu().numpy()
-    else:
+    """Decode a FLEURS Audio(decode=False) value without librosa/torchcodec."""
+    if not isinstance(value, dict):
         return None, 0
-    if samples is None:
-        return None, rate
+    rate = 0
+    payload = value.get("bytes")
+    path = value.get("path")
+    try:
+        if payload:
+            samples, rate = sf.read(io.BytesIO(payload), dtype="float32", always_2d=True)
+        elif path and Path(path).is_file():
+            samples, rate = sf.read(str(path), dtype="float32", always_2d=True)
+        elif value.get("array") is not None:
+            samples = np.asarray(value["array"], dtype=np.float32)
+            rate = int(value.get("sampling_rate") or 0)
+        else:
+            return None, 0
+    except Exception as exc:
+        print(f"Skipping undecodable audio row: {type(exc).__name__}: {exc}")
+        return None, 0
+
     samples = np.asarray(samples, dtype=np.float32)
     if samples.ndim == 2:
-        if samples.shape[0] <= 8 and samples.shape[1] > samples.shape[0]:
-            samples = samples.mean(axis=0)
-        elif samples.shape[1] <= 8 and samples.shape[0] > samples.shape[1]:
+        # soundfile(always_2d=True) gives [frames, channels].
+        if samples.shape[1] <= 8:
             samples = samples.mean(axis=1)
+        elif samples.shape[0] <= 8:
+            samples = samples.mean(axis=0)
         else:
-            return None, rate
-    return (samples if samples.ndim == 1 else None), rate
+            return None, int(rate)
+    return (samples if samples.ndim == 1 else None), int(rate)
 
 
 def export_split(split: str, limit: int, output: Path, revision: str):
     dataset = load_dataset(
         "google/fleurs", "hi_in", split=split, streaming=True, revision=revision
     )
+    # Disable optional decoders (librosa/torchcodec) and decode the original
+    # audio bytes with soundfile so the experiment has a smaller CPU-only stack.
+    dataset = dataset.cast_column("audio", Audio(decode=False))
     if split == "train":
         dataset = dataset.shuffle(seed=42, buffer_size=1024)
 
@@ -50,7 +62,6 @@ def export_split(split: str, limit: int, output: Path, revision: str):
     manifest = output / f"{split}.jsonl"
     written = 0
     actual_speaker_ids = 0
-
     with manifest.open("w", encoding="utf-8") as handle:
         for row in dataset:
             if written >= limit:
@@ -59,11 +70,12 @@ def export_split(split: str, limit: int, output: Path, revision: str):
             if not text:
                 continue
             samples, rate = decode_audio(row.get("audio"))
-            if samples is None or rate <= 0 or not samples.size:
+            if samples is None or rate <= 0 or not samples.size or not np.isfinite(samples).all():
                 continue
             duration = samples.size / rate
-            if duration < 2.5 or duration > 25 or not np.isfinite(samples).all():
+            if duration < 2.5 or duration > 25:
                 continue
+
             # The SvaraGrid frontend emits roughly ceil(ceil(T/2)/2) frames.
             input_frames = int(np.ceil(duration * rate / 160.0))
             output_frames = int(np.ceil(np.ceil(input_frames / 2) / 2))
@@ -85,8 +97,7 @@ def export_split(split: str, limit: int, output: Path, revision: str):
                 actual_speaker_ids += 1
             else:
                 # FLEURS' dataset card documents disjoint train vs dev/test speakers.
-                # Its Parquet schema does not expose the per-row speaker ID, so the
-                # split marker is an explicit audit sentinel, not a claimed identity.
+                # Its public Parquet schema does not expose per-row speaker IDs.
                 speaker_id = f"fleurs-official-split:{split}"
                 speaker_source = "official_split_sentinel"
 
@@ -115,11 +126,16 @@ def export_split(split: str, limit: int, output: Path, revision: str):
             written += 1
 
     if written == 0:
-        raise RuntimeError(f"No valid samples exported from FLEURS split={split}")
+        raise RuntimeError(
+            f"No valid samples exported from FLEURS split={split}; "
+            "check dataset schema, audio bytes and CTC-feasibility filtering."
+        )
     print(json.dumps({
-        "split": split, "records": written, "limit": limit,
+        "split": split,
+        "records": written,
+        "limit": limit,
         "dataset_speaker_ids_available": actual_speaker_ids,
-        "speaker_note": "Per-row speaker IDs are absent from FLEURS Parquet schema; official split disjointness is used."
+        "speaker_note": "Per-row speaker IDs are absent from FLEURS Parquet schema; official split disjointness is used.",
     }))
 
 
@@ -155,6 +171,7 @@ def main():
         },
         "split_policy": "official FLEURS train/validation/test; publisher documents disjoint train vs dev/test speakers",
         "speaker_ids": "per-row speaker IDs are not present in public Parquet schema; cluster-bootstrap intervals omitted unless actual IDs are supplied",
+        "audio_decode": "Audio(decode=False) bytes decoded directly with SoundFile; no librosa/torchcodec dependency",
     }
     (root / "dataset_provenance.json").write_text(
         json.dumps(provenance, indent=2), encoding="utf-8"
