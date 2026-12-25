@@ -4,6 +4,8 @@
 
 A device setting is not a complete description of the mechanical exposure experienced by cells inside a three-dimensional construct.
 
+**Existing public CellVibe research site:** [cellvibe-open-research.vercel.app](https://cellvibe-open-research.vercel.app). That site currently documents the U251/optical-tweezers integrity programme and its calibration limits. This CEP proposal is a separate proposed measurement/reporting layer; it has not yet been integrated into the live site.
+
 CellVibe proposes the **Cellular Exposure Passport (CEP)**: a modality-aware reporting framework that links four evidence layers:
 
 1. **Signal command** — what the controller asks the actuator to produce.
@@ -32,7 +34,7 @@ This release reports **no new CellVibe wet-lab data**. It does not establish a v
 - SOCIAL_LAUNCH_COPY.md — proposed announcement copy.
 - LICENSE.md — licence for original framework material.
 
-The full six-page PDF and editable Word brief are available in the conversation download package. The interactive HTML explainer is included in that package but is not yet hosted as a public website.
+The full six-page PDF and editable Word brief, plus interactive HTML explainer source, are included in the downloadable release bundle linked from the conversation. The HTML source is not yet hosted as a separate interactive site.
 
 ## Open challenge
 
