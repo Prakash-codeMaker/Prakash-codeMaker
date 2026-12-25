@@ -1,0 +1,165 @@
+{
+  "framework": "CellVibe Cellular Exposure Passport",
+  "framework_version": "0.1-proposal",
+  "status": "proposed_reporting_template_not_a_consensus_standard",
+  "record_id": "REPLACE_WITH_UNIQUE_RECORD_ID",
+  "study": {
+    "study_title": "",
+    "protocol_id": "",
+    "date": "YYYY-MM-DD",
+    "laboratory": "",
+    "responsible_contact": ""
+  },
+  "signal": {
+    "modality": "low_frequency_vibration",
+    "frequency_hz": {
+      "value": null,
+      "unit": "Hz",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "waveform": "",
+    "amplitude_command": {
+      "value": null,
+      "unit": "",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "duty_cycle_percent": {
+      "value": null,
+      "unit": "%",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "exposure_duration_s": {
+      "value": null,
+      "unit": "s",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "sessions_per_day": null,
+    "days_of_exposure": null
+  },
+  "delivery_chain": {
+    "actuator_or_transducer": "",
+    "amplifier_and_drive": "",
+    "fixture_and_mount": "",
+    "coupling_medium_and_geometry": "",
+    "sample_position": "",
+    "environment_temperature_c": {
+      "value": null,
+      "unit": "degC",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    }
+  },
+  "sample": {
+    "sample_id": "",
+    "donor_id_pseudonym": "",
+    "biological_replicate_id": "",
+    "technical_replicate_id": "",
+    "construct_state": "",
+    "material_or_matrix": "",
+    "geometry_description": "",
+    "dimensions_mm": {
+      "value": null,
+      "unit": "mm",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "cell_type": "",
+    "cell_density": {
+      "value": null,
+      "unit": "cells_per_mL_or_other",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "loading_and_boundary_conditions": ""
+  },
+  "boundary_input": {
+    "measured_quantity": "",
+    "value": {
+      "value": null,
+      "unit": "",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "sensor_or_instrument": "",
+    "calibration_reference_and_date": "",
+    "measurement_location": "",
+    "loading_during_calibration_matches_biology_sample": null
+  },
+  "construct_field": {
+    "measurement_or_model_method": "",
+    "field_quantity": "",
+    "field_data_uri": "",
+    "spatial_resolution_um": {
+      "value": null,
+      "unit": "um",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "model_validation_method": "",
+    "sensor_or_tracer_perturbation_assessed": null,
+    "field_uncertainty_and_limits": ""
+  },
+  "biology": {
+    "assay": "",
+    "timepoint_after_exposure": {
+      "value": null,
+      "unit": "",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "outcome_name": "",
+    "outcome_value": {
+      "value": null,
+      "unit": "",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "viability_percent": {
+      "value": null,
+      "unit": "%",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "temperature_change_c": {
+      "value": null,
+      "unit": "degC",
+      "evidence_status": "not_collected",
+      "method": "",
+      "uncertainty": null
+    },
+    "sham_and_control_groups": [],
+    "randomization_and_blinding": ""
+  },
+  "provenance": {
+    "raw_data_uri": "",
+    "analysis_code_uri": "",
+    "software_and_version": "",
+    "data_dictionary_uri": "",
+    "license": "",
+    "notes": ""
+  },
+  "evidence_status_vocabulary": [
+    "commanded",
+    "measured",
+    "modelled",
+    "inferred",
+    "not_collected"
+  ],
+  "important_note": "Frequency, acoustic pressure, intensity, acceleration, displacement, strain and cell response are different quantities. Use modality-appropriate quantities and report units and evidence status."
+}

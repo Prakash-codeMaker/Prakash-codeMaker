@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CellVibe Cellular Exposure Passport CEP v0.1 proposal",
+  "description": "Proposed reporting template for acoustic and vibration stimulation studies in 3D cell constructs. Not a consensus standard or validated dosimetry method.",
+  "type": "object",
+  "required": [
+    "framework",
+    "framework_version",
+    "status",
+    "record_id",
+    "signal",
+    "delivery_chain",
+    "sample",
+    "boundary_input",
+    "construct_field",
+    "biology",
+    "provenance",
+    "evidence_status_vocabulary"
+  ],
+  "properties": {
+    "framework": {
+      "const": "CellVibe Cellular Exposure Passport"
+    },
+    "framework_version": {
+      "const": "0.1-proposal"
+    },
+    "status": {
+      "const": "proposed_reporting_template_not_a_consensus_standard"
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "study": {
+      "type": "object",
+      "properties": {
+        "study_title": {
+          "type": "string"
+        },
+        "protocol_id": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "laboratory": {
+          "type": "string"
+        },
+        "responsible_contact": {
+          "type": "string"
+        }
+      }
+    },
+    "signal": {
+      "type": "object",
+      "required": [
+        "modality"
+      ],
+      "properties": {
+        "modality": {
+          "type": "string",
+          "enum": [
+            "low_frequency_vibration",
+            "audible_or_low_frequency_acoustic",
+            "ultrasound",
+            "other"
+          ]
+        },
+        "frequency_hz": {
+          "$ref": "#/$defs/quantity"
+        },
+        "waveform": {
+          "type": "string"
+        },
+        "amplitude_command": {
+          "$ref": "#/$defs/quantity"
+        },
+        "duty_cycle_percent": {
+          "$ref": "#/$defs/quantity"
+        },
+        "exposure_duration_s": {
+          "$ref": "#/$defs/quantity"
+        },
+        "sessions_per_day": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "days_of_exposure": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "delivery_chain": {
+      "type": "object",
+      "properties": {
+        "actuator_or_transducer": {
+          "type": "string"
+        },
+        "amplifier_and_drive": {
+          "type": "string"
+        },
+        "fixture_and_mount": {
+          "type": "string"
+        },
+        "coupling_medium_and_geometry": {
+          "type": "string"
+        },
+        "sample_position": {
+          "type": "string"
+        },
+        "environment_temperature_c": {
+          "$ref": "#/$defs/quantity"
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "properties": {
+        "sample_id": {
+          "type": "string"
+        },
+        "donor_id_pseudonym": {
+          "type": "string"
+        },
+        "biological_replicate_id": {
+          "type": "string"
+        },
+        "technical_replicate_id": {
+          "type": "string"
+        },
+        "construct_state": {
+          "type": "string"
+        },
+        "material_or_matrix": {
+          "type": "string"
+        },
+        "geometry_description": {
+          "type": "string"
+        },
+        "dimensions_mm": {
+          "$ref": "#/$defs/quantityOrVector"
+        },
+        "cell_type": {
+          "type": "string"
+        },
+        "cell_density": {
+          "$ref": "#/$defs/quantity"
+        },
+        "loading_and_boundary_conditions": {
+          "type": "string"
+        }
+      }
+    },
+    "boundary_input": {
+      "type": "object",
+      "properties": {
+        "measured_quantity": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/quantity"
+        },
+        "sensor_or_instrument": {
+          "type": "string"
+        },
+        "calibration_reference_and_date": {
+          "type": "string"
+        },
+        "measurement_location": {
+          "type": "string"
+        },
+        "loading_during_calibration_matches_biology_sample": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "construct_field": {
+      "type": "object",
+      "properties": {
+        "measurement_or_model_method": {
+          "type": "string"
+        },
+        "field_quantity": {
+          "type": "string"
+        },
+        "field_data_uri": {
+          "type": "string"
+        },
+        "spatial_resolution_um": {
+          "$ref": "#/$defs/quantity"
+        },
+        "model_validation_method": {
+          "type": "string"
+        },
+        "sensor_or_tracer_perturbation_assessed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "field_uncertainty_and_limits": {
+          "type": "string"
+        }
+      }
+    },
+    "biology": {
+      "type": "object",
+      "properties": {
+        "assay": {
+          "type": "string"
+        },
+        "timepoint_after_exposure": {
+          "$ref": "#/$defs/quantity"
+        },
+        "outcome_name": {
+          "type": "string"
+        },
+        "outcome_value": {
+          "$ref": "#/$defs/quantity"
+        },
+        "viability_percent": {
+          "$ref": "#/$defs/quantity"
+        },
+        "temperature_change_c": {
+          "$ref": "#/$defs/quantity"
+        },
+        "sham_and_control_groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "randomization_and_blinding": {
+          "type": "string"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "raw_data_uri": {
+          "type": "string"
+        },
+        "analysis_code_uri": {
+          "type": "string"
+        },
+        "software_and_version": {
+          "type": "string"
+        },
+        "data_dictionary_uri": {
+          "type": "string"
+        },
+        "license": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "evidence_status_vocabulary": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "commanded",
+          "measured",
+          "modelled",
+          "inferred",
+          "not_collected"
+        ]
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "quantity": {
+      "type": "object",
+      "required": [
+        "value",
+        "unit",
+        "evidence_status",
+        "method",
+        "uncertainty"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "evidence_status": {
+          "type": "string",
+          "enum": [
+            "commanded",
+            "measured",
+            "modelled",
+            "inferred",
+            "not_collected"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "uncertainty": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "quantityOrVector": {
+      "type": "object",
+      "required": [
+        "value",
+        "unit",
+        "evidence_status",
+        "method",
+        "uncertainty"
+      ],
+      "properties": {
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "evidence_status": {
+          "type": "string",
+          "enum": [
+            "commanded",
+            "measured",
+            "modelled",
+            "inferred",
+            "not_collected"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "uncertainty": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
