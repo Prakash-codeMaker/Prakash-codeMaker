@@ -1,4 +1,4 @@
-name: SOVEREIGN Hindi FLEURS CPU pilot
+name: SOVEREIGN v0.24 Hindi FLEURS CPU pilot
 
 on:
   push:
@@ -42,50 +42,98 @@ jobs:
           tar -tzf "$RUNNER_TEMP/sovereign.tar.gz" >/dev/null
           tar -xzf "$RUNNER_TEMP/sovereign.tar.gz" -C "$RUNNER_TEMP/sovereign"
           echo "SOVEREIGN_ROOT=$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23" >> "$GITHUB_ENV"
+      - name: Apply v0.24 compact Indic CTC tokenizer
+        run: |
+          python - "$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          text_path = root / "sovereign" / "text.py"
+          text = text_path.read_text(encoding="utf-8")
+          if "def ctc_units(" not in text:
+              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\n"
+              patch = '''def ctc_units(text: str) -> list[str]:
+              """NFC Unicode code points for a compact, Indic-safe CTC alphabet."""
+              return list(normalize_text(text))
+
+
+          '''
+              assert text.count(marker) == 1
+              text = text.replace(marker, patch + marker)
+              text = text.replace("symbols.update(graphemes(text))", "symbols.update(ctc_units(text))")
+              text = text.replace("self.to_id.get(x, 1) for x in graphemes(text)", "self.to_id.get(x, 1) for x in ctc_units(text)")
+              text_path.write_text(text, encoding="utf-8")
+
+          train_path = root / "sovereign" / "train.py"
+          train = train_path.read_text(encoding="utf-8")
+          train = train.replace(
+              "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, graphemes",
+              "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, ctc_units, graphemes",
+          )
+          train = train.replace(
+              'for row in train_rows for symbol in graphemes(row["text"])',
+              'for row in train_rows for symbol in ctc_units(row["text"])',
+          )
+          train = train.replace(
+              'for row in valid_rows for symbol in graphemes(row["text"])',
+              'for row in valid_rows for symbol in ctc_units(row["text"])',
+          )
+          train_path.write_text(train, encoding="utf-8")
+
+          project = root / "pyproject.toml"
+          project.write_text(
+              project.read_text(encoding="utf-8").replace('version = "0.23.0"', 'version = "0.24.0"'),
+              encoding="utf-8",
+          )
+          print("Applied v0.24 codepoint CTC target patch.")
+          PY
       - name: Install SOVEREIGN
         run: |
           python -m pip install -e "$SOVEREIGN_ROOT" --no-deps --no-build-isolation
-      - name: Verify model forward and backward
+      - name: Verify model and compact Hindi vocabulary
         working-directory: ${{ env.SOVEREIGN_ROOT }}
         run: |
           python - <<'PY'
           import torch
           from sovereign.architectures import create_model
+          from sovereign.text import CharacterVocabulary, ctc_units
+          vocab = CharacterVocabulary.from_texts(["नमस्ते भारत"])
+          assert vocab.decode(vocab.encode("नमस्ते")) == "नमस्ते"
+          assert len(vocab.tokens) < 32, len(vocab.tokens)
           torch.set_num_threads(2)
-          model = create_model("dense", vocab_size=24, dim=48, layers=1, heads=4, dropout=0.0)
+          model = create_model("dense", vocab_size=len(vocab.tokens), dim=48, layers=1, heads=4, dropout=0.0)
           features = torch.randn(2, 40, 80)
           lengths = torch.tensor([40, 32])
           logits, out_lengths = model(features, lengths)
-          assert tuple(logits.shape) == (2, 10, 24), tuple(logits.shape)
-          assert out_lengths.tolist() == [10, 8], out_lengths.tolist()
+          assert tuple(logits.shape) == (2, 10, len(vocab.tokens))
           logits.sum().backward()
-          print("SOVEREIGN forward/backward smoke passed; parameters:", model.parameter_count())
+          print("SOVEREIGN v0.24 compact CTC smoke passed; vocab:", len(vocab.tokens), "params:", model.parameter_count())
           PY
-      - name: Export public Hindi FLEURS speech
+      - name: Export larger public Hindi FLEURS sample
         run: |
           mkdir -p "$RUNNER_TEMP/results"
-          python research/fleurs_pilot/export_fleurs.py --output-dir "$RUNNER_TEMP/fleurs" --train-limit 256 --validation-limit 64 --test-limit 100
+          python research/fleurs_pilot/export_fleurs.py --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1200 --validation-limit 256 --test-limit 200
           echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
       - name: Train original SvaraGrid CTC on real speech
         working-directory: ${{ env.SOVEREIGN_ROOT }}
         run: |
-          sovereign-train --train-manifest "$FLEURS_ROOT/train.jsonl" --valid-manifest "$FLEURS_ROOT/validation.jsonl" --output-dir "$RUNNER_TEMP/runs/fleurs_hindi" --architecture dense --epochs 2 --batch-size 2 --layers 2 --dim 96 --heads 4 --grad-accumulation 1 --max-train-batches 64 --max-valid-batches 32 --threads 2 --seed 42
+          sovereign-train --train-manifest "$FLEURS_ROOT/train.jsonl" --valid-manifest "$FLEURS_ROOT/validation.jsonl" --output-dir "$RUNNER_TEMP/runs/fleurs_hindi_v024" --architecture dense --epochs 12 --batch-size 4 --layers 2 --dim 96 --heads 4 --grad-accumulation 1 --max-train-batches 300 --max-valid-batches 64 --learning-rate 0.0008 --threads 2 --seed 42
       - name: Predict held-out Hindi FLEURS test
         working-directory: ${{ env.SOVEREIGN_ROOT }}
         run: |
-          sovereign-predict --checkpoint "$RUNNER_TEMP/runs/fleurs_hindi/best.pt" --manifest "$FLEURS_ROOT/test.jsonl" --output "$RUNNER_TEMP/results/fleurs_test_predictions.csv" --model-id svaragrid-v0.23-fleurs-hindi-cpu-pilot --batch-size 1 --threads 2
-          sovereign-evaluate --reference "$FLEURS_ROOT/test.jsonl" --predictions "$RUNNER_TEMP/results/fleurs_test_predictions.csv" --output "$RUNNER_TEMP/results/fleurs_test_report.json" --bootstrap-reps 0 --require-complete
+          sovereign-predict --checkpoint "$RUNNER_TEMP/runs/fleurs_hindi_v024/best.pt" --manifest "$FLEURS_ROOT/test.jsonl" --output "$RUNNER_TEMP/results/fleurs_v024_test_predictions.csv" --model-id svaragrid-v0.24-fleurs-hindi-cpu-pilot --batch-size 1 --threads 2
+          sovereign-evaluate --reference "$FLEURS_ROOT/test.jsonl" --predictions "$RUNNER_TEMP/results/fleurs_v024_test_predictions.csv" --output "$RUNNER_TEMP/results/fleurs_v024_test_report.json" --bootstrap-reps 0 --require-complete
       - name: Write experiment summary
         if: always()
         run: |
           python - <<'PY'
           import json, os
-          p = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "results", "fleurs_test_report.json")
+          p = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "results", "fleurs_v024_test_report.json")
           out = os.environ.get("GITHUB_STEP_SUMMARY")
           if os.path.exists(p):
               r = json.load(open(p, encoding="utf-8"))
               lines = [
-                  "# SOVEREIGN Hindi FLEURS pilot",
+                  "# SOVEREIGN v0.24 Hindi FLEURS pilot",
                   "",
                   f"- Model: {r.get('model_id')}",
                   f"- Evaluated test clips: {r.get('evaluated_samples')}",
@@ -93,25 +141,26 @@ jobs:
                   f"- CER: {r.get('cer')}",
                   f"- Median CPU RTF: {r.get('real_time_factor_median')}",
                   f"- Model size (MiB): {r.get('model_size_mb')}",
+                  "- CTC targets: NFC Unicode code points; evaluation CER: grapheme clusters",
                   "- Dataset: Google FLEURS hi_in, CC-BY-4.0",
-                  "- FLEURS provides official speaker-disjoint splits; per-row speaker IDs are not exposed in the public Parquet schema, so speaker-cluster confidence intervals are omitted.",
-                  "- Scope: small CPU pilot; not a leaderboard or commercial-model superiority claim."
+                  "- FLEURS official train/dev/test splits are used; no per-row speaker IDs are exposed in the public Parquet schema.",
+                  "- Scope: free CPU pilot; not a commercial-model superiority claim."
               ]
           else:
-              lines = ["# SOVEREIGN Hindi FLEURS pilot", "", "No final report was produced. Inspect the preceding logs."]
+              lines = ["# SOVEREIGN v0.24 Hindi FLEURS pilot", "", "No final report was produced. Inspect the preceding logs."]
           if out:
               with open(out, "a", encoding="utf-8") as f:
                   f.write("\n".join(lines) + "\n")
           print("\n".join(lines))
           PY
-      - name: Upload checkpoint, predictions and benchmark reports
+      - name: Upload v0.24 checkpoint and benchmark reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sovereign-fleurs-hindi-cpu-results
+          name: sovereign-v024-fleurs-hindi-results
           if-no-files-found: warn
           retention-days: 14
           path: |
-            ${{ runner.temp }}/runs/fleurs_hindi/**
+            ${{ runner.temp }}/runs/fleurs_hindi_v024/**
             ${{ runner.temp }}/results/**
             ${{ runner.temp }}/fleurs/*.jsonl

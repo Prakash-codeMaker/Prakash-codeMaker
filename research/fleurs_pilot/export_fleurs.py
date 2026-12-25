@@ -11,11 +11,11 @@ import soundfile as sf
 from datasets import Audio, load_dataset
 from huggingface_hub import HfApi
 
-from sovereign.text import graphemes
+from sovereign.text import ctc_units
 
 
 def decode_audio(value):
-    """Decode a FLEURS Audio(decode=False) value without librosa/torchcodec."""
+    """Decode FLEURS Audio(decode=False) bytes without librosa/torchcodec."""
     if not isinstance(value, dict):
         return None, 0
     rate = 0
@@ -37,7 +37,6 @@ def decode_audio(value):
 
     samples = np.asarray(samples, dtype=np.float32)
     if samples.ndim == 2:
-        # soundfile(always_2d=True) gives [frames, channels].
         if samples.shape[1] <= 8:
             samples = samples.mean(axis=1)
         elif samples.shape[0] <= 8:
@@ -51,11 +50,9 @@ def export_split(split: str, limit: int, output: Path, revision: str):
     dataset = load_dataset(
         "google/fleurs", "hi_in", split=split, streaming=True, revision=revision
     )
-    # Disable optional decoders (librosa/torchcodec) and decode the original
-    # audio bytes with soundfile so the experiment has a smaller CPU-only stack.
     dataset = dataset.cast_column("audio", Audio(decode=False))
     if split == "train":
-        dataset = dataset.shuffle(seed=42, buffer_size=1024)
+        dataset = dataset.shuffle(seed=42, buffer_size=2048)
 
     audio_dir = output / "audio" / split
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -76,10 +73,10 @@ def export_split(split: str, limit: int, output: Path, revision: str):
             if duration < 2.5 or duration > 25:
                 continue
 
-            # The SvaraGrid frontend emits roughly ceil(ceil(T/2)/2) frames.
+            # Fourfold temporal subsampling; target units match v0.24 CTC codepoint tokenizer.
             input_frames = int(np.ceil(duration * rate / 160.0))
             output_frames = int(np.ceil(np.ceil(input_frames / 2) / 2))
-            tokens = graphemes(text)
+            tokens = ctc_units(text)
             repeats = sum(a == b for a, b in zip(tokens, tokens[1:]))
             if output_frames < len(tokens) + repeats:
                 continue
@@ -96,8 +93,6 @@ def export_split(split: str, limit: int, output: Path, revision: str):
                 speaker_source = "dataset"
                 actual_speaker_ids += 1
             else:
-                # FLEURS' dataset card documents disjoint train vs dev/test speakers.
-                # Its public Parquet schema does not expose per-row speaker IDs.
                 speaker_id = f"fleurs-official-split:{split}"
                 speaker_source = "official_split_sentinel"
 
@@ -126,25 +121,20 @@ def export_split(split: str, limit: int, output: Path, revision: str):
             written += 1
 
     if written == 0:
-        raise RuntimeError(
-            f"No valid samples exported from FLEURS split={split}; "
-            "check dataset schema, audio bytes and CTC-feasibility filtering."
-        )
+        raise RuntimeError(f"No valid samples exported from FLEURS split={split}")
     print(json.dumps({
-        "split": split,
-        "records": written,
-        "limit": limit,
+        "split": split, "records": written, "limit": limit,
         "dataset_speaker_ids_available": actual_speaker_ids,
-        "speaker_note": "Per-row speaker IDs are absent from FLEURS Parquet schema; official split disjointness is used.",
+        "speaker_note": "Per-row speaker IDs are absent from FLEURS Parquet schema; official split disjointness is used."
     }))
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--train-limit", type=int, default=256)
-    parser.add_argument("--validation-limit", type=int, default=64)
-    parser.add_argument("--test-limit", type=int, default=100)
+    parser.add_argument("--train-limit", type=int, default=1200)
+    parser.add_argument("--validation-limit", type=int, default=256)
+    parser.add_argument("--test-limit", type=int, default=200)
     args = parser.parse_args()
 
     info = HfApi().dataset_info("google/fleurs", revision="main")
@@ -171,7 +161,8 @@ def main():
         },
         "split_policy": "official FLEURS train/validation/test; publisher documents disjoint train vs dev/test speakers",
         "speaker_ids": "per-row speaker IDs are not present in public Parquet schema; cluster-bootstrap intervals omitted unless actual IDs are supplied",
-        "audio_decode": "Audio(decode=False) bytes decoded directly with SoundFile; no librosa/torchcodec dependency",
+        "ctc_tokenization": "NFC Unicode code points; evaluation CER remains grapheme-based",
+        "audio_decode": "Audio(decode=False) bytes decoded directly with SoundFile",
     }
     (root / "dataset_provenance.json").write_text(
         json.dumps(provenance, indent=2), encoding="utf-8"
