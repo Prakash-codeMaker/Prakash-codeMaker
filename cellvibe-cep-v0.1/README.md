@@ -36,7 +36,7 @@ This release reports **no new CellVibe wet-lab data**. It does not establish a v
 - SOCIAL_LAUNCH_COPY.md — proposed announcement copy.
 - LICENSE.md — licence for original framework material.
 
-The full six-page PDF and editable Word brief, plus interactive HTML explainer source, are included in the downloadable release bundle linked from the conversation. The HTML source is not yet hosted as a separate interactive site.
+The updated seven-page PDF and editable Word brief, plus interactive HTML explainer source, are included in the downloadable release bundle linked from the conversation. The HTML source is not yet hosted as a separate interactive site.
 
 ## Open challenge
 
