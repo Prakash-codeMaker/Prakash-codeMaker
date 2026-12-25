@@ -1,0 +1,40 @@
+field_name,definition,requirement
+run_id,Unique immutable identifier,Required
+date_time_utc,ISO-8601 timestamp,Required
+operator_code,Pseudonymous operator ID,Required
+instrument_id,Generator amplifier and transducer IDs,Required
+transducer_model,Manufacturer model and serial,Required
+waveform_file,Path or checksum for raw waveform,Required
+nominal_frequency_hz,Commanded frequency; not dose,Required
+pulse_repetition_frequency_hz,Where applicable,Conditional
+duty_cycle_fraction,Where applicable,Conditional
+exposure_duration_s,Exposure duration,Required
+drive_telemetry,Voltage current power telemetry and instrument method,Required
+hydrophone_id,Hydrophone ID,Required for hydrophone runs
+hydrophone_calibration_ref,Calibration certificate date and frequency range,Required for hydrophone runs
+hydrophone_bandwidth_hz,Effective calibrated bandwidth,Required for hydrophone runs
+hydrophone_active_element_um,Effective active element size,Required for hydrophone runs
+hydrophone_position_xyz_mm,Position and coordinate reference,Required for hydrophone runs
+pressure_waveform_file,Raw waveform and checksum,Required for hydrophone runs
+pressure_descriptor_method,Processing method version and assumptions,Required
+matrix_id,Matrix formulation code,Required
+matrix_batch_id,Independent preparation batch,Required
+matrix_composition,Exact composition vendor lot and preparation reference,Required
+sample_geometry_mm,Dimensions and holder geometry,Required
+sample_orientation,Orientation relative to transducer,Required
+storage_age_hours,Age and history at exposure,Required
+storage_temp_c,Storage temperature,Required
+rheology_file,Raw rheology file and checksum,Required
+rheology_method,Instrument geometry sweep and temperature,Required
+temperature_trace_file,Raw trace checksum and sensor placement,Required
+cavitation_monitoring_method,Detector method or reason not collected,Required
+cavitation_data_file,Raw detector data and checksum,Conditional
+deformation_method,Imaging or sensing modality and validation,Required
+deformation_raw_file,Raw image or signal and checksum,Required
+deformation_processing_version,Code commit container or version,Required
+displacement_strain_map_file,Derived result marked measured or inferred,Required
+uncertainty_summary,Sources and propagation method,Required
+run_order_randomized,Yes/no and randomization seed,Required
+deviations,Protocol deviations or none,Required
+quality_flag,Pass/review/fail with reason code,Required
+data_license_status,Release restriction consent and IP status,Required
