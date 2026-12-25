@@ -16,6 +16,8 @@ An early-stage project exploring measurable cellular mechanical behaviour alongs
 
 **[Inspect the CellVibe QC starter source](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe)** — a small CSV validation and descriptive QC package. It is not the complete or validated biological analysis pipeline.
 
+**[Read the Cellular Exposure Passport (CEP v0.1)](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe-cep-v0.1)** — a proposed open framework linking commanded signal, measured sample-boundary input, internal construct field and donor-aware cell response. It is a research proposal, not a validated dose or consensus standard.
+
 ## Selected repositories
 
 - **[LLM Safety Evaluator](https://github.com/Prakash-codeMaker/llm-safety-evaluator)** — research-oriented prototype for studying sensitive-context disclosure. Includes a paired-context harness and a 20-case synthetic corpus. No live provider experiment or independent human-annotation round has been completed.
