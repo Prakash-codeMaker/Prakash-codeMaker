@@ -12,6 +12,8 @@ An early-stage project exploring measurable cellular mechanical behaviour alongs
 - Five U251 pilot recordings selected, but not yet analysed.
 - No biological effect has been demonstrated.
 
+**[Open the public CellVibe research site](https://cellvibe-open-research.vercel.app)** — current U251/optical-tweezers integrity programme, research status and acoustic-measurement limitations.
+
 **[Read the CellVibe project brief](https://pcj-portfolio.vercel.app/cellvibe.html)** — current methods, status, limitations and open technical questions.
 
 **[Inspect the CellVibe QC starter source](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/cellvibe)** — a small CSV validation and descriptive QC package. It is not the complete or validated biological analysis pipeline.
