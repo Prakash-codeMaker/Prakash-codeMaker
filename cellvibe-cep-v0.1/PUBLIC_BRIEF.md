@@ -26,7 +26,9 @@ Several published advances already cover adjacent parts of this problem:
 - Maldonado et al. (2026) reported donor-derived BM-MSC groups with different low-magnitude-vibration response profiles. A universal donor response should not be assumed.
 - Johnson-Love et al. (2025) reviewed vibration-based cell engineering and the remaining difficulty of connecting stimulation parameters to mechanotransduction and cell outcomes.
 
-CEP's proposed contribution is the reporting integration: a single, modality-aware record linking the command, measured loaded-sample boundary, internal construct field and donor-aware biology. Whether that improves reproducibility is itself open to evaluation.
+**Important ongoing overlap:** the Heidelberg University / 3D Matter to Made Order project, [Inverse Design of Acoustic Force Fields in Visco-Elastic ECM Mimics](https://scoop.iwr.uni-heidelberg.de/projects/acoustic-force-fields/), runs from September 2026 to August 2029 and lists Roland Herzog, Peer Fischer and Ulrich Schwarz as PIs. Its public project description explicitly asks how to design an acoustic pressure field in collagen or fibrin hydrogel mimics to produce prescribed forces on an embedded cell-sized elastic inclusion. This closely overlaps the physical problem motivating CellVibe. It is an ongoing research programme, not published outcome data. **CellVibe does not claim originality for designing cell-scale acoustic force fields in viscoelastic ECM mimics.**
+
+CEP's possible contribution is narrower: the proposed reporting integration linking the command, measured loaded-sample boundary, internal field with validation/uncertainty, and donor-aware biology in a single record. Whether this integration is sufficiently distinct or useful is an open question for independent reviewers.
 
 ### 3. The Cellular Exposure Passport
 
