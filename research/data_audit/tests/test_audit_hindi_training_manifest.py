@@ -81,6 +81,35 @@ class HindiManifestAuditTests(unittest.TestCase):
         )], require_human_labels=False)
         self.assertTrue(any("teacher_agreement_score is below" in x["reason"] for x in result["failures"]))
 
+    def test_mixed_human_and_three_teacher_consensus_rows_pass(self):
+        human = row(sample_id="human-1", audio_sha256="human-hash")
+        consensus = row(
+            sample_id="consensus-1",
+            audio_sha256="consensus-hash",
+            label_source="teacher_consensus",
+            teacher_families=["whisper_seq2seq", "indicconformer_ctc", "sravaani_fastconformer_tdt"],
+            teacher_agreement_score=0.93,
+        )
+        result = self.audit([human, consensus], require_human_labels=False)
+        self.assertEqual(result["accepted_records"], 2)
+        self.assertEqual(result["failure_count"], 0)
+
+    def test_human_only_mode_rejects_three_teacher_consensus(self):
+        consensus = row(
+            label_source="teacher_consensus",
+            teacher_families=["whisper_seq2seq", "indicconformer_ctc", "sravaani_fastconformer_tdt"],
+            teacher_agreement_score=0.93,
+        )
+        result = self.audit([consensus])
+        self.assertTrue(any("human-only mode" in x["reason"] for x in result["failures"]))
+
+    def test_mixed_mode_rejects_blank_transcripts_and_unknown_label_sources(self):
+        blank = row(sample_id="blank", audio_sha256="blank-hash", text="", label_source="human")
+        unknown = row(sample_id="unknown", audio_sha256="unknown-hash", label_source="unlabelled")
+        result = self.audit([blank, unknown], require_human_labels=False)
+        self.assertTrue(any("empty transcript" in x["reason"] for x in result["failures"]))
+        self.assertTrue(any("unknown label_source" in x["reason"] for x in result["failures"]))
+
     def test_source_leaf_public_test_corpus_is_blocked(self):
         result = self.audit([row(source_dataset="ai4bharat/Lahaja", source_component="mixed")])
         self.assertTrue(any("evaluation-contaminated" in x["reason"] for x in result["failures"]))
