@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sovereign-v025-hindi-consensus-student
+  group: sovereign-v025-hindi-consensus-student-final
   cancel-in-progress: false
 
 jobs:
