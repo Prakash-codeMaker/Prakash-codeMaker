@@ -1,0 +1,89 @@
+# SOVEREIGN Hindi ASR — benchmark reality and competitive execution plan
+
+Date: 26 December 2026  
+Fixed comparison: Google FLEURS \`hi_in\`, revision \`70bb2e84b976b7e960aa89f1c648e09c59f894dd\`, 200 test utterances, ordered sample-ID SHA-256:
+
+\`8d68e27227ab6ee11cf87f175a5123f882bfdb4d7065d0d7125ae1edfba51911\`
+
+Normalization: NFC, whitespace collapse, case-fold and punctuation/symbol removal; CER is grapheme based. CPU measurements use the recorded per-model timing boundaries; they are not perfectly identical for every runtime, so latency rows are directional rather than a strict microbenchmark.
+
+## Verified same-audio CPU baseline
+
+| System | WER | CER | Model size | Peak RSS | p50 latency | RTF | Notes |
+|---|---:|---:|---:|---:|---:|---:|---|
+| SraVaani 1.0 Q5_K_M | **10.72%** | **6.54%** | 370.80 MiB | 810.51 MiB | 531 ms | 0.0473 | Best measured standalone Hindi result; Q5 CPU, 2 threads |
+| SraVaani 1.0 Q8_0 | 10.72% | 6.57% | 500.04 MiB | 938.57 MiB | 781 ms | 0.0700 | Same WER, slower and larger than Q5 |
+| IndicConformer Hindi INT8 ONNX | 11.76% | 7.33% | 131.14 MiB | 699.41 MiB | 769 ms | 0.0704 | Best measured small standalone model |
+| Indic-Lekhan 320 ms + IndicConformer offline final | 11.88% | 7.36% | 158.28 MiB | 761.15 MiB | 656 ms estimated first token | 0.1287 | Initial partial from streaming Zipformer; final rewritten at end-of-utterance |
+| Indic-Lekhan 640 ms + IndicConformer offline final | 11.88% | 7.36% | 158.28 MiB | 779.98 MiB | 1,301 ms estimated first token | 0.1149 | Slightly lower compute RTF; slower first token |
+| Kalam-tiny | 16.96% | 11.82% | 43.41 MiB | — | — | — | CC-BY-NC; non-commercial restrictions must be observed |
+| Qwen3-ASR 0.6B FP32 | 18.70% | 13.39% | 1,503.35 MiB | 5,188.22 MiB | 11,854 ms | 1.0729 | Two-thread CPU; high memory and latency |
+| Whisper-small-Hindi | 20.02% | 11.80% | — | — | — | — | Same fixed FLEURS sample IDs |
+| SOVEREIGN v0.24 random-init CTC | 89.85% | 66.21% | 2.40 MiB | — | — | — | Research checkpoint; not a usable ASR recognizer |
+
+SraVaani Q5 and Q8 both have complete 200/200 prediction coverage with zero inference errors. Q5 and Q8 use the same SraVaani 1.0 conversion family. Q5 is the current edge reference because it ties Q8 on WER while using less memory and lower p50 latency.
+
+The two-stage online/offline cascade is not yet a SOVEREIGN-trained recognizer. The streaming model is \`Henil1/indic-lekhan\` (CC-BY-4.0); the final refiner is a third-party INT8 export of AI4Bharat IndicConformer. Its offline stage takes about 838 ms p50 at the measured 320 ms profile and must be reported separately from first-token and online-final latency.
+
+Artifacts and run records:
+- SraVaani Q5/Q8: [run 51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312); results artifact from the run contains exact predictions, runtime logs, revisions and hashes.
+- IndicConformer: [run 51903011137](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51903011137).
+- Two-stage streaming/refinement: [run 51912528643](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51912528643).
+- Current XLS-R student path: [run 51914025030](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51914025030).
+
+No speaker-level confidence intervals are reported: the public FLEURS Parquet export used here does not expose usable row-level speaker IDs. The results are a fixed 200-utterance read-speech pilot, not a generalization claim across districts, dialects, noise or code-switching.
+
+## External systems: what is and is not comparable
+
+### Sarvam Saaras V4
+
+Sarvam's 25 September 2026 announcement describes Saaras V4 as an audio encoder plus an in-house 3B autoregressive hybrid state-space decoder, with five output modes (transcribe, translate, verbatim, transliteration and code-mix), keyterm prompting, and claimed robustness to noise, code-mixing and dialect variation. It reports broad Indian-language and English benchmark performance, but the announcement does not provide a directly comparable 200-clip FLEURS \`hi_in\` score using this project's exact normalization and subset.
+
+Official references:
+- https://www.sarvam.ai/blogs/introducing-saaras-v4
+- https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras
+
+### Google Gemini transcription
+
+Google's current Gemini transcription documentation distinguishes batch transcription from live/streaming transcription and documents utterance-level language detection, diarization, word timestamps, smart transcription and custom vocabulary biasing. Gemini Transcribe 1/Live 1 are hosted services; Google's model card covers broad multilingual usage, but the public pages reviewed here do not provide the same fixed 200-utterance Hindi FLEURS report required for a numeric head-to-head.
+
+Official references:
+- https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-transcribe
+- https://deepmind.google/models/model-cards/gemini-transcribe-1/
+- https://docs.cloud.google.com/gemini/platform/models/live-api
+
+### SraVaani 1.5
+
+Project Vaani's current model page reports a ~458M FastConformer hybrid TDT-CTC model, 67 Indian languages/dialects, about 940 MB FP16 and a 9.61% best Hindi FLEURS WER. The Hugging Face repository is gated: access requires accepting its conditions. This is the most relevant next open-weight Hindi reference, but the published 9.61% must not be treated as our own same-split, same-normalization measurement. The official model card is explicit about the access gate and model details.
+
+References:
+- https://vaani.iisc.ac.in/models
+- https://huggingface.co/ARTPARK-IISc/SraVaani-1.5
+
+A direct SraVaani 1.5 experiment can proceed only after an authorized account accepts the current terms and the repository grants access. This workflow must not bypass gating.
+
+## Competitive gap and execution strategy
+
+The best measured local open CPU teacher is currently SraVaani 1.0 Q5 at 10.72% WER. The online/offline streaming cascade is 11.88% WER. Therefore the current gap is real but relatively narrow on this one test compared with the much larger gap from v0.24.
+
+The project must now improve in three different ways:
+
+1. **Accuracy:** move from random-init CTC to a pretrained acoustic encoder, use the three independent teacher families (Whisper sequence-to-sequence, IndicConformer CTC, SraVaani FastConformer-TDT) to create train-only consensus labels, and fine-tune with human labels weighted 1.0 and consensus labels capped at 0.25. The new trainer is \`research/teacher_student/train_xlsr_ctc_student.py\`. The first pilot is one epoch, two CPU threads, two unfrozen encoder blocks, and a bounded number of batches. It is a viability test; do not treat it as the final architecture.
+2. **Fast stable streaming:** preserve the online Zipformer/Transducer path, persist transducer state across chunks, keep inference out of the ASGI event loop, and use SQLite worker leases to prevent two workers from owning one session. The 320 ms profile is the better current first-token latency candidate; the 640 ms profile is a possible accuracy/compute tradeoff. Final offline refinement is optional and its latency must remain visible.
+3. **Edge efficiency:** evaluate INT8/FP16 and model distillation only after the high-quality student converges. Measure p50/p95 first-token, partial/final, end-of-utterance refinement, RTF, peak RSS and cold-start/model-load separately. Compare on the same exact audio IDs and CPU machine.
+
+The primary architecture hypothesis after XLS-R transfer learning is a multi-rate Conformer/Zipformer-inspired encoder, a CTC head for stable alignment, and a streaming Transducer/TDT-style head with cached chunk state. This is a research hypothesis, not a measured winner. A future smaller student should be distilled from the best verified teacher ensemble and trained on more licensed Hindi speech; not simply quantized from a weak checkpoint.
+
+## Immediate release gates
+
+- **Pilot:** XLS-R student can train, save a reproducible adapter and produce complete held-out FLEURS and Common Voice reports without test leakage.
+- **Accuracy gate:** improve on SraVaani Q5's 10.72% WER on the exact same 200-clip FLEURS set, then confirm on separate held-out Common Voice and spontaneous/noisy speech.
+- **Streaming gate:** report first partial and stable final latency with actual real-time-paced audio, not only feed-all-chunks-as-fast-as-possible timing.
+- **Deployment gate:** test concurrent sessions, client reconnect, worker restart, memory limits, CPU saturation and end-to-end WSS latency.
+- **Release gate:** demonstrate each supported language independently; do not claim all-India coverage from Hindi metrics.
+
+## Current status
+
+The XLS-R training workflow is currently in its test-and-dependency repair phase. The previous attempt failed because the combined workflow invoked serving tests without installing FastAPI. The newest run includes FastAPI/Uvicorn. No XLS-R checkpoint or WER/CER exists yet.
+
+The older three-teacher run is stale and remains at the teacher-inference step. Do not report it as a completed model experiment. The latest workflow has a dedicated concurrency group for the XLS-R student so it is no longer intentionally serialized behind that stale attempt.
