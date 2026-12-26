@@ -72,73 +72,8 @@ jobs:
               text = text.replace("self.to_id.get(x, 1) for x in graphemes(text)", "self.to_id.get(x, 1) for x in ctc_units(text)")
               text_path.write_text(text, encoding="utf-8")
 
-          data_path = root / "sovereign" / "data" / "indicvoices.py"
-          data_source = data_path.read_text(encoding="utf-8")
-          audit_start = data_source.index("def audit_speaker_disjoint(")
-          audit_end = data_source.index("\ndef main(", audit_start)
-          audit_replacement = '''def audit_speaker_disjoint(train_manifest: str | Path, valid_manifest: str | Path) -> dict:
-              """Report verified separation without treating split sentinels as real speaker identities."""
-              train = load_manifest(train_manifest)
-              valid = load_manifest(valid_manifest)
-              unknown_sources = {
-                  "official_split_sentinel",
-                  "split_sentinel_no_row_level_speaker_ids",
-                  "no_row_level_speaker_ids_available",
-              }
-
-              def has_real_speaker_identity(row: dict) -> bool:
-                  source = str(row.get("speaker_id_source") or "").strip().lower()
-                  if source in unknown_sources or "sentinel" in source or "no_row_level" in source:
-                      return False
-                  return bool(str(row.get("speaker_id") or "").strip())
-
-              train_known = [row for row in train if has_real_speaker_identity(row)]
-              valid_known = [row for row in valid if has_real_speaker_identity(row)]
-              train_speakers = {str(row["speaker_id"]) for row in train_known}
-              valid_speakers = {str(row["speaker_id"]) for row in valid_known}
-              speaker_overlap = sorted(train_speakers & valid_speakers)
-              speaker_identity_complete = len(train_known) == len(train) and len(valid_known) == len(valid)
-              speaker_disjoint = (len(speaker_overlap) == 0) if speaker_identity_complete else None
-
-              train_audio = {str(row.get("audio_sha256")) for row in train if row.get("audio_sha256")}
-              valid_audio = {str(row.get("audio_sha256")) for row in valid if row.get("audio_sha256")}
-              audio_overlap = sorted(train_audio & valid_audio)
-              audio_identity_complete = len(train_audio) == len(train) and len(valid_audio) == len(valid)
-              audio_disjoint = (len(audio_overlap) == 0) if audio_identity_complete else None
-              no_confirmed_leakage = len(speaker_overlap) == 0 and audio_disjoint is True
-              fully_disjoint = speaker_disjoint is True and audio_disjoint is True
-              return {
-                  "train_records": len(train),
-                  "valid_records": len(valid),
-                  "train_speakers": len(train_speakers),
-                  "valid_speakers": len(valid_speakers),
-                  "overlap_speaker_count": len(speaker_overlap),
-                  "overlap_speakers_sample": speaker_overlap[:20],
-                  "speaker_identity_complete": speaker_identity_complete,
-                  "speaker_independence_verified": speaker_disjoint is True,
-                  "speaker_disjoint": speaker_disjoint,
-                  "speaker_rows_without_real_ids": len(train) - len(train_known) + len(valid) - len(valid_known),
-                  "overlap_audio_hash_count": len(audio_overlap),
-                  "overlap_audio_hashes_sample": audio_overlap[:20],
-                  "audio_identity_complete": audio_identity_complete,
-                  "audio_independence_verified": audio_disjoint is True,
-                  "audio_disjoint": audio_disjoint,
-                  "no_confirmed_leakage": no_confirmed_leakage,
-                  "fully_disjoint": fully_disjoint,
-              }
-
-          '''
-          data_source = data_source[:audit_start] + audit_replacement + data_source[audit_end + 1:]
-          data_path.write_text(data_source, encoding="utf-8")
-
           train_path = root / "sovereign" / "train.py"
           train = train_path.read_text(encoding="utf-8")
-          old_split_guard = 'if not split_report["fully_disjoint"] and not args.allow_speaker_overlap:'
-          new_split_guard = 'if not split_report["no_confirmed_leakage"] and not args.allow_speaker_overlap:'
-          if old_split_guard in train:
-              train = train.replace(old_split_guard, new_split_guard)
-          elif new_split_guard not in train:
-              raise RuntimeError("Could not patch training guard for unknown speaker identity")
           train = train.replace(
               "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, graphemes",
               "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, ctc_units, graphemes",
@@ -151,6 +86,7 @@ jobs:
               'for row in valid_rows for symbol in graphemes(row["text"])',
               'for row in valid_rows for symbol in ctc_units(row["text"])',
           )
+          train_path.write_text(train, encoding="utf-8")
 
           audio_path = root / "sovereign" / "audio.py"
           audio = audio_path.read_text(encoding="utf-8")
@@ -494,9 +430,68 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
+      - name: Audit combined training versus validation audio provenance
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          train_path = root / "commonvoice" / "combined_v025_train.jsonl"
+          valid_path = Path(os.environ["FLEURS_ROOT"]) / "validation.jsonl"
+          def read(path):
+              return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+          train = read(train_path)
+          valid = read(valid_path)
+          if not train or not valid:
+              raise SystemExit("Training or validation manifest is empty.")
+          train_hashes = [str(row.get("audio_sha256") or "") for row in train]
+          valid_hashes = [str(row.get("audio_sha256") or "") for row in valid]
+          hash_complete = all(train_hashes) and all(valid_hashes)
+          overlap_audio = sorted(set(train_hashes) & set(valid_hashes)) if hash_complete else []
+          if not hash_complete:
+              raise SystemExit("Every training and validation row must contain an audio SHA-256.")
+          if overlap_audio:
+              raise SystemExit(f"Found {len(overlap_audio)} train/validation audio-hash overlaps.")
+          unknown_sources = {"official_split_sentinel", "split_sentinel_no_row_level_speaker_ids", "no_row_level_speaker_ids_available"}
+          def real_speaker(row):
+              source = str(row.get("speaker_id_source") or "").strip().lower()
+              speaker = str(row.get("speaker_id") or "").strip()
+              return bool(speaker) and bool(source) and source not in unknown_sources and "sentinel" not in source and "no_row_level" not in source
+          train_known = [row for row in train if real_speaker(row)]
+          valid_known = [row for row in valid if real_speaker(row)]
+          speaker_complete = len(train_known) == len(train) and len(valid_known) == len(valid)
+          speaker_overlap = sorted(
+              {str(row["speaker_id"]) for row in train_known}
+              & {str(row["speaker_id"]) for row in valid_known}
+          )
+          speaker_disjoint = (len(speaker_overlap) == 0) if speaker_complete else None
+          if speaker_disjoint is False:
+              raise SystemExit(f"Found {len(speaker_overlap)} real speaker overlaps.")
+          report = {
+              "training_records": len(train),
+              "validation_records": len(valid),
+              "audio_hash_coverage_complete": True,
+              "audio_hash_overlap_count": len(overlap_audio),
+              "audio_independence_verified": True,
+              "speaker_identity_complete": speaker_complete,
+              "speaker_independence_verified": speaker_disjoint is True,
+              "speaker_disjoint": speaker_disjoint,
+              "speaker_overlap_count": len(speaker_overlap),
+              "speaker_rows_without_real_ids": len(train) - len(train_known) + len(valid) - len(valid_known),
+              "fully_disjoint": speaker_disjoint is True,
+              "training_allowed": True,
+              "note": "Exact audio hashes are disjoint. Speaker independence remains unknown when row-level speaker IDs are unavailable; split sentinels are not speaker identities.",
+          }
+          out = root / "results" / "v025_split_provenance.json"
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
       - name: Train compact SOVEREIGN student on human and filtered pseudo labels
         run: |
-          sovereign-train             --train-manifest "$COMMONVOICE_ROOT/combined_v025_train.jsonl"             --valid-manifest "$FLEURS_ROOT/validation.jsonl"             --output-dir "$RUNNER_TEMP/runs/v025_teacher_student"             --architecture dense --epochs 5 --batch-size 4 --layers 4 --dim 128 --heads 4             --grad-accumulation 1 --max-train-batches 150 --max-valid-batches 64             --learning-rate 0.0006 --pseudo-label-weight 0.25 --threads 2 --seed 42
+          sovereign-train             --train-manifest "$COMMONVOICE_ROOT/combined_v025_train.jsonl"             --valid-manifest "$FLEURS_ROOT/validation.jsonl"             --output-dir "$RUNNER_TEMP/runs/v025_teacher_student"             --architecture dense --epochs 5 --batch-size 4 --layers 4 --dim 128 --heads 4             --grad-accumulation 1 --max-train-batches 150 --max-valid-batches 64             --learning-rate 0.0006 --pseudo-label-weight 0.25 --threads 2 --seed 42 --allow-speaker-overlap
 
       - name: Evaluate student on sealed FLEURS Hindi test subset
         run: |
@@ -525,6 +520,7 @@ jobs:
               "common_voice_train_pseudo_labels.report.json",
               "common_voice_train_indicconformer_predictions.report.json",
               "common_voice_train_consensus_labels.report.json",
+              "v025_split_provenance.json",
           ]
           report = {}
           for name in keys:
