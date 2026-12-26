@@ -17,6 +17,7 @@ import hmac
 import json
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
 
 from research.serving.protocol import decode_pcm16le_base64
 from research.serving.session_engine import SessionError, StreamingSessionManager
@@ -60,7 +61,7 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                     if session_id is not None:
                         await websocket.send_json({"type": "error", "error": "session already attached"})
                         continue
-                    state = manager.create_session()
+                    state = await run_in_threadpool(manager.create_session)
                     session_id = state["session_id"]
                     await websocket.send_json({"type": "session_started", **state})
                     continue
@@ -73,7 +74,7 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                     if not requested_id:
                         await websocket.send_json({"type": "error", "error": "session_id is required"})
                         continue
-                    state = manager.resume_session(requested_id)
+                    state = await run_in_threadpool(manager.resume_session, requested_id)
                     session_id = requested_id
                     await websocket.send_json({"type": "session_resumed", **state})
                     continue
@@ -98,7 +99,10 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                         sample_rate=sample_rate,
                         max_seconds=manager.config.max_chunk_seconds,
                     )
-                    state = manager.push_chunk(
+                    # CPU inference must never run on the ASGI event loop:
+                    # one slow utterance must not stall unrelated WebSocket sessions.
+                    state = await run_in_threadpool(
+                        manager.push_chunk,
                         session_id,
                         sequence,
                         pcm,
@@ -113,7 +117,14 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                     if session_id is None:
                         await websocket.send_json({"type": "error", "error": "no attached session"})
                         continue
-                    state = manager.close_session(session_id, flush=bool(message.get("flush", True)))
+                    flush = message.get("flush", True)
+                    if not isinstance(flush, bool):
+                        raise ValueError("flush must be a JSON boolean")
+                    state = await run_in_threadpool(
+                        manager.close_session,
+                        session_id,
+                        flush=flush,
+                    )
                     await websocket.send_json({"type": "session_closed", **state})
                     session_id = None
                     await websocket.close(code=1000)
