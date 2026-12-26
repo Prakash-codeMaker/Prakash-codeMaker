@@ -55,7 +55,7 @@ jobs:
               raise SystemExit("Could not pin FLEURS exporter to the shared benchmark revision")
           path.write_text(text.replace(old, new), encoding="utf-8")
           PY
-          PYTHONPATH="$RUNNER_TEMP/python-shim:$PYTHONPATH" \
+          PYTHONPATH="$RUNNER_TEMP/python-shim" \
             python research/fleurs_pilot/export_fleurs.py \
               --output-dir "$RUNNER_TEMP/fleurs" \
               --train-limit 1 --validation-limit 1 --test-limit 200
