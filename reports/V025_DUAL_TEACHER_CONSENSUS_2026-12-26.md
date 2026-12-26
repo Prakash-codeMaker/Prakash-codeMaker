@@ -67,3 +67,22 @@ There is currently **no verified v0.25 dual-teacher WER/CER result**. A successf
 - The IndicConformer export is a community conversion, not an independent training run.
 - FLEURS and Common Voice cover particular read-speech domains; they do not establish spontaneous, noisy, code-switched or multilingual quality.
 - Because row-level speaker IDs are unavailable, results must not claim speaker-disjoint evaluation or speaker-independent confidence intervals.
+
+
+## Three-teacher upgrade — 26 December 2026
+
+The candidate selector has been upgraded from two-teacher agreement to a three-family medoid:
+
+1. Whisper-small-Hindi — sequence-to-sequence teacher.
+2. IndicConformer INT8 ONNX — CTC acoustic teacher.
+3. SraVaani 1.0 Q5_K_M — FastConformer-TDT teacher, using the pinned transcribe.cpp v0.5.2 CPU runtime.
+
+SraVaani model revision: \`28989d6c7e9dea41d41b234a5afada7aa6db82c9\`; base model revision: \`a7254684e699e464fb70d10ad301e28fa0330cad\`; Q5 model SHA-256: \`5d0214e174bdf30a8f67286e5beea625d2e80f636587c2d64695ea1b8812f778\`. The runtime is built from source revision \`af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982\`.
+
+For each training-only audio item, the pipeline computes pairwise NFC, punctuation-stripped grapheme similarities across all three teacher transcripts. It accepts a medoid only when at least one independent peer agrees at or above 0.88, then applies the Whisper confidence screen (>=0.60) and selected-transcript Devanagari alphabetic-letter ratio (>=0.45). The medoid is the transcript with the greatest total similarity to the other two, with deterministic tie-breaking favoring SraVaani, then IndicConformer, then Whisper. This is a selection heuristic, not a calibrated probability; a pair of teachers may share an error.
+
+The training-manifest combiner now requires all three teacher-family IDs for \`teacher_consensus\` records. The SraVaani teacher runner accepts only Common Voice train/audio-only manifests, validates the Q5 weight hash, pins the CLI source commit, writes only transcript predictions/metadata to artifacts, and never incorporates teacher weights into the SOVEREIGN student.
+
+New file: \`research/teacher_student/predict_sravaani_pseudo.py\`. The selector and provenance tests have been updated for three teachers. The current workflow adds the SraVaani CPU runtime/model stage before three-teacher consensus; it is a new experiment and does not change or rewrite the outcome of earlier two-teacher/stale runs.
+
+The latest integration run must produce complete 3-teacher predictions, at least 30 accepted medoids, exact audio-hash separation before training, a student checkpoint and both held-out reports before any SOVEREIGN quality claim is made.
