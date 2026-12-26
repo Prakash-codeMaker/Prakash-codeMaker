@@ -43,8 +43,9 @@ jobs:
 
       - name: Validate dual-teacher scripts and provenance regression tests
         run: |
-          python -m compileall -q research/teacher_student
+          python -m compileall -q research/teacher_student research/serving
           python -m unittest discover -s research/teacher_student/tests -p "test_*.py" -v
+          python -m unittest discover -s research/serving/tests -p "test_*.py" -v
 
       - name: Reassemble SOVEREIGN source and apply v0.24-v0.25 code changes
         run: |
