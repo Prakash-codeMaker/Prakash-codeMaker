@@ -237,9 +237,21 @@ def run_variant(
         "reference_words": totals["word_count"],
         "char_errors": totals["char_errors"],
         "reference_graphemes": totals["char_count"],
-        "mean_first_partial_ms": statistics.mean(first_partial_latencies) if first_partial_latencies else None,
-        "p50_first_partial_ms": float(np.percentile(first_partial_latencies, 50)) if first_partial_latencies else None,
-        "p95_first_partial_ms": float(np.percentile(first_partial_latencies, 95)) if first_partial_latencies else None,
+        "mean_first_partial_compute_ms": statistics.mean(first_partial_latencies) if first_partial_latencies else None,
+        "p50_first_partial_compute_ms": float(np.percentile(first_partial_latencies, 50)) if first_partial_latencies else None,
+        "p95_first_partial_compute_ms": float(np.percentile(first_partial_latencies, 95)) if first_partial_latencies else None,
+        "estimated_first_token_p50_ms": (
+            chunk_ms + float(np.percentile(first_partial_latencies, 50))
+            if first_partial_latencies else None
+        ),
+        "estimated_first_token_p95_ms": (
+            chunk_ms + float(np.percentile(first_partial_latencies, 95))
+            if first_partial_latencies else None
+        ),
+        "first_partial_timing_boundary": (
+            "measured decode compute after the first complete chunk is available; "
+            "estimated first-token time adds the configured chunk accumulation time and excludes network buffering"
+        ),
         "first_partial_missing_count": len(manifest) - len(first_partial_latencies),
         "p50_final_flush_ms": float(np.percentile(final_flush_latencies, 50)),
         "p95_final_flush_ms": float(np.percentile(final_flush_latencies, 95)),
