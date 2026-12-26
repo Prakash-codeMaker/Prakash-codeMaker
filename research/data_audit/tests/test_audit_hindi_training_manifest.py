@@ -29,12 +29,12 @@ def row(**overrides):
 
 
 class HindiManifestAuditTests(unittest.TestCase):
-    def audit(self, rows, **kwargs):
+    def audit(self, rows, *, require_human_labels=True, **kwargs):
         return audit_rows(
             rows,
             allowed_sources={"example/hindi"},
             allowed_licenses={"cc-by-4.0"},
-            require_human_labels=True,
+            require_human_labels=require_human_labels,
             **kwargs,
         )
 
@@ -70,7 +70,7 @@ class HindiManifestAuditTests(unittest.TestCase):
         self.assertFalse(result["speaker_independence_claim_allowed"])
 
     def test_single_teacher_pseudo_label_is_not_admitted(self):
-        result = self.audit([row(label_source="teacher_pseudo")])
+        result = self.audit([row(label_source="teacher_pseudo")], require_human_labels=False)
         self.assertTrue(any("single-teacher pseudo-label" in x["reason"] for x in result["failures"]))
 
     def test_consensus_below_threshold_is_rejected(self):
@@ -78,7 +78,7 @@ class HindiManifestAuditTests(unittest.TestCase):
             label_source="teacher_consensus",
             teacher_families=["whisper_seq2seq", "indicconformer_ctc", "sravaani_fastconformer_tdt"],
             teacher_agreement_score=0.84,
-        )])
+        )], require_human_labels=False)
         self.assertTrue(any("teacher_agreement_score is below" in x["reason"] for x in result["failures"]))
 
     def test_source_leaf_public_test_corpus_is_blocked(self):
