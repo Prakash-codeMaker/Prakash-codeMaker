@@ -485,6 +485,12 @@ class StreamingSessionManager:
                 raise SessionError(
                     "session is owned by another worker; retry after its lease expires"
                 )
+            # Re-read after claiming: the previous owner may have committed an
+            # utterance between our initial read and the atomic lease claim.
+            record = self.journal.get(session_id)
+            if record is None or record["status"] != "open":
+                self.journal.release(session_id, self._owner_id)
+                raise SessionError("session is no longer open")
             committed = record["last_committed_sequence"]
             try:
                 self._sessions[session_id] = self._new_runtime(
