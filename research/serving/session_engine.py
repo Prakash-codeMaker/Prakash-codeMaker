@@ -301,8 +301,10 @@ class StreamingSessionManager:
         backend: RecognizerBackend | StatefulRecognizerBackend,
         journal: SessionJournal,
         config: SessionConfig | None = None,
+        final_backend: RecognizerBackend | None = None,
     ) -> None:
         self.backend = backend
+        self.final_backend = final_backend
         self.journal = journal
         self.config = config or SessionConfig()
         self._sessions: dict[str, _RuntimeSession] = {}
@@ -460,12 +462,34 @@ class StreamingSessionManager:
             duration_seconds = 0.0
             if end_of_utterance:
                 started = time.perf_counter()
+                online_final_text = None
+                online_finalize_latency_ms = None
+                final_refine_latency_ms = None
                 if self._is_stateful:
                     if runtime.backend_state is None:
                         raise SessionError("online recognizer stream is missing")
-                    final_text = self.backend.finalize(runtime.backend_state)
+                    if self.final_backend is not None:
+                        online_started = time.perf_counter()
+                        online_final_text = self.backend.finalize(runtime.backend_state)
+                        online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
+                        refine_started = time.perf_counter()
+                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                    else:
+                        final_text = self.backend.finalize(runtime.backend_state)
+                        online_final_text = final_text
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 else:
-                    final_text = self.backend.transcribe(runtime.buffer)
+                    if self.final_backend is not None:
+                        online_final_text = self.backend.transcribe(runtime.buffer)
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                        refine_started = time.perf_counter()
+                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                    else:
+                        final_text = self.backend.transcribe(runtime.buffer)
+                        online_final_text = final_text
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 final_latency_ms = (time.perf_counter() - started) * 1000.0
                 duration_seconds = runtime.buffer.size / self.config.sample_rate
                 record = self.journal.get(session_id)
@@ -482,12 +506,16 @@ class StreamingSessionManager:
                 if self._is_stateful:
                     runtime.backend_state = self.backend.create_stream()
 
+
             return self.snapshot(
                 session_id,
                 partial_text=partial,
                 stable_prefix=stable,
                 final_text=final_text,
+                online_final_text=online_final_text if end_of_utterance else None,
                 partial_latency_ms=partial_latency_ms,
+                online_finalize_latency_ms=online_finalize_latency_ms if end_of_utterance else None,
+                final_refine_latency_ms=final_refine_latency_ms if end_of_utterance else None,
                 final_latency_ms=final_latency_ms,
                 finalized_duration_seconds=duration_seconds,
             )
@@ -511,12 +539,34 @@ class StreamingSessionManager:
                 raise SessionError("cannot close with uncommitted audio when flush=False")
             if runtime.buffer.size:
                 started = time.perf_counter()
+                online_final_text = None
+                online_finalize_latency_ms = None
+                final_refine_latency_ms = None
                 if self._is_stateful:
                     if runtime.backend_state is None:
                         raise SessionError("online recognizer stream is missing")
-                    final_text = self.backend.finalize(runtime.backend_state)
+                    if self.final_backend is not None:
+                        online_started = time.perf_counter()
+                        online_final_text = self.backend.finalize(runtime.backend_state)
+                        online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
+                        refine_started = time.perf_counter()
+                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                    else:
+                        final_text = self.backend.finalize(runtime.backend_state)
+                        online_final_text = final_text
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 else:
-                    final_text = self.backend.transcribe(runtime.buffer)
+                    if self.final_backend is not None:
+                        online_final_text = self.backend.transcribe(runtime.buffer)
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                        refine_started = time.perf_counter()
+                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                    else:
+                        final_text = self.backend.transcribe(runtime.buffer)
+                        online_final_text = final_text
+                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 latency_ms = (time.perf_counter() - started) * 1000.0
                 duration = runtime.buffer.size / self.config.sample_rate
                 record = self.journal.get(session_id)
@@ -559,6 +609,10 @@ class StreamingSessionManager:
             "backend_mode": getattr(
                 self.backend, "mode",
                 "online_stateful_transducer" if self._is_stateful else "offline_utterance_redecode",
+            ),
+            "final_backend_mode": (
+                getattr(self.final_backend, "mode", "offline_refinement")
+                if self.final_backend is not None else None
             ),
         }
         result.update(extra)
