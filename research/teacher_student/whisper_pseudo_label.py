@@ -51,7 +51,7 @@ def main():
         confidence=max(0,min(1,math.exp(min(0,avg))*(1-nospeech)))
         accepted.append({"sample_id":row["sample_id"],"pseudo_text":text,"label_source":"teacher_pseudo",
           "teacher_ids":[a.model_id],"teacher_families":["whisper"],"model_revision":a.model_revision,"model_license":a.model_license,
-          "teacher_confidence":round(confidence,5),"confidence_details":{"average_log_probability":round(avg,5),
+          "teacher_confidence":round(confidence,5),"audio_sha256":row.get("audio_sha256"),"confidence_details":{"average_log_probability":round(avg,5),
           "max_no_speech_probability":round(nospeech,5),"max_compression_ratio":round(compression,5),
           "devanagari_letter_ratio":round(ratio,5)},"human_reference_overwritten":False})
         if i%100==0: print(json.dumps({"processed":i,"total":len(rows),"accepted":len(accepted)}),flush=True)
