@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from research.teacher_student.build_teacher_consensus import (
@@ -50,7 +51,7 @@ class TeacherConsensusTests(unittest.TestCase):
             "--min-devanagari-ratio", "0.45",
             "--min-accepted", str(min_accepted),
         ]
-        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(open(root / "stdout.txt", "w", encoding="utf-8")):
+        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
             main()
         rows = [
             json.loads(line)
