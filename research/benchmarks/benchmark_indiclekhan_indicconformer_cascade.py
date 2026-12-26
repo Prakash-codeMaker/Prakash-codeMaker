@@ -219,7 +219,9 @@ def run_cascade(
                         waveform.size,
                         offset + chunk.size,
                     ) / 16.0
-                    first_estimated_ms = elapsed_audio_ms + first_compute_ms
+                    # Include every earlier chunk's processing time, not just the
+                    # call that happened to emit the first non-empty hypothesis.
+                    first_estimated_ms = elapsed_audio_ms + (time.perf_counter() - start) * 1000.0
                 sequence += 1
                 if end:
                     online_final = str(result.get("online_final_text") or "")
@@ -317,7 +319,7 @@ def run_cascade(
         "p50_clip_compute_wall_ms": percentile(total_clip_wall, 50),
         "p95_clip_compute_wall_ms": percentile(total_clip_wall, 95),
         "overall_compute_rtf": sum(total_clip_wall) / max(1.0, audio_seconds * 1000.0),
-        "timing_note": "Audio chunks are fed immediately rather than wall-clock paced; estimated first token adds the chunk accumulation time to measured first partial compute; no network buffering included.",
+        "timing_note": "Audio chunks are fed immediately rather than wall-clock paced; estimated first token adds cumulative audio-arrival time to total per-utterance processing elapsed up to the first partial, including all preceding chunks; no network buffering included.",
         "audio_persisted": False,
         "prediction_file": str(predictions_path),
         "interpretation": "Online model provides initial/final streaming transcript; offline IndicConformer rewrites the final transcript at end-of-utterance. This is a two-stage cascade benchmark, not a SOVEREIGN-trained result.",
