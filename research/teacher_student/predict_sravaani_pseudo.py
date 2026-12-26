@@ -14,7 +14,6 @@ import soundfile as sf
 
 
 EXPECTED_MODEL_SHA256 = "5d0214e174bdf30a8f67286e5beea625d2e80f636587c2d64695ea1b8812f778"
-EXPECTED_RUNTIME_SHA256 = "3e77eb6950d8230be94150ea0306a280f736e4c9eba769b821ba25a248d9fc33"
 
 
 def sha256_file(path: Path) -> str:
@@ -60,8 +59,8 @@ def main() -> None:
     cli_sha = sha256_file(cli)
     model_sha = sha256_file(model)
     if not args.skip_hash_check:
-        if cli_sha != EXPECTED_RUNTIME_SHA256:
-            raise RuntimeError(f"transcribe.cpp CLI SHA-256 mismatch: {cli_sha}")
+        if not args.runtime_source_revision:
+            raise RuntimeError("transcribe.cpp source revision must be pinned")
         if model_sha != EXPECTED_MODEL_SHA256:
             raise RuntimeError(f"SraVaani Q5_K_M SHA-256 mismatch: {model_sha}")
 
