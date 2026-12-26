@@ -49,3 +49,14 @@ Full diagnostic and data plan: [V024_DIAGNOSTIC_AND_INDIC_ASR_DATA_PLAN_2026-12-
 - Qwen CPU runs 51899133769 and 51899470894 had reached inference but had not produced final reports at the last check. These are earlier commits. The current Qwen source disables remote custom code and its workflow is manual-dispatch only.
 - SraVaani 1.5 remains gated; no access approval has been detected. IndicConformer, Kathbath, Shrutilipi and IndicVoices also require gated access. Do not bypass those gates or assume a license tag resolves all upstream terms.
 - The long-running v0.24/v0.25/Qwen workflows are now manual-dispatch only to prevent further accidental duplicate jobs.
+
+
+## v0.25.3 pseudo-label pipeline correction — 26 December 2026
+
+Run 51897579405 completed FLEURS/Common Voice exports and pinned Whisper teacher conversion. Its pseudo-label generator transcribed 729 train-only Common Voice audio clips (4,093.944 seconds of audio). The next merge step failed because it indexed raw JSONL text lines as dictionaries rather than parsing each with `json.loads`. No student training or held-out evaluation occurred, so no v0.25 student score exists.
+
+Investigation also found the Devanagari script-ratio diagnostic counted combining marks in its numerator but only alphabetic characters in its denominator, permitting ratios above 1.0. This metric was invalid. The current branch corrects the numerator, validates all ratios are in [0, 1], checks producer/manifest row counts, and rejects duplicate sample IDs.
+
+Local package 0.25.3: 57/57 tests passed; compileall passed. Full failure and fix notes: [V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md](V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md).
+
+Corrected CPU run queued: [51902529671](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902529671). Earlier attempts [51902171439](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902171439) and [51902218258](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902218258) use earlier commits and must be assessed separately. No v0.25 accuracy claim is made until a student checkpoint and held-out reports exist.
