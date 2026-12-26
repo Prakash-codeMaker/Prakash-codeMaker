@@ -9,7 +9,7 @@ replays chunks after the last committed utterance boundary.
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from threading import RLock
+from threading import BoundedSemaphore, RLock
 from typing import Protocol
 import sqlite3
 import time
@@ -58,6 +58,7 @@ class SessionConfig:
     max_active_sessions: int = 32
     max_audio_amplitude: float = 1.0
     worker_lease_seconds: float = 60.0
+    max_parallel_inference: int = 1
 
 
 @dataclass
@@ -420,6 +421,11 @@ class StreamingSessionManager:
         self.config = config or SessionConfig()
         if self.config.worker_lease_seconds <= 0:
             raise ValueError("worker_lease_seconds must be positive")
+        if self.config.max_parallel_inference < 1:
+            raise ValueError("max_parallel_inference must be positive")
+        # Bound CPU inference independently of the ASGI thread-pool size.
+        # The model's own intra-op threads are configured separately.
+        self._inference_slots = BoundedSemaphore(self.config.max_parallel_inference)
         self._owner_id = uuid.uuid4().hex
         self._sessions: dict[str, _RuntimeSession] = {}
         self._lock = RLock()
@@ -515,6 +521,18 @@ class StreamingSessionManager:
             raise SessionError(f"session is not active in this worker: {session_id}")
         return runtime
 
+    def _transcribe_with_slot(self, backend: RecognizerBackend, waveform: np.ndarray) -> str:
+        with self._inference_slots:
+            return backend.transcribe(waveform)
+
+    def _accept_chunk_with_slot(self, stream: object, waveform: np.ndarray) -> str:
+        with self._inference_slots:
+            return self.backend.accept_chunk(stream, waveform)
+
+    def _finalize_with_slot(self, stream: object) -> str:
+        with self._inference_slots:
+            return self.backend.finalize(stream)
+
     @staticmethod
     def _stable_prefix(previous: str, current: str) -> str:
         left, right = previous.split(), current.split()
@@ -586,14 +604,14 @@ class StreamingSessionManager:
                 if runtime.backend_state is None:
                     raise SessionError("online recognizer stream is missing")
                 started = time.perf_counter()
-                partial = self.backend.accept_chunk(runtime.backend_state, chunk)
+                partial = self._accept_chunk_with_slot(runtime.backend_state, chunk)
                 partial_latency_ms = (time.perf_counter() - started) * 1000.0
                 stable = self._stable_prefix(runtime.previous_partial, partial)
                 runtime.previous_partial = partial
                 runtime.samples_at_last_partial = runtime.buffer.size
             elif should_decode_offline:
                 started = time.perf_counter()
-                partial = self.backend.transcribe(runtime.buffer)
+                partial = self._transcribe_with_slot(self.backend, runtime.buffer)
                 partial_latency_ms = (time.perf_counter() - started) * 1000.0
                 stable = self._stable_prefix(runtime.previous_partial, partial)
                 runtime.previous_partial = partial
@@ -612,24 +630,24 @@ class StreamingSessionManager:
                         raise SessionError("online recognizer stream is missing")
                     if self.final_backend is not None:
                         online_started = time.perf_counter()
-                        online_final_text = self.backend.finalize(runtime.backend_state)
+                        online_final_text = self._finalize_with_slot(runtime.backend_state)
                         online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
                         refine_started = time.perf_counter()
-                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
                         final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
                     else:
-                        final_text = self.backend.finalize(runtime.backend_state)
+                        final_text = self._finalize_with_slot(runtime.backend_state)
                         online_final_text = final_text
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 else:
                     if self.final_backend is not None:
-                        online_final_text = self.backend.transcribe(runtime.buffer)
+                        online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                         refine_started = time.perf_counter()
                         final_text = self.final_backend.transcribe(runtime.buffer)
                         final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
                     else:
-                        final_text = self.backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
                         online_final_text = final_text
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 final_latency_ms = (time.perf_counter() - started) * 1000.0
