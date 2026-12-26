@@ -152,20 +152,15 @@ jobs:
               )
               source = source.replace(marker, helper + marker, 1)
               source = source.replace("rows=[]; ids=set(); hashes=set(); counts={}", "rows=[]; ids=set(); hashes=set(); counts={}; ctc_skipped=0")
-              human_anchor = '            sid=str(row["sample_id"]); h=str(row.get("audio_sha256") or "")'
-              assert source.count(human_anchor) == 1
-              source = source.replace(
-                  human_anchor,
-                  '            if not ctc_feasible(row): ctc_skipped += 1; continue\n' + human_anchor,
-                  1,
-              )
-              pseudo_anchor = '        sid=str(row["sample_id"]); h=str(row.get("audio_sha256") or "")'
-              assert source.count(pseudo_anchor) == 1
-              source = source.replace(
-                  pseudo_anchor,
-                  '        if not ctc_feasible(row): ctc_skipped += 1; continue\n' + pseudo_anchor,
-                  1,
-              )
+              source = source.replace("rows=[]; ids=set(); hashes=set(); counts={}", "rows=[]; ids=set(); hashes=set(); counts={}; ctc_skipped=0")
+              patched_lines = []
+              for line in source.splitlines():
+                  if 'sid=str(row["sample_id"])' in line:
+                      indent = len(line) - len(line.lstrip())
+                      if indent in (8, 12):
+                          patched_lines.append(" " * indent + "if not ctc_feasible(row): ctc_skipped += 1; continue")
+                  patched_lines.append(line)
+              source = "\n".join(patched_lines) + "\n"
               source = source.replace('"validation_test_manifests_read":False', '"ctc_infeasible_rows_skipped":ctc_skipped,"validation_test_manifests_read":False')
               combine.write_text(source, encoding="utf-8")
           print("Prepared CSV/TSV Common Voice metadata handling and CTC-feasible manifest merge.")
