@@ -271,9 +271,17 @@ def run_batch(encoder, head, batch, device, ctc_loss, train: bool):
     logits = head(hidden)
     output_lengths = encoder._get_feat_extract_output_lengths(attention_mask.sum(dim=-1)).to(dtype=torch.long)
     target_lengths = batch["target_lengths"]
-    if torch.any(output_lengths.cpu() < target_lengths):
-        raise ValueError("CTC-infeasible XLS-R batch: output frames are fewer than target graphemes")
     targets = batch["targets"]
+    for index in range(targets.shape[0]):
+        length = int(target_lengths[index])
+        target = targets[index, :length]
+        repeats = int((target[1:] == target[:-1]).sum().item()) if length > 1 else 0
+        required_frames = length + repeats
+        if int(output_lengths[index].item()) < required_frames:
+            raise ValueError(
+                "CTC-infeasible XLS-R batch: output frames "
+                f"{int(output_lengths[index].item())} < required {required_frames}"
+            )
     flat_targets = torch.cat([
         targets[index, :int(target_lengths[index])].to(dtype=torch.long)
         for index in range(targets.shape[0])
@@ -468,8 +476,6 @@ def main() -> None:
 
     train_rows = read_jsonl(args.train_manifest)
     valid_rows = read_jsonl(args.valid_manifest)
-    fleurs_test_rows = read_jsonl(args.fleurs_test_manifest)
-    commonvoice_test_rows = read_jsonl(args.commonvoice_test_manifest)
     data_audit = validate_training_manifest(train_rows)
     train_vocab = GraphemeVocabulary.from_training_rows(train_rows)
 
@@ -582,6 +588,9 @@ def main() -> None:
     if not checkpoint_path.is_file():
         raise RuntimeError("No XLS-R adapter checkpoint was produced")
     runtime_total = time.perf_counter() - started
+    # Held-out reference manifests are opened only after training and best-checkpoint selection.
+    fleurs_test_rows = read_jsonl(args.fleurs_test_manifest)
+    commonvoice_test_rows = read_jsonl(args.commonvoice_test_manifest)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     for name, value in checkpoint["encoder_trainable_state"].items():
         current = dict(encoder.named_parameters()).get(name)
