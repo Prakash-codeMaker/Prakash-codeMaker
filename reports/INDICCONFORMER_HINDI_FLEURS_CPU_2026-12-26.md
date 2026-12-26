@@ -12,8 +12,8 @@ Run [51903011137](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions
 | Character error rate (CER) | **7.3321%** |
 | Word errors / reference words | 597 / 5,076 |
 | Character errors / reference graphemes | 847 / 11,552 |
-| Model size (ONNX + tokens) | 131.14 MB |
-| Peak process RSS | 699.41 MB |
+| Model size (ONNX + tokens) | 131.14 MiB |
+| Peak process RSS | 699.41 MiB |
 | CPU | 2 threads |
 | Precision / runtime | INT8 ONNX / sherpa-onnx CPU |
 | Overall real-time factor | 0.07039 |
@@ -39,7 +39,7 @@ This is a third-party format conversion of an existing MIT checkpoint, not SOVER
 
 | System | WER | CER | Footprint | Notes |
 |---|---:|---:|---:|---|
-| SOVEREIGN v0.24 | 89.8542% | 66.2136% | 2.399 MB | Random-init dense CTC student |
+| SOVEREIGN v0.24 | 89.8542% | 66.2136% | 2.399 MiB | Random-init dense CTC student |
 | Kalam-tiny | 16.96% | 11.82% | 43.41 MiB | Previously measured on the same 200 clips |
 | Whisper-small-Hindi | 20.02% | 11.80% | Not recorded here | Previously measured on the same 200 clips |
 | **IndicConformer Hindi INT8** | **11.7612%** | **7.3321%** | **131.14 MB** | This run, same ordered 200-clip IDs |
