@@ -59,6 +59,7 @@ Lower WER/CER is better. SOVEREIGN v0.24 has only 622,965 parameters. Qwen's mod
 - FP32, native Transformers, CPU, two threads, zero inference failures.
 - Timing includes FLAC read, resampling, log-mel feature generation and model forward; excludes process startup and CSV writing.
 - Artifact: `sovereign-qwen3-asr-0-6b-fleurs-cpu`, ID `17894980476`.
+- Test manifest ordered sample-ID SHA-256 equals the IndicConformer run: `8d68e27227ab6ee11cf87f175a5123f882bfdb4d7065d0d7125ae1edfba51911`.
 
 The two CPU latency measurements have different documented timing boundaries and different frontends. Treat the WER/CER comparison as controlled by the same test IDs and evaluator; treat latency as indicative only until both systems are wrapped in the same timing harness.
 
