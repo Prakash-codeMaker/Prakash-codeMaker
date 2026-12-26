@@ -95,7 +95,7 @@ jobs:
               audio_overlap = sorted(train_audio & valid_audio)
               audio_identity_complete = len(train_audio) == len(train) and len(valid_audio) == len(valid)
               audio_disjoint = (len(audio_overlap) == 0) if audio_identity_complete else None
-              no_confirmed_leakage = len(speaker_overlap) == 0 and audio_disjoint is not False
+              no_confirmed_leakage = len(speaker_overlap) == 0 and audio_disjoint is True
               fully_disjoint = speaker_disjoint is True and audio_disjoint is True
               return {
                   "train_records": len(train),
