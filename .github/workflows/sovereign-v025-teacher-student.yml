@@ -1,4 +1,5 @@
 name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
+# Dual-teacher path: Whisper + IndicConformer consensus; train/validation audio hashes must be complete and disjoint.
 on:
   push:
     branches: [sovereign-fleurs-cpu-pilot]
