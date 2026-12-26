@@ -44,10 +44,12 @@ jobs:
           p = root / "sovereign" / "text.py"
           source = p.read_text(encoding="utf-8")
           if "def ctc_units(" not in source:
-              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\\n"
+              import re
+              match = re.search(r"(?m)^def edit_distance\(", source)
+              if match is None:
+                  raise RuntimeError("Could not locate shared edit_distance utility for tokenizer compatibility patch")
               patch = "def ctc_units(text: str) -> list[str]:" + chr(10) + "    return list(normalize_text(text))" + chr(10) * 3
-              assert source.count(marker) == 1
-              source = source.replace(marker, patch + marker)
+              source = source[:match.start()] + patch + source[match.start()]
               p.write_text(source, encoding="utf-8")
           print("Shared evaluator tokenizer compatibility patch applied.")
           PY
@@ -74,7 +76,7 @@ jobs:
           from pathlib import Path
           p = Path(os.environ["RUNNER_TEMP"]) / "fleurs" / "test.jsonl"
           rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
-          digest = hashlib.sha256("\\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
+          digest = hashlib.sha256("\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
           if len(rows) != 200:
               raise SystemExit(f"Expected exactly 200 test rows, found {len(rows)}")
           print(json.dumps({"test_rows":len(rows),"sample_id_sequence_sha256":digest,"dataset_revision":"70bb2e84b976b7e960aa89f1c648e09c59f894dd"}))
@@ -161,8 +163,8 @@ jobs:
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
               with open(summary, "a", encoding="utf-8") as handle:
-                  handle.write("\\n".join(lines) + "\\n")
-          print("\\n".join(lines))
+                  handle.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
           PY
 
       - name: Upload predictions and reports (no audio or weights)
