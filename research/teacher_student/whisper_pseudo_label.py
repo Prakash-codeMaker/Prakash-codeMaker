@@ -44,7 +44,7 @@ def main():
         if avg<a.min_avg_logprob: rejected["logprob"]+=1; continue
         if nospeech>a.max_no_speech_probability: rejected["no_speech"]+=1; continue
         if compression>a.max_compression_ratio: rejected["compression"]+=1; continue
-        devanagari=sum("\\u0900"<=ch<="\\u097f" for ch in text)
+        devanagari=sum(ch.isalpha() and 0x0900 <= ord(ch) <= 0x097F for ch in text)
         letters=sum(ch.isalpha() for ch in text)
         ratio=devanagari/max(1,letters)
         if letters and ratio<0.45: rejected["script"]+=1; continue
