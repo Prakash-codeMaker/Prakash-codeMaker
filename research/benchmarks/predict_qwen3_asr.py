@@ -49,7 +49,7 @@ def main() -> None:
     model = AutoModelForMultimodalLM.from_pretrained(
         str(model_path),
         torch_dtype=torch.float32,
-        trust_remote_code=True,
+        trust_remote_code=False,
     )
     model.to("cpu")
     model.eval()

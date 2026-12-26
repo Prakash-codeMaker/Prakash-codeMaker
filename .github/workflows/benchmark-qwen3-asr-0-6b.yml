@@ -1,10 +1,5 @@
 name: SOVEREIGN Hindi FLEURS benchmark - Qwen3-ASR 0.6B CPU
 on:
-  push:
-    branches: [sovereign-fleurs-cpu-pilot]
-    paths:
-      - ".github/workflows/benchmark-qwen3-asr-0-6b.yml"
-      - "research/benchmarks/predict_qwen3_asr.py"
   workflow_dispatch:
 
 permissions:
