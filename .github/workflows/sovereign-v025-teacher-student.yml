@@ -1,0 +1,359 @@
+name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
+on:
+  push:
+    branches: [sovereign-fleurs-cpu-pilot]
+    paths:
+      - ".github/workflows/sovereign-v025-teacher-student.yml"
+      - "research/teacher_student/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  teacher_student:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install free CPU speech runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install torch==2.10.0+cpu torchaudio==2.10.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          python -m pip install numpy soundfile regex datasets==3.6.0 huggingface_hub
+          python -m pip install "faster-whisper==1.1.1" "transformers==5.16.1"
+
+      - name: Reassemble SOVEREIGN source and apply v0.24-v0.25 code changes
+        run: |
+          mkdir -p "$RUNNER_TEMP/sovereign"
+          cat research/archive_parts_fixed/part_*.b64 > "$RUNNER_TEMP/sovereign.tar.gz.b64"
+          base64 --decode "$RUNNER_TEMP/sovereign.tar.gz.b64" > "$RUNNER_TEMP/sovereign.tar.gz"
+          gzip -t "$RUNNER_TEMP/sovereign.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sovereign.tar.gz" -C "$RUNNER_TEMP/sovereign"
+          export SOVEREIGN_ROOT="$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23"
+          python - "$SOVEREIGN_ROOT" <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path(sys.argv[1])
+          text_path = root / "sovereign" / "text.py"
+          text = text_path.read_text(encoding="utf-8")
+          if "def ctc_units(" not in text:
+              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\n"
+              helper = (
+                  "def ctc_units(text: str) -> list[str]:\n"
+                  "    return list(normalize_text(text))\n\n\n"
+              )
+              assert text.count(marker) == 1
+              text = text.replace(marker, helper + marker)
+              text = text.replace("symbols.update(graphemes(text))", "symbols.update(ctc_units(text))")
+              text = text.replace("self.to_id.get(x, 1) for x in graphemes(text)", "self.to_id.get(x, 1) for x in ctc_units(text)")
+              text_path.write_text(text, encoding="utf-8")
+
+          train_path = root / "sovereign" / "train.py"
+          train = train_path.read_text(encoding="utf-8")
+          train = train.replace(
+              "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, graphemes",
+              "from sovereign.text import CharacterVocabulary, ctc_greedy_decode, ctc_units, graphemes",
+          )
+          train = train.replace(
+              'for row in train_rows for symbol in graphemes(row["text"])',
+              'for row in train_rows for symbol in ctc_units(row["text"])',
+          )
+          train = train.replace(
+              'for row in valid_rows for symbol in graphemes(row["text"])',
+              'for row in valid_rows for symbol in ctc_units(row["text"])',
+          )
+
+          audio_path = root / "sovereign" / "audio.py"
+          audio = audio_path.read_text(encoding="utf-8")
+          old_item = '"teacher_agreement_score": row.get("teacher_agreement_score"),'
+          assert audio.count(old_item) == 1
+          audio = audio.replace(old_item, old_item + '\n            "teacher_confidence": row.get("teacher_confidence"),')
+          old_collate = '"teacher_agreement_scores": [item.get("teacher_agreement_score") for item in batch],'
+          assert audio.count(old_collate) == 1
+          audio = audio.replace(old_collate, old_collate + '\n        "teacher_confidence_scores": [item.get("teacher_confidence") for item in batch],')
+          audio_path.write_text(audio, encoding="utf-8")
+
+          old_source = 'if source == "teacher_consensus":'
+          assert train.count(old_source) == 1
+          train = train.replace(old_source, 'if source in {"teacher_consensus", "teacher_pseudo"}:')
+          old_weight = 'batch.get("teacher_agreement_scores", [None] * len(batch["sample_ids"]))'
+          assert train.count(old_weight) == 1
+          train = train.replace(old_weight, 'batch.get("teacher_confidence_scores", batch.get("teacher_agreement_scores", [None] * len(batch["sample_ids"])))')
+          old_human_count = '"human_label_records": sum(row.get("label_source", "human") != "teacher_consensus" for row in train_rows),'
+          assert train.count(old_human_count) == 1
+          train = train.replace(
+              old_human_count,
+              '"human_label_records": sum(row.get("label_source", "human") not in {"teacher_consensus", "teacher_pseudo"} for row in train_rows),\n        "teacher_pseudo_records": sum(row.get("label_source") == "teacher_pseudo" for row in train_rows),',
+          )
+          train_path.write_text(train, encoding="utf-8")
+
+          merge_path = root / "sovereign" / "merge_pseudo.py"
+          merge = merge_path.read_text(encoding="utf-8")
+          old_label = 'merged["label_source"] = "teacher_consensus"'
+          assert merge.count(old_label) == 1
+          merge = merge.replace(old_label, 'merged["label_source"] = pseudo.get("label_source", "teacher_consensus")')
+          old_agreement = 'merged["teacher_agreement_score"] = pseudo.get("agreement_score")'
+          assert merge.count(old_agreement) == 1
+          merge = merge.replace(
+              old_agreement,
+              old_agreement + '\n        merged["teacher_confidence"] = pseudo.get("teacher_confidence", pseudo.get("agreement_score"))\n        merged["teacher_confidence_details"] = pseudo.get("confidence_details", {})\n        merged["teacher_model_revision"] = pseudo.get("model_revision")\n        merged["teacher_model_license"] = pseudo.get("model_license")',
+          )
+          merge_path.write_text(merge, encoding="utf-8")
+          pseudo_path = root / "sovereign" / "pseudo_label.py"
+          pseudo_source = Path("research/teacher_student/whisper_pseudo_label.py").read_text(encoding="utf-8")
+          pseudo_lines = []
+          for line in pseudo_source.splitlines():
+              if "devanagari=sum(" in line:
+                  line = "        devanagari=sum(0x0900 <= ord(ch) <= 0x097F for ch in text)"
+              pseudo_lines.append(line)
+          pseudo_path.write_text("\n".join(pseudo_lines) + "\n", encoding="utf-8")
+          print("Applied v0.24 codepoint CTC and v0.25 confidence-weighted single-teacher pseudo-label changes.")
+          PY
+          echo "SOVEREIGN_ROOT=$SOVEREIGN_ROOT" >> "$GITHUB_ENV"
+
+      - name: Patch Common Voice metadata delimiter and CTC-safe training-manifest merge
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          exporter = Path("research/teacher_student/export_commonvoice.py")
+          source = exporter.read_text(encoding="utf-8")
+          start = source.index("def metadata(path: Path):")
+          end = source.index("\ndef export_human", start)
+          replacement = (
+              "def metadata(path: Path):\n"
+              "    delimiter = ',' if path.suffix.lower() == '.csv' else chr(9)\n"
+              "    with path.open('r', encoding='utf-8-sig', newline='') as f:\n"
+              "        return list(csv.DictReader(f, delimiter=delimiter))\n"
+              "\n"
+          )
+          source = source[:start] + replacement + source[end + 1:]
+          exporter.write_text(source, encoding="utf-8")
+
+          combine = Path("research/teacher_student/combine_training.py")
+          source = combine.read_text(encoding="utf-8")
+          if "def ctc_feasible(" not in source:
+              source = source.replace(
+                  "import argparse,json",
+                  "import argparse,json,math\nfrom sovereign.text import ctc_units",
+              )
+              marker = "def main():"
+              helper = (
+                  "def ctc_feasible(row):\n"
+                  "    duration = float(row.get('duration_seconds') or 0.0)\n"
+                  "    if duration <= 0: return False\n"
+                  "    frames = int(math.ceil(duration * 100.0))\n"
+                  "    output_frames = int(math.ceil(math.ceil(frames / 2) / 2))\n"
+                  "    units = ctc_units(str(row.get('text') or ''))\n"
+                  "    repeats = sum(a == b for a, b in zip(units, units[1:]))\n"
+                  "    return output_frames >= len(units) + repeats\n\n"
+              )
+              source = source.replace(marker, helper + marker, 1)
+              source = source.replace("rows=[]; ids=set(); hashes=set(); counts={}", "rows=[]; ids=set(); hashes=set(); counts={}; ctc_skipped=0")
+              human_anchor = '            sid=str(row["sample_id"]); h=str(row.get("audio_sha256") or "")'
+              assert source.count(human_anchor) == 1
+              source = source.replace(
+                  human_anchor,
+                  '            if not ctc_feasible(row): ctc_skipped += 1; continue\n' + human_anchor,
+                  1,
+              )
+              pseudo_anchor = '        sid=str(row["sample_id"]); h=str(row.get("audio_sha256") or "")'
+              assert source.count(pseudo_anchor) == 1
+              source = source.replace(
+                  pseudo_anchor,
+                  '        if not ctc_feasible(row): ctc_skipped += 1; continue\n' + pseudo_anchor,
+                  1,
+              )
+              source = source.replace('"validation_test_manifests_read":False', '"ctc_infeasible_rows_skipped":ctc_skipped,"validation_test_manifests_read":False')
+              combine.write_text(source, encoding="utf-8")
+          print("Prepared CSV/TSV Common Voice metadata handling and CTC-feasible manifest merge.")
+          PY
+
+      - name: Install SOVEREIGN v0.25 training and evaluation package
+        run: |
+          python -m pip install -e "$SOVEREIGN_ROOT" --no-deps --no-build-isolation
+          python - <<'PY'
+          import torch
+          from sovereign.architectures import create_model
+          from sovereign.text import CharacterVocabulary
+          vocab = CharacterVocabulary.from_texts(["नमस्ते भारत"])
+          assert vocab.decode(vocab.encode("नमस्ते")) == "नमस्ते"
+          assert len(vocab.tokens) < 32
+          torch.set_num_threads(2)
+          model = create_model("dense", vocab_size=len(vocab.tokens), dim=48, layers=1, heads=4, dropout=0.0)
+          logits, out_lengths = model(torch.randn(2,40,80), torch.tensor([40,32]))
+          assert tuple(logits.shape) == (2,10,len(vocab.tokens))
+          logits.sum().backward()
+          from sovereign.train import ctc_sample_weights
+          assert torch.allclose(ctc_sample_weights(["human","teacher_pseudo"],[None,0.8],pseudo_label_weight=0.25),torch.tensor([1.0,0.2]))
+          print("SOVEREIGN v0.25 CTC, confidence weighting, and forward/backward smoke checks passed.")
+          PY
+
+      - name: Export pinned Hindi FLEURS train, validation and sealed test
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("research/fleurs_pilot/export_fleurs.py")
+          source = path.read_text(encoding="utf-8")
+          old = 'info = HfApi().dataset_info("google/fleurs", revision="main")'
+          new = 'info = HfApi().dataset_info("google/fleurs", revision="70bb2e84b976b7e960aa89f1c648e09c59f894dd")'
+          assert old in source
+          path.write_text(source.replace(old,new),encoding="utf-8")
+          PY
+          python research/fleurs_pilot/export_fleurs.py --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1200 --validation-limit 256 --test-limit 200
+          echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
+
+      - name: Export Common Voice CC0 Hindi human train, audio-only train, sealed test
+        run: |
+          python research/teacher_student/export_commonvoice.py --output-dir "$RUNNER_TEMP/commonvoice" --max-train-human 1000 --max-train-unlabelled 800 --max-test 1000
+          echo "COMMONVOICE_ROOT=$RUNNER_TEMP/commonvoice" >> "$GITHUB_ENV"
+
+      - name: Download and convert pinned Apache-2.0 Hindi Whisper teacher
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+
+          repo_id = "zindagi-technologies/whisper-small-hindi"
+          revision = "292b4b1b11fb7383405f269834b78a3ba19a03f5"
+          info = HfApi().model_info(repo_id, revision=revision)
+          declared = getattr(info.card_data, "license", None) if info.card_data else None
+          if str(declared).lower() != "apache-2.0":
+              raise RuntimeError(f"Expected Apache-2.0 model card; found {declared!r}")
+          model_path = snapshot_download(repo_id=repo_id, revision=revision)
+          config_path = Path(model_path) / "processor_config.json"
+          processor_config = json.loads(config_path.read_text(encoding="utf-8"))
+          feature_config = processor_config.get("feature_extractor")
+          if not isinstance(feature_config, dict):
+              raise RuntimeError("Publisher processor_config.json has no feature_extractor object")
+          required = {"feature_extractor_type","feature_size","hop_length","n_fft","sampling_rate"}
+          missing = sorted(required - set(feature_config))
+          if missing:
+              raise RuntimeError(f"Publisher feature extractor config missing fields: {missing}")
+          (Path(model_path) / "preprocessor_config.json").write_text(json.dumps(feature_config,indent=2),encoding="utf-8")
+          temp = Path(os.environ["RUNNER_TEMP"])
+          (temp / "zindagi_model_path.txt").write_text(model_path,encoding="utf-8")
+          (temp / "zindagi_model_info.json").write_text(json.dumps({
+              "repo_id":repo_id,"revision":revision,"license":declared,
+              "model_card_source_dataset":"AI4Bharat Kathbath; review the model card for upstream data obligations"
+          },indent=2),encoding="utf-8")
+          print(json.dumps({"repo_id":repo_id,"revision":revision,"license":declared,"snapshot_path":model_path}))
+          PY
+          MODEL_PATH="$(cat "$RUNNER_TEMP/zindagi_model_path.txt")"
+          ct2-transformers-converter --model "$MODEL_PATH" --output_dir "$RUNNER_TEMP/zindagi-whisper-ct2" --quantization int8 --copy_files tokenizer.json preprocessor_config.json
+          du -sh "$RUNNER_TEMP/zindagi-whisper-ct2"
+
+      - name: Generate confidence-filtered pseudo-labels from train-only audio
+        run: |
+          MODEL_PATH="$(cat "$RUNNER_TEMP/zindagi_model_path.txt")"
+          python -m sovereign.pseudo_label             --manifest "$COMMONVOICE_ROOT/common_voice_train_unlabelled.jsonl"             --model-path "$RUNNER_TEMP/zindagi-whisper-ct2"             --output "$RUNNER_TEMP/results/common_voice_train_pseudo_labels.jsonl"             --model-id "zindagi-technologies/whisper-small-hindi"             --model-revision "292b4b1b11fb7383405f269834b78a3ba19a03f5"             --model-license "Apache-2.0"             --rights-reviewed --distillation-permitted --cpu-threads 2
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "results" / "common_voice_train_pseudo_labels.report.json").read_text(encoding="utf-8"))
+          accepted = int(report.get("accepted_pseudo_labels", 0))
+          if accepted < 20:
+              raise SystemExit(f"Only {accepted} pseudo-labels passed filters; refusing a meaningless teacher-student run.")
+          print(json.dumps({"accepted_pseudo_labels": accepted, "acceptance_rate": report.get("acceptance_rate")}))
+          PY
+          python -m sovereign.merge_pseudo             --unlabelled-manifest "$COMMONVOICE_ROOT/common_voice_train_unlabelled.jsonl"             --pseudo-labels "$RUNNER_TEMP/results/common_voice_train_pseudo_labels.jsonl"             --output "$RUNNER_TEMP/commonvoice/common_voice_train_pseudo_merged.jsonl"             --rights-reviewed
+
+      - name: Build combined human plus low-weight pseudo-label training manifest
+        run: |
+          python research/teacher_student/combine_training.py             --human-manifest "$FLEURS_ROOT/train.jsonl"             --human-manifest "$COMMONVOICE_ROOT/common_voice_train_human.jsonl"             --pseudo-manifest "$COMMONVOICE_ROOT/common_voice_train_pseudo_merged.jsonl"             --output "$RUNNER_TEMP/commonvoice/combined_v025_train.jsonl"
+
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "commonvoice" / "combined_v025_train.report.json").read_text(encoding="utf-8"))
+          if int(report.get("teacher_pseudo_records", 0)) < 20:
+              raise SystemExit("Combined training manifest contains fewer than 20 accepted teacher pseudo-labels.")
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Train compact SOVEREIGN student on human and filtered pseudo labels
+        run: |
+          sovereign-train             --train-manifest "$COMMONVOICE_ROOT/combined_v025_train.jsonl"             --valid-manifest "$FLEURS_ROOT/validation.jsonl"             --output-dir "$RUNNER_TEMP/runs/v025_teacher_student"             --architecture dense --epochs 5 --batch-size 4 --layers 4 --dim 128 --heads 4             --grad-accumulation 1 --max-train-batches 150 --max-valid-batches 64             --learning-rate 0.0006 --pseudo-label-weight 0.25 --threads 2 --seed 42
+
+      - name: Evaluate student on sealed FLEURS Hindi test subset
+        run: |
+          sovereign-predict             --checkpoint "$RUNNER_TEMP/runs/v025_teacher_student/best.pt"             --manifest "$FLEURS_ROOT/test.jsonl"             --output "$RUNNER_TEMP/results/v025_fleurs_test_predictions.csv"             --model-id "sovereign-svaragrid-v0.25-cv-teacher-student"             --batch-size 1 --threads 2
+          sovereign-evaluate             --reference "$FLEURS_ROOT/test.jsonl"             --predictions "$RUNNER_TEMP/results/v025_fleurs_test_predictions.csv"             --output "$RUNNER_TEMP/results/v025_fleurs_test_report.json"             --bootstrap-reps 0 --require-complete
+
+      - name: Evaluate student and teacher on separate Common Voice Hindi test subset
+        run: |
+          sovereign-predict             --checkpoint "$RUNNER_TEMP/runs/v025_teacher_student/best.pt"             --manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --output "$RUNNER_TEMP/results/v025_common_voice_test_student_predictions.csv"             --model-id "sovereign-svaragrid-v0.25-cv-teacher-student"             --batch-size 1 --threads 2
+          sovereign-evaluate             --reference "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --predictions "$RUNNER_TEMP/results/v025_common_voice_test_student_predictions.csv"             --output "$RUNNER_TEMP/results/v025_common_voice_test_student_report.json"             --bootstrap-reps 0 --require-complete
+          python research/teacher_student/predict_zindagi.py             --manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --model-path "$RUNNER_TEMP/zindagi-whisper-ct2"             --output "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv"             --model-id "zindagi-technologies/whisper-small-hindi"             --model-revision "292b4b1b11fb7383405f269834b78a3ba19a03f5"             --model-license "Apache-2.0" --threads 2
+          sovereign-evaluate             --reference "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --predictions "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv"             --output "$RUNNER_TEMP/results/zindagi_common_voice_test_report.json"             --bootstrap-reps 0 --require-complete
+
+      - name: Write experiment summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "results"
+          keys = [
+              "v025_fleurs_test_report.json",
+              "v025_common_voice_test_student_report.json",
+              "zindagi_common_voice_test_report.json",
+              "common_voice_train_pseudo_labels.report.json",
+          ]
+          report = {}
+          for name in keys:
+              path = root / name
+              if path.exists():
+                  report[name] = json.loads(path.read_text(encoding="utf-8"))
+          (root / "v025_experiment_summary.json").write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding="utf-8")
+          lines = [
+              "# SOVEREIGN v0.25 Hindi teacher-student CPU experiment",
+              "",
+              "- Teacher: zindagi-technologies/whisper-small-hindi, pinned revision 292b4b1b11fb7383405f269834b78a3ba19a03f5, Apache-2.0 declaration.",
+              "- Human data: Google FLEURS hi_in train and validation; Common Voice Hindi CC0 subset train/clips.",
+              "- Pseudo-label input: Common Voice Hindi train/audio only. No human-labelled row is pseudo-labelled.",
+              "- Held-out evaluation: FLEURS test and Common Voice test; neither was used for teacher pseudo-label generation or student training.",
+              "- Model: SvaraGrid dense CTC, random initialization; pseudo-label loss capped at 0.25 times teacher confidence.",
+              "- Audio files and converted teacher weights are intentionally excluded from the artifact.",
+              "- Per-row speaker IDs are unavailable; split sentinels are not speaker identities. No speaker-cluster confidence intervals are claimed.",
+              "- The pretrained Whisper teacher may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for that pretrained model.",
+              "",
+              "## Machine-readable reports",
+              json.dumps(report,ensure_ascii=False,indent=2),
+          ]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary,"a",encoding="utf-8") as f: f.write("\n".join(lines)+"\n")
+          print("\n".join(lines))
+          PY
+
+      - name: Upload student checkpoints, manifests and scores (not raw audio or teacher weights)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-v025-hindi-teacher-student
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/runs/v025_teacher_student/**
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/fleurs/*.jsonl
+            ${{ runner.temp }}/fleurs/*.json
+            ${{ runner.temp }}/commonvoice/*.jsonl
+            ${{ runner.temp }}/commonvoice/*.json
+            ${{ runner.temp }}/zindagi_model_info.json
