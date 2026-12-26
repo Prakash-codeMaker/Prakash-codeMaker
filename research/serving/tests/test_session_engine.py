@@ -26,6 +26,28 @@ class FakeBackend:
         return f"audio-{len(self.calls)}"
 
 
+class FakeOnlineBackend:
+    mode = "online_stateful_transducer"
+
+    def __init__(self):
+        self.created_streams = []
+        self.accepted_sample_counts = []
+
+    def create_stream(self):
+        stream = {"chunks": []}
+        self.created_streams.append(stream)
+        return stream
+
+    def accept_chunk(self, stream, waveform: np.ndarray) -> str:
+        samples = np.asarray(waveform, dtype=np.float32)
+        stream["chunks"].append(samples.copy())
+        self.accepted_sample_counts.append(int(samples.size))
+        return f"partial-{len(stream['chunks'])}"
+
+    def finalize(self, stream) -> str:
+        return f"final-{len(stream['chunks'])}"
+
+
 class StreamingSessionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -56,6 +78,43 @@ class StreamingSessionTests(unittest.TestCase):
         self.assertEqual(result["pending_utterance_seconds"], 0.0)
         self.assertEqual(result["final_transcript"], "audio-1")
         self.assertFalse(result["raw_audio_persisted"])
+
+    def test_stateful_backend_decodes_only_new_chunks_and_resets_per_utterance(self):
+        online = FakeOnlineBackend()
+        manager = StreamingSessionManager(
+            online,
+            self.journal,
+            SessionConfig(
+                max_chunk_seconds=1.0,
+                max_utterance_seconds=3.0,
+                partial_interval_seconds=0.5,
+                max_active_sessions=2,
+            ),
+        )
+        sid = manager.create_session()["session_id"]
+        first = manager.push_chunk(sid, 0, self.chunk())
+        self.assertEqual(first["backend_mode"], "online_stateful_transducer")
+        self.assertEqual(first["partial_text"], "partial-1")
+        result = manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["final_text"], "final-2")
+        self.assertEqual(result["last_committed_sequence"], 1)
+        self.assertEqual(online.accepted_sample_counts, [4_000, 4_000])
+        self.assertEqual(len(online.created_streams), 2)
+        self.assertEqual(len(online.created_streams[0]["chunks"]), 2)
+        self.assertEqual(len(online.created_streams[1]["chunks"]), 0)
+
+    def test_stateful_backend_resumes_with_fresh_stream_and_replayed_chunks(self):
+        online = FakeOnlineBackend()
+        manager = StreamingSessionManager(online, self.journal)
+        sid = manager.create_session()["session_id"]
+        manager.push_chunk(sid, 0, self.chunk(), end_of_utterance=True)
+        restarted = StreamingSessionManager(online, self.journal)
+        resume = restarted.resume_session(sid)
+        self.assertTrue(resume["replay_required"])
+        self.assertEqual(resume["resume_from_sequence"], 1)
+        result = restarted.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["final_text"], "final-1")
+        self.assertEqual(result["backend_mode"], "online_stateful_transducer")
 
     def test_duplicate_chunk_is_idempotent(self):
         sid = self.manager.create_session()["session_id"]
