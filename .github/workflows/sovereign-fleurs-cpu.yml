@@ -1,11 +1,6 @@
 name: SOVEREIGN v0.24 Hindi FLEURS CPU pilot
 
 on:
-  push:
-    branches: [sovereign-fleurs-cpu-pilot]
-    paths:
-      - ".github/workflows/sovereign-fleurs-cpu.yml"
-      - "research/**"
   workflow_dispatch:
 
 permissions:

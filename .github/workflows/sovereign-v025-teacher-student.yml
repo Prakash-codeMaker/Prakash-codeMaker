@@ -1,10 +1,5 @@
 name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
 on:
-  push:
-    branches: [sovereign-fleurs-cpu-pilot]
-    paths:
-      - ".github/workflows/sovereign-v025-teacher-student.yml"
-      - "research/teacher_student/**"
   workflow_dispatch:
 
 permissions:
