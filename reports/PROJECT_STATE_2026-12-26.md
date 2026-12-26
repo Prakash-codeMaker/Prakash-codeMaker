@@ -84,3 +84,39 @@ New implementation files:
 Implementation report: [V025_DUAL_TEACHER_CONSENSUS_2026-12-26.md](V025_DUAL_TEACHER_CONSENSUS_2026-12-26.md).
 
 Latest workflow: [51906903758](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51906903758). At the latest check it had started but was still installing CPU speech dependencies; no teacher inference, student checkpoint or v0.25 WER/CER result was available yet. Earlier runs from older commits had source-patching failures or stale/incomplete evaluation states and must not be used to claim a completed dual-teacher experiment.
+
+
+## Latest verified position — SraVaani reference and session-engine CI (26 December 2026)
+
+### Best directly measured Hindi CPU reference
+
+Run [51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312) completed successfully on the exact same pinned 200 Hindi FLEURS recordings used for IndicConformer and Qwen:
+
+- **SraVaani 1.0 Q5_K_M:** 10.7171% WER / 6.5443% CER.
+- SraVaani 1.0 Q8_0: 10.7171% WER / 6.5703% CER.
+- Q5 model file: 370.802 MiB; process peak RSS 810.508 MiB; p50 531.0 ms; p95 947.8 ms; overall RTF 0.047321; zero failures.
+- Q8 model file: 500.036 MiB; process peak RSS 938.570 MiB; p50 781.2 ms; p95 1,404.3 ms; overall RTF 0.069950; zero failures.
+- Q5 keeps the same WER as Q8 with slightly lower CER and lower model/RAM/latency costs.
+
+This is an unofficial quantization of ARTPARK-IISc SraVaani 1.0, not a SOVEREIGN-trained checkpoint. Retain ARTPARK-IISc/SPIRE Lab attribution. Full measured report: [SRAVAANI_1_0_GGUF_CPU_RESULTS_2026-12-26.md](SRAVAANI_1_0_GGUF_CPU_RESULTS_2026-12-26.md). Updated comparison: [HINDI_ASR_CPU_COMPARISON_2026-12-26.md](HINDI_ASR_CPU_COMPARISON_2026-12-26.md).
+
+### Stateful session foundation
+
+New implementation:
+- \`research/serving/session_engine.py\`: sequence-safe chunk ingestion, duplicate-safe retries, explicit utterance endpoints, partial hypotheses, SQLite transcript/cursor journal, session limits and restart/replay support.
+- \`research/serving/README.md\`: API and recovery contract.
+- \`research/serving/tests/test_session_engine.py\`: session behavior tests.
+
+CI run [51907889682](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51907889682) passed: compileall, restart-safe session tests, teacher-consensus tests and combined training-manifest provenance tests.
+
+Important limitation: current IndicConformer adapter uses offline CTC and re-decodes the active utterance for partial hypotheses. This is session orchestration, not native cached-state streaming. Do not claim Sarvam-like first-token latency until an online Conformer/RNN-T/TDT backend is implemented and measured. Raw PCM is kept in memory and is not persisted; transcript segments and cursors are journalled.
+
+### Current v0.25 dual-teacher experiment
+
+Latest run [51907470126](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51907470126) passed CPU dependency installation, dual-teacher/session regression tests, archived package smoke tests, and pinned FLEURS export. It was still exporting Common Voice CC0 human train, train-only audio-only and held-out test data at the latest status check. Later workflow version [51907798757](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51907798757) was pending behind the current experiment.
+
+No dual-teacher SOVEREIGN student checkpoint or v0.25 WER/CER has been verified. Do not use earlier failed/stale attempts as a student result. The new SraVaani score is teacher/reference performance, not SOVEREIGN student performance.
+
+### Competitive interpretation
+
+The best local open CPU reference in this experiment is SraVaani 1.0 Q5_K_M at 10.7171% WER. This does **not** establish that SOVEREIGN beats Sarvam Saaras V4 or Google Gemini Transcribe 1. Google's published evaluation card reports Hindi FLEURS WER 6.09% in batch and 6.36% in streaming under Google's own protocol; Sarvam publicly claims sub-150 ms first-token streaming for Saaras V4. These are vendor-reported results and do not use our exact sample-ID subset or timing harness. Reproduce vendor comparisons only with a common authorized evaluation set and equivalent task settings.
