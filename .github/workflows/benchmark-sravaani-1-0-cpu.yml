@@ -70,7 +70,7 @@ jobs:
           "$CLI" --help > "$RUNNER_TEMP/transcribe-cli-help.txt" 2>&1
           "$CLI" --list-devices > "$RUNNER_TEMP/transcribe-cli-devices.txt" 2>&1
           cat "$RUNNER_TEMP/transcribe-cli-devices.txt"
-          echo "Built transcribe.cpp v0.5.2 from pinned commit $ACTUAL with static CPU backend."
+          echo "run-sravaani: built transcribe.cpp v0.5.2 from pinned commit $ACTUAL with static CPU backend."
       - name: Export identical pinned FLEURS Hindi 200-clip test subset
         run: |
           python research/benchmarks/export_fleurs_sravaani.py --output-dir "$RUNNER_TEMP/sravaani-fleurs" --test-limit 200
