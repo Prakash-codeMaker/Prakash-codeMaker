@@ -116,6 +116,43 @@ class StreamingSessionTests(unittest.TestCase):
         self.assertEqual(len(online.created_streams[0]["chunks"]), 2)
         self.assertEqual(len(online.created_streams[1]["chunks"]), 0)
 
+    def test_online_partials_are_refined_by_offline_final_backend_at_endpoint(self):
+        online = FakeOnlineBackend()
+        offline = FakeBackend()
+        manager = StreamingSessionManager(
+            online,
+            self.journal,
+            SessionConfig(max_chunk_seconds=1.0, max_utterance_seconds=3.0),
+            final_backend=offline,
+        )
+        sid = manager.create_session()["session_id"]
+        manager.push_chunk(sid, 0, self.chunk())
+        result = manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["partial_text"], "partial-1")
+        self.assertEqual(result["online_final_text"], "final-2")
+        self.assertEqual(result["final_text"], "audio-1")
+        self.assertIsNotNone(result["online_finalize_latency_ms"])
+        self.assertIsNotNone(result["final_refine_latency_ms"])
+        self.assertEqual(result["final_backend_mode"], "offline_refinement")
+        self.assertEqual(result["final_transcript"], "audio-1")
+        self.assertEqual(offline.calls, [8_000])
+
+    def test_close_flush_uses_final_backend_and_returns_both_results(self):
+        online = FakeOnlineBackend()
+        offline = FakeBackend()
+        manager = StreamingSessionManager(
+            online,
+            self.journal,
+            final_backend=offline,
+        )
+        sid = manager.create_session()["session_id"]
+        manager.push_chunk(sid, 0, self.chunk())
+        result = manager.close_session(sid, flush=True)
+        self.assertEqual(result["online_final_text"], "final-1")
+        self.assertEqual(result["final_text"], "audio-1")
+        self.assertEqual(result["final_transcript"], "audio-1")
+        self.assertEqual(offline.calls, [4_000])
+
     def test_stateful_backend_resumes_with_fresh_stream_and_replayed_chunks(self):
         online = FakeOnlineBackend()
         manager = StreamingSessionManager(online, self.journal)
