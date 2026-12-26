@@ -12,6 +12,7 @@ from research.serving.session_engine import (
     SessionJournal,
     SessionLimitError,
     SequenceError,
+    SherpaOnlineTransducerBackend,
     StreamingSessionManager,
     UtteranceTooLongError,
 )
@@ -69,6 +70,18 @@ class StreamingSessionTests(unittest.TestCase):
 
     def chunk(self, seconds=0.25):
         return np.zeros(int(seconds * 16_000), dtype=np.float32)
+
+    def test_sherpa_online_plain_string_result_strips_language_token(self):
+        class FakeRecognizer:
+            def is_ready(self, stream):
+                return False
+
+            def get_result(self, stream):
+                return "<hi>नमस्ते भारत</hi>"
+
+        backend = SherpaOnlineTransducerBackend.__new__(SherpaOnlineTransducerBackend)
+        backend._recognizer = FakeRecognizer()
+        self.assertEqual(backend._decode_ready(object()), "नमस्ते भारत")
 
     def test_finalizes_utterance_and_persists_text_and_cursor(self):
         sid = self.manager.create_session()["session_id"]
