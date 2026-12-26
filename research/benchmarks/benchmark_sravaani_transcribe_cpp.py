@@ -98,6 +98,7 @@ def main() -> None:
     parser.add_argument("--model-revision", required=True)
     parser.add_argument("--source-model-revision", required=True)
     parser.add_argument("--model-license", default="MIT")
+    parser.add_argument("--runtime-source-revision", required=True)
     parser.add_argument("--quantization", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--threads", type=int, default=2)
@@ -269,6 +270,7 @@ def main() -> None:
         "model_license_declared": args.model_license,
         "quantization": args.quantization,
         "runtime": "transcribe.cpp v0.5.2 CPU",
+        "runtime_source_revision": args.runtime_source_revision,
         "runtime_cli_sha256": cli_sha,
         "model_file": model.name,
         "model_file_sha256": model_sha,
