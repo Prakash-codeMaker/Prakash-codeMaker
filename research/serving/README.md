@@ -4,6 +4,10 @@ This module provides a resumable session contract around a pluggable recognizer.
 
 ## Session guarantees
 
+- A SQLite worker lease gives one worker exclusive ownership of each open session. The default lease is 60 seconds and is renewed as chunks arrive.
+- A second worker cannot resume an actively leased session. After a crashed worker's lease expires, another worker can claim it and replay from the last committed sequence. The previous worker is fenced from further writes.
+- Transcript-segment insertion and committed-cursor advancement occur in one SQLite transaction and verify the current owner.
+- WebSocket session creation, chunk inference, and finalization run through Starlette's worker thread pool. CPU decoding therefore does not block the ASGI event loop for unrelated connections.
 - Strict monotonic chunk sequence numbers; out-of-order data is rejected.
 - Duplicate chunks are idempotently acknowledged.
 - Finalized transcript segments and committed sequence cursors survive a worker restart through a SQLite journal.
@@ -129,3 +133,12 @@ manager = StreamingSessionManager(
 ~~~
 
 This is a product design, not yet a reported end-to-end measurement. The online Zipformer is CC-BY-4.0 and requires attribution; the IndicConformer community conversion declares MIT, with AI4Bharat attribution and upstream data terms to review.
+
+## Deployment notes for stable, low-latency sessions
+
+- Use a shared, durable SQLite database only when all workers can access the same filesystem with reliable SQLite locking; otherwise replace `SessionJournal` with a transactional shared database and preserve its claim/renew/fenced-commit contract.
+- Keep the worker lease longer than the maximum expected finalization time. If a client reconnects while the prior worker lease is still active, retry resume after the lease expires rather than opening a second owner.
+- The WebSocket transport offloads inference to a worker thread, but the model backend still needs capacity planning. Bound concurrent sessions to available CPU/RAM and avoid starting duplicate model instances per connection.
+- Send 320–640 ms audio chunks for the current Indic-Lekhan checkpoint family; test both profiles on the target hardware. The 320 ms profile lowers buffering delay; 640 ms was more accurate on the small fixed FLEURS sample but waits longer before the first partial.
+- A final offline refinement is a separate latency budget. Expose its duration independently from first partial and online finalization; never call an offline-refined final "instant".
+- Apply TLS/WSS, secret rotation, origin checks and authenticated session ownership at the deployment edge. Do not put bearer tokens in URLs or logs.
