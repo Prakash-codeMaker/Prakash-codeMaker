@@ -350,7 +350,7 @@ jobs:
           git -C "$SRC" checkout --detach af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982
           git -C "$SRC" submodule update --init --recursive
           ACTUAL="$(git -C "$SRC" rev-parse HEAD)"
-          test "$ACTUAL" = "af4ea6d44ebf23ab6b70d10ad301e28fa0330cad" || test "$ACTUAL" = "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982"
+          test "$ACTUAL" = "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982"
           cmake -S "$SRC" -B "$BUILD" \
             -DCMAKE_BUILD_TYPE=Release \
             -DTRANSCRIBE_BUILD_TESTS=OFF \
@@ -365,6 +365,8 @@ jobs:
           CLI="$BUILD/bin/transcribe-cli"
           test -x "$CLI"
           CLI_SHA="$(sha256sum "$CLI" | cut -d' ' -f1)"
+          export TRANSCRIBE_SOURCE_REVISION="$ACTUAL"
+          export TRANSCRIBE_CLI_SHA="$CLI_SHA"
           python - <<'PY'
           import json, os, hashlib
           from pathlib import Path
@@ -426,10 +428,22 @@ jobs:
             --model-license "MIT" \
             --output "$RUNNER_TEMP/results/common_voice_train_indicconformer_predictions.jsonl" \
             --threads 2
+          python research/teacher_student/predict_sravaani_pseudo.py \
+            --cli "$TRANSCRIBE_CLI" \
+            --model "$(cat "$RUNNER_TEMP/sravaani_model_path.txt")" \
+            --manifest "$COMMONVOICE_ROOT/common_voice_train_unlabelled.jsonl" \
+            --model-id "V3SPER/sravaani-1.0-gguf" \
+            --model-revision "28989d6c7e9dea41d41b234a5afada7aa6db82c9" \
+            --source-model-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
+            --runtime-source-revision "$TRANSCRIBE_SOURCE_REVISION" \
+            --model-license "MIT" \
+            --output "$RUNNER_TEMP/results/common_voice_train_sravaani_predictions.jsonl" \
+            --threads 2
           python research/teacher_student/build_teacher_consensus.py \
             --base-manifest "$COMMONVOICE_ROOT/common_voice_train_unlabelled.jsonl" \
             --whisper-manifest "$RUNNER_TEMP/results/common_voice_train_pseudo_labels.jsonl" \
             --indicconformer-manifest "$RUNNER_TEMP/results/common_voice_train_indicconformer_predictions.jsonl" \
+            --sravaani-manifest "$RUNNER_TEMP/results/common_voice_train_sravaani_predictions.jsonl" \
             --output "$RUNNER_TEMP/results/common_voice_train_consensus_labels.jsonl" \
             --whisper-id "zindagi-technologies/whisper-small-hindi" \
             --whisper-revision "292b4b1b11fb7383405f269834b78a3ba19a03f5" \
@@ -437,6 +451,10 @@ jobs:
             --indicconformer-id "daxpatel235/sherpa-onnx-indicconformer-hi-ctc-int8" \
             --indicconformer-revision "a8ffc1367991f55519533c4f83f5bc383a7a35a4" \
             --indicconformer-license "MIT" \
+            --sravaani-id "V3SPER/sravaani-1.0-gguf" \
+            --sravaani-revision "28989d6c7e9dea41d41b234a5afada7aa6db82c9" \
+            --sravaani-source-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
+            --sravaani-license "MIT" \
             --min-agreement 0.88 --min-whisper-confidence 0.60 \
             --min-devanagari-ratio 0.45 --min-accepted 30
           python - <<'PY'
@@ -450,7 +468,7 @@ jobs:
           pseudo_rows = [json.loads(line) for line in pseudo_path.read_text(encoding="utf-8").splitlines() if line.strip()]
           if len(pseudo_rows) != accepted:
               raise SystemExit(f"Pseudo-label manifest rows ({len(pseudo_rows)}) do not match report accepted count ({accepted}).")
-          ratios = [float(row.get("confidence_details", {}).get("indicconformer_devanagari_letter_ratio", -1)) for row in pseudo_rows]
+          ratios = [float(row.get("confidence_details", {}).get("selected_transcript_devanagari_letter_ratio", -1)) for row in pseudo_rows]
           if any(not (0.0 <= ratio <= 1.0) for ratio in ratios):
               raise SystemExit("Pseudo-label Devanagari letter ratio must be in [0, 1]; refusing corrupt diagnostics.")
           print(json.dumps({"accepted_pseudo_labels": accepted, "acceptance_rate": report.get("acceptance_rate"), "script_ratio_min": min(ratios), "script_ratio_max": max(ratios)}))
@@ -596,6 +614,7 @@ jobs:
               "zindagi_common_voice_test_report.json",
               "common_voice_train_pseudo_labels.report.json",
               "common_voice_train_indicconformer_predictions.report.json",
+              "common_voice_train_sravaani_predictions.report.json",
               "common_voice_train_consensus_labels.report.json",
               "v025_split_provenance.json",
           ]
@@ -645,3 +664,4 @@ jobs:
             ${{ runner.temp }}/commonvoice/*.json
             ${{ runner.temp }}/zindagi_model_info.json
             ${{ runner.temp }}/indicconformer_teacher_info.json
+            ${{ runner.temp }}/sravaani_teacher_info.json
