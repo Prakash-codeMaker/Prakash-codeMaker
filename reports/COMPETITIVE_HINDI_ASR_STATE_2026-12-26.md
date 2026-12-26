@@ -23,7 +23,7 @@ Normalization: NFC, whitespace collapse, case-fold and punctuation/symbol remova
 
 SraVaani Q5 and Q8 both have complete 200/200 prediction coverage with zero inference errors. Q5 and Q8 use the same SraVaani 1.0 conversion family. Q5 is the current edge reference because it ties Q8 on WER while using less memory and lower p50 latency.
 
-The two-stage online/offline cascade is not yet a SOVEREIGN-trained recognizer. The streaming model is \`Henil1/indic-lekhan\` (CC-BY-4.0); the final refiner is a third-party INT8 export of AI4Bharat IndicConformer. Its offline stage takes about 838 ms p50 at the measured 320 ms profile and must be reported separately from first-token and online-final latency.
+The two-stage online/offline cascade is not yet a SOVEREIGN-trained recognizer. The streaming model is \`Henil1/indic-lekhan\` (CC-BY-4.0); the final refiner is a third-party INT8 export of AI4Bharat IndicConformer. The online transducer alone is still weak at 23.62% WER (640 ms) to 24.72% WER (320 ms). IndicConformer final refinement brings it to 11.88% WER, but that is slightly worse than standalone IndicConformer at 11.76%; it demonstrates a streaming-first UI path, not an accuracy improvement. Its offline stage takes about 838 ms p50 at the measured 320 ms profile and must be reported separately from first-token and online-final latency.
 
 Artifacts and run records:
 - SraVaani Q5/Q8: [run 51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312); results artifact from the run contains exact predictions, runtime logs, revisions and hashes.
