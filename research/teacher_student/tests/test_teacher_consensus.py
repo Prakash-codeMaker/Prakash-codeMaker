@@ -21,24 +21,40 @@ from research.teacher_student.build_teacher_consensus import (
 
 
 class TeacherConsensusTests(unittest.TestCase):
-    def _run(self, base_rows, whisper_rows, indic_rows, min_accepted=1):
+    def _run(
+        self,
+        base_rows,
+        whisper_rows,
+        indic_rows,
+        sravaani_rows,
+        min_accepted=1,
+    ):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        base = root / "base.jsonl"
-        whisper = root / "whisper.jsonl"
-        indic = root / "indic.jsonl"
-        output = root / "consensus.jsonl"
-        for path, rows in ((base, base_rows), (whisper, whisper_rows), (indic, indic_rows)):
-            path.write_text(
+        paths = {
+            "base": root / "base.jsonl",
+            "whisper": root / "whisper.jsonl",
+            "indic": root / "indic.jsonl",
+            "sravaani": root / "sravaani.jsonl",
+        }
+        for key, rows in (
+            ("base", base_rows),
+            ("whisper", whisper_rows),
+            ("indic", indic_rows),
+            ("sravaani", sravaani_rows),
+        ):
+            paths[key].write_text(
                 "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                 encoding="utf-8",
             )
+        output = root / "consensus.jsonl"
         argv = [
             "build_teacher_consensus.py",
-            "--base-manifest", str(base),
-            "--whisper-manifest", str(whisper),
-            "--indicconformer-manifest", str(indic),
+            "--base-manifest", str(paths["base"]),
+            "--whisper-manifest", str(paths["whisper"]),
+            "--indicconformer-manifest", str(paths["indic"]),
+            "--sravaani-manifest", str(paths["sravaani"]),
             "--output", str(output),
             "--whisper-id", "whisper/test",
             "--whisper-revision", "wrev",
@@ -46,6 +62,10 @@ class TeacherConsensusTests(unittest.TestCase):
             "--indicconformer-id", "indic/test",
             "--indicconformer-revision", "irev",
             "--indicconformer-license", "MIT",
+            "--sravaani-id", "sravaani/test",
+            "--sravaani-revision", "srev",
+            "--sravaani-source-revision", "source-rev",
+            "--sravaani-license", "MIT",
             "--min-agreement", "0.88",
             "--min-whisper-confidence", "0.60",
             "--min-devanagari-ratio", "0.45",
@@ -61,6 +81,32 @@ class TeacherConsensusTests(unittest.TestCase):
         report = json.loads(output.with_suffix(".report.json").read_text(encoding="utf-8"))
         return rows, report
 
+    @staticmethod
+    def _base(split="train_audio_only_no_transcript", text=""):
+        return [{
+            "sample_id": "train-1",
+            "text": text,
+            "source_split": split,
+            "audio_sha256": "audio-1",
+        }]
+
+    @staticmethod
+    def _whisper(text="नमस्ते भारत", confidence=0.91, audio_hash="audio-1"):
+        return [{
+            "sample_id": "train-1",
+            "pseudo_text": text,
+            "teacher_confidence": confidence,
+            "audio_sha256": audio_hash,
+        }]
+
+    @staticmethod
+    def _indic(text="नमस्ते, भारत।", audio_hash="audio-1"):
+        return [{"sample_id": "train-1", "prediction": text, "audio_sha256": audio_hash}]
+
+    @staticmethod
+    def _sravaani(text="नमस्ते भारत", audio_hash="audio-1"):
+        return [{"sample_id": "train-1", "prediction": text, "audio_sha256": audio_hash}]
+
     def test_normalization_ignores_punctuation_and_case(self):
         self.assertEqual(
             normalize_for_agreement("नमस्ते, भारत!"),
@@ -73,84 +119,81 @@ class TeacherConsensusTests(unittest.TestCase):
         self.assertGreaterEqual(ratio, 0.0)
         self.assertLessEqual(ratio, 1.0)
 
-    def test_agreed_train_only_labels_keep_indicconformer_text(self):
-        base = [{
-            "sample_id": "train-1",
-            "text": "",
-            "source_split": "train_audio_only_no_transcript",
-            "audio_sha256": "audio-1",
-        }]
-        whisper = [{
-            "sample_id": "train-1",
-            "pseudo_text": "नमस्ते भारत",
-            "teacher_confidence": 0.91,
-            "audio_sha256": "audio-1",
-        }]
-        indic = [{
-            "sample_id": "train-1",
-            "prediction": "नमस्ते, भारत।",
-            "audio_sha256": "audio-1",
-        }]
-        rows, report = self._run(base, whisper, indic)
+    def test_two_of_three_independent_teachers_accept_sraavaani_medoid(self):
+        rows, report = self._run(
+            self._base(),
+            self._whisper("नमस्ते भारत"),
+            self._indic("नमस्ते, भारत।"),
+            self._sravaani("नमस्ते भारत"),
+        )
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["pseudo_text"], indic[0]["prediction"])
+        self.assertEqual(rows[0]["pseudo_text"], "नमस्ते भारत")
         self.assertEqual(rows[0]["label_source"], "teacher_consensus")
-        self.assertEqual(rows[0]["teacher_families"], ["indicconformer_ctc", "whisper_seq2seq"])
-        self.assertGreaterEqual(rows[0]["teacher_agreement_score"], 0.88)
+        self.assertEqual(
+            rows[0]["teacher_families"],
+            ["whisper_seq2seq", "indicconformer_ctc", "sravaani_fastconformer_tdt"],
+        )
+        self.assertEqual(
+            rows[0]["confidence_details"]["selected_medoid_family"],
+            "sravaani_fastconformer_tdt",
+        )
+        self.assertGreaterEqual(rows[0]["confidence_details"]["selected_medoid_support_count"], 1)
         self.assertFalse(rows[0]["confidence_details"]["score_is_calibrated_probability"])
         self.assertEqual(report["test_references_read"], False)
         self.assertEqual(report["human_references_overwritten"], 0)
+        self.assertEqual(report["consensus_accepted_records"], 1)
+
+    def test_single_teacher_pair_disagreement_is_rejected(self):
+        rows, report = self._run(
+            self._base(),
+            self._whisper("नमस्ते भारत"),
+            self._indic("अलग वाक्य पूरी तरह"),
+            self._sravaani("भारत आज मौसम अच्छा"),
+            min_accepted=0,
+        )
+        self.assertEqual(rows, [])
+        self.assertEqual(report["rejected_by_reason"]["low_two_of_three_agreement"], 1)
 
     def test_held_out_split_is_rejected(self):
-        base = [{
-            "sample_id": "test-1",
-            "text": "",
-            "source_split": "test",
-            "audio_sha256": "audio-1",
-        }]
-        whisper = [{"sample_id": "test-1", "pseudo_text": "नमस्ते", "teacher_confidence": 0.9}]
-        indic = [{"sample_id": "test-1", "prediction": "नमस्ते"}]
         with self.assertRaisesRegex(ValueError, "train-only"):
-            self._run(base, whisper, indic)
+            self._run(
+                self._base(split="test"),
+                self._whisper(),
+                self._indic(),
+                self._sravaani(),
+            )
 
-    def test_audio_hash_mismatch_is_rejected(self):
-        base = [{
-            "sample_id": "train-1",
-            "text": "",
-            "source_split": "train_audio_only_no_transcript",
-            "audio_sha256": "audio-1",
-        }]
-        whisper = [{
-            "sample_id": "train-1",
-            "pseudo_text": "नमस्ते",
-            "teacher_confidence": 0.9,
-            "audio_sha256": "different-audio",
-        }]
-        indic = [{"sample_id": "train-1", "prediction": "नमस्ते", "audio_sha256": "audio-1"}]
+    def test_any_teacher_audio_hash_mismatch_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "audio hash mismatch"):
-            self._run(base, whisper, indic)
+            self._run(
+                self._base(),
+                self._whisper(audio_hash="different-audio"),
+                self._indic(),
+                self._sravaani(),
+            )
+
+    def test_missing_audio_hash_is_rejected(self):
+        base = [{"sample_id": "train-1", "text": "", "source_split": "train_audio_only_no_transcript"}]
+        with self.assertRaisesRegex(ValueError, "Missing audio SHA-256"):
+            self._run(base, self._whisper(), self._indic(), self._sravaani())
 
     def test_human_label_in_base_manifest_is_rejected(self):
-        base = [{
-            "sample_id": "train-1",
-            "text": "मानव संदर्भ",
-            "source_split": "train_audio_only_no_transcript",
-            "audio_sha256": "audio-1",
-        }]
-        whisper = [{"sample_id": "train-1", "pseudo_text": "नमस्ते", "teacher_confidence": 0.9}]
-        indic = [{"sample_id": "train-1", "prediction": "नमस्ते"}]
         with self.assertRaisesRegex(ValueError, "human text"):
-            self._run(base, whisper, indic)
+            self._run(
+                self._base(text="मानव संदर्भ"),
+                self._whisper(),
+                self._indic(),
+                self._sravaani(),
+            )
 
     def test_missing_whisper_output_is_counted_and_filtered(self):
-        base = [{
-            "sample_id": "train-1",
-            "text": "",
-            "source_split": "train_audio_only_no_transcript",
-            "audio_sha256": "audio-1",
-        }]
-        indic = [{"sample_id": "train-1", "prediction": "नमस्ते", "audio_sha256": "audio-1"}]
-        rows, report = self._run(base, [], indic, min_accepted=0)
+        rows, report = self._run(
+            self._base(),
+            [],
+            self._indic(),
+            self._sravaani(),
+            min_accepted=0,
+        )
         self.assertEqual(rows, [])
         self.assertEqual(report["rejected_by_reason"]["missing_whisper"], 1)
 
