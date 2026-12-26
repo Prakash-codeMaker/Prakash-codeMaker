@@ -71,6 +71,18 @@ class FakeOnlineBackend:
         return f"final-{len(stream['chunks'])}"
 
 
+class FailingOnceOfflineBackend(FakeBackend):
+    def __init__(self):
+        super().__init__()
+        self.fail_once = True
+
+    def transcribe(self, waveform: np.ndarray) -> str:
+        if self.fail_once:
+            self.fail_once = False
+            raise RuntimeError("simulated final decoder failure")
+        return super().transcribe(waveform)
+
+
 class FailingOnceOnlineBackend(FakeOnlineBackend):
     def __init__(self):
         super().__init__()
@@ -208,6 +220,28 @@ class StreamingSessionTests(unittest.TestCase):
         self.assertEqual(result["last_committed_sequence"], 0)
         self.assertEqual(result["final_text"], "final-1")
         self.assertEqual(len(online.created_streams[1]["chunks"]), 1)
+
+    def test_close_failure_releases_session_for_replay(self):
+        backend = FailingOnceOfflineBackend()
+        manager = StreamingSessionManager(
+            backend,
+            self.journal,
+            SessionConfig(max_chunk_seconds=1.0, max_utterance_seconds=3.0),
+        )
+        sid = manager.create_session()["session_id"]
+        manager.push_chunk(sid, 0, self.chunk())
+
+        with self.assertRaisesRegex(SessionError, "close/finalization failed"):
+            manager.close_session(sid, flush=True)
+
+        resumed = manager.resume_session(sid)
+        self.assertTrue(resumed["replay_required"])
+        self.assertEqual(resumed["resume_from_sequence"], 0)
+        retried = manager.push_chunk(sid, 0, self.chunk())
+        self.assertEqual(retried["last_accepted_sequence"], 0)
+        closed = manager.close_session(sid, flush=True)
+        self.assertEqual(closed["status"], "closed")
+        self.assertEqual(closed["final_transcript"], "audio-1")
 
     def test_online_partials_are_refined_by_offline_final_backend_at_endpoint(self):
         online = FakeOnlineBackend()
