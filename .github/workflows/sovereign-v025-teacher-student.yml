@@ -1,4 +1,5 @@
 name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
+# Three-teacher v0.25: Whisper + IndicConformer + SraVaani Q5 medoid consensus; exact train/validation audio-hash gate.
 # Dual-teacher path: Whisper + IndicConformer consensus; train/validation audio hashes must be complete and disjoint.
 on:
   push:
@@ -11,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sovereign-v025-hindi-consensus-student-final
+  group: sovereign-v025-hindi-three-teacher-student
   cancel-in-progress: false
 
 jobs:
