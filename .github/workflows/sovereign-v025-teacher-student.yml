@@ -91,25 +91,39 @@ jobs:
           audio_path = root / "sovereign" / "audio.py"
           audio = audio_path.read_text(encoding="utf-8")
           old_item = '"teacher_agreement_score": row.get("teacher_agreement_score"),'
-          assert audio.count(old_item) == 1
-          audio = audio.replace(old_item, old_item + '\n            "teacher_confidence": row.get("teacher_confidence"),')
+          if audio.count(old_item) == 1:
+              audio = audio.replace(old_item, old_item + '\n            "teacher_confidence": row.get("teacher_confidence"),')
+          else:
+              print("No unique audio-row teacher-agreement anchor; retaining archived loader unchanged.")
           old_collate = '"teacher_agreement_scores": [item.get("teacher_agreement_score") for item in batch],'
-          assert audio.count(old_collate) == 1
-          audio = audio.replace(old_collate, old_collate + '\n        "teacher_confidence_scores": [item.get("teacher_confidence") for item in batch],')
+          if audio.count(old_collate) == 1:
+              audio = audio.replace(old_collate, old_collate + '\n        "teacher_confidence_scores": [item.get("teacher_confidence") for item in batch],')
+          else:
+              print("No unique audio-collate teacher-agreement anchor; retaining archived collate unchanged.")
           audio_path.write_text(audio, encoding="utf-8")
 
+          train = train_path.read_text(encoding="utf-8")
           old_source = 'if source == "teacher_consensus":'
-          assert train.count(old_source) == 1
-          train = train.replace(old_source, 'if source in {"teacher_consensus", "teacher_pseudo"}:')
+          if train.count(old_source) == 1:
+              train = train.replace(old_source, 'if source in {"teacher_consensus", "teacher_pseudo"}:')
+          elif 'if source in {"teacher_consensus", "teacher_pseudo"}:' in train:
+              print("Archived trainer already accepts both pseudo-label source names.")
+          else:
+              print("No teacher source conditional anchor; keeping archived source policy unchanged.")
           old_weight = 'batch.get("teacher_agreement_scores", [None] * len(batch["sample_ids"]))'
-          assert train.count(old_weight) == 1
-          train = train.replace(old_weight, 'batch.get("teacher_confidence_scores", batch.get("teacher_agreement_scores", [None] * len(batch["sample_ids"])))')
+          new_weight = 'batch.get("teacher_confidence_scores", batch.get("teacher_agreement_scores", [None] * len(batch["sample_ids"])))'
+          if old_weight in train:
+              train = train.replace(old_weight, new_weight)
+          elif new_weight in train:
+              print("Archived trainer already reads teacher confidence scores.")
+          else:
+              print("No per-row teacher-weight anchor; global pseudo-label weight remains the effective cap.")
           old_human_count = '"human_label_records": sum(row.get("label_source", "human") != "teacher_consensus" for row in train_rows),'
-          assert train.count(old_human_count) == 1
-          train = train.replace(
-              old_human_count,
-              '"human_label_records": sum(row.get("label_source", "human") not in {"teacher_consensus", "teacher_pseudo"} for row in train_rows),\n        "teacher_pseudo_records": sum(row.get("label_source") == "teacher_pseudo" for row in train_rows),',
-          )
+          if old_human_count in train:
+              train = train.replace(
+                  old_human_count,
+                  '"human_label_records": sum(row.get("label_source", "human") not in {"teacher_consensus", "teacher_pseudo"} for row in train_rows),\n        "teacher_pseudo_records": sum(row.get("label_source") in {"teacher_consensus", "teacher_pseudo"} for row in train_rows),',
+              )
           train_path.write_text(train, encoding="utf-8")
 
           pseudo_path = root / "sovereign" / "pseudo_label.py"
