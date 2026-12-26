@@ -537,11 +537,11 @@ class StreamingSessionManager:
         with runtime.lock:
             if runtime.buffer.size and not flush:
                 raise SessionError("cannot close with uncommitted audio when flush=False")
+            online_final_text = None
+            online_finalize_latency_ms = None
+            final_refine_latency_ms = None
             if runtime.buffer.size:
                 started = time.perf_counter()
-                online_final_text = None
-                online_finalize_latency_ms = None
-                final_refine_latency_ms = None
                 if self._is_stateful:
                     if runtime.backend_state is None:
                         raise SessionError("online recognizer stream is missing")
@@ -585,7 +585,14 @@ class StreamingSessionManager:
 
             runtime.status = "closed"
             self.journal.set_status(session_id, "closed")
-            result = self.snapshot(session_id, final_text=final_text, final_latency_ms=latency_ms)
+            result = self.snapshot(
+                session_id,
+                final_text=final_text,
+                online_final_text=online_final_text,
+                online_finalize_latency_ms=online_finalize_latency_ms,
+                final_refine_latency_ms=final_refine_latency_ms,
+                final_latency_ms=latency_ms,
+            )
         with self._lock:
             self._sessions.pop(session_id, None)
         return result
