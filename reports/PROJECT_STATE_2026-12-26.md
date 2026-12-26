@@ -132,3 +132,18 @@ The next student experiment has been upgraded to a three-teacher medoid pipeline
 The medoid selector requires at least one of the other two teachers to agree at >=0.88 normalized grapheme similarity. It also applies the existing Whisper confidence and Devanagari letter-ratio screens. Scores remain uncalibrated heuristics. Only Common Voice train/audio-only rows can be pseudo-labelled; model and audio hashes are pinned. Teacher weights are never copied into the SOVEREIGN student.
 
 New implementation: \`research/teacher_student/predict_sravaani_pseudo.py\`; three-family selector: \`research/teacher_student/build_teacher_consensus.py\`; manifest combiner now requires all three family IDs for consensus rows. The new workflow is triggered by the latest \`run-v025\` commit and will be tracked separately from older two-teacher attempts. There is still no verified v0.25 student WER/CER result.
+
+
+### Stateful online session adapter — 26 December 2026
+
+The session engine now supports two backend contracts:
+- \`SherpaOfflineCTCBackend\`: existing Hindi IndicConformer CTC path; partials re-decode the active utterance.
+- \`SherpaOnlineTransducerBackend\`: new adapter using online transducer encoder/decoder/joiner weights, one decoder stream per session, incremental chunk ingestion, ready-frame decoding and explicit finalization.
+
+The online adapter is covered by fake-backend tests verifying that only newly received chunks are fed, stream state is reset after each utterance, and reconnect creates a fresh stream from the last committed cursor. CI run [51909700767](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51909700767) passed compilation, session tests and teacher-consensus tests.
+
+**Deployment limitation:** this repository still does not contain a verified Hindi online encoder/decoder/joiner checkpoint. The adapter is implemented, not yet backed by a real Hindi streaming model. The currently measured IndicConformer remains offline CTC; don't claim native streaming or first-token latency until a permitted online checkpoint is integrated and measured.
+
+### Latest three-teacher workflow
+
+Run [51909362685](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51909362685) has passed the CPU dependency installation, dual-teacher/three-teacher script and provenance tests, archived package smoke tests, and pinned FLEURS export. It is currently in Common Voice train/human/audio-only/test export. Whisper, IndicConformer and SraVaani inference, consensus selection, student training and held-out scoring remain pending. No v0.25 student WER/CER is verified.
