@@ -7,6 +7,7 @@ on:
       - "research/teacher_student/tests/**"
       - "research/teacher_student/build_teacher_consensus.py"
       - "research/teacher_student/combine_training.py"
+      - "research/teacher_student/train_xlsr_ctc_student.py"
       - ".github/workflows/test-sovereign-serving.yml"
   workflow_dispatch:
 
