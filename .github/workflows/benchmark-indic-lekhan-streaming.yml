@@ -1,0 +1,159 @@
+name: SOVEREIGN Hindi streaming benchmark - Indic-Lekhan Zipformer
+
+on:
+  push:
+    paths:
+      - ".github/workflows/benchmark-indic-lekhan-streaming.yml"
+      - "research/benchmarks/benchmark_indiclekhan_online.py"
+      - "research/fleurs_pilot/export_fleurs.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  streaming-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_ENABLE_HF_TRANSFER: "0"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU streaming benchmark runtime
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "numpy" "soundfile" "datasets==3.6.0" "huggingface_hub" "regex"
+          python -m pip install "sherpa-onnx==2.0.4"
+
+      - name: Export the exact pinned FLEURS Hindi test set
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/python-shim/sovereign"
+          cat > "$RUNNER_TEMP/python-shim/sovereign/__init__.py" <<'PY'
+          PY
+          cat > "$RUNNER_TEMP/python-shim/sovereign/text.py" <<'PY'
+          import unicodedata
+          def normalize_text(text):
+              return " ".join(unicodedata.normalize("NFC", str(text or "")).split())
+          def ctc_units(text):
+              return list(normalize_text(text))
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("research/fleurs_pilot/export_fleurs.py")
+          text = path.read_text(encoding="utf-8")
+          old = 'info = HfApi().dataset_info("google/fleurs", revision="main")'
+          new = 'info = HfApi().dataset_info("google/fleurs", revision="70bb2e84b976b7e960aa89f1c648e09c59f894dd")'
+          if old not in text:
+              raise SystemExit("Could not pin FLEURS exporter to the shared benchmark revision")
+          path.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+          PYTHONPATH="$RUNNER_TEMP/python-shim:$PYTHONPATH" \
+            python research/fleurs_pilot/export_fleurs.py \
+              --output-dir "$RUNNER_TEMP/fleurs" \
+              --train-limit 1 --validation-limit 1 --test-limit 200
+          echo "PYTHONPATH=$RUNNER_TEMP/python-shim" >> "$GITHUB_ENV"
+          echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "fleurs" / "test.jsonl"
+          rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+          digest = hashlib.sha256("\n".join(row["sample_id"] for row in rows).encode()).hexdigest()
+          expected = "8d68e27227ab6ee11cf87f175a5123f882bfdb4d7065d0d7125ae1edfba51911"
+          if len(rows) != 200 or digest != expected:
+              raise SystemExit(f"FLEURS subset mismatch: rows={len(rows)}, id_sha256={digest}")
+          print(json.dumps({"test_rows":len(rows),"sample_id_sequence_sha256":digest}))
+          PY
+
+      - name: Download and pin Indic-Lekhan streaming INT8 bundles
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, hf_hub_download
+
+          repo_id = "Henil1/indic-lekhan"
+          info = HfApi().model_info(repo_id, revision="main")
+          revision = info.sha
+          if not revision:
+              raise RuntimeError("Hugging Face did not resolve an immutable Indic-Lekhan commit SHA")
+          card = getattr(info, "card_data", None)
+          declared = getattr(card, "license", None) if card else None
+          if str(declared).lower().replace("_", "-") != "cc-by-4.0":
+              raise RuntimeError(f"Expected CC-BY-4.0 model-card declaration, found {declared!r}")
+          available = {item.rfilename for item in info.siblings}
+          files = [
+              f"{variant}/{name}"
+              for variant in ("320ms", "640ms")
+              for name in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner-hi.int8.onnx", "tokens.txt")
+          ]
+          missing = [name for name in files if name not in available]
+          if missing:
+              raise RuntimeError(f"Required Indic-Lekhan streaming files missing: {missing}")
+          root = Path(os.environ["RUNNER_TEMP"]) / "indic-lekhan"
+          metadata = {
+              "repo_id": repo_id,
+              "repo_revision": revision,
+              "model_card_license": declared,
+              "languages": ["hi", "ta", "te", "ur"],
+              "architecture": "icefall Zipformer causal streaming Transducer",
+              "parameters_millions": 25.8,
+              "training_data_hours_reported": {"hi": 328, "ta": 393, "te": 266, "ur": 252},
+              "training_datasets": ["ai4bharat/IndicVoices", "ai4bharat/Kathbath", "ai4bharat/Shrutilipi"],
+              "attribution": "Henil1/indic-lekhan; cite AI4Bharat IndicVoices, Kathbath and Shrutilipi datasets; CC-BY-4.0",
+              "variants": {},
+              "note": "Model-card dev results were selected on IndicVoices valid, not the FLEURS test used in this benchmark."
+          }
+          for variant in ("320ms", "640ms"):
+              directory = root / variant
+              directory.mkdir(parents=True, exist_ok=True)
+              variant_meta = {}
+              for filename in ("encoder.int8.onnx", "decoder.int8.onnx", "joiner-hi.int8.onnx", "tokens.txt"):
+                  remote = f"{variant}/{filename}"
+                  downloaded = Path(hf_hub_download(
+                      repo_id=repo_id, filename=remote, revision=revision
+                  ))
+                  destination = directory / filename
+                  destination.write_bytes(downloaded.read_bytes())
+                  sha = hashlib.sha256(destination.read_bytes()).hexdigest()
+                  variant_meta[filename] = {
+                      "bytes": destination.stat().st_size,
+                      "sha256": sha,
+                  }
+              metadata["variants"][variant] = variant_meta
+          (Path(os.environ["RUNNER_TEMP"]) / "indic_lekhan_model_info.json").write_text(
+              json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          print(json.dumps(metadata, ensure_ascii=False, indent=2))
+          PY
+          echo "INDIC_LEKHAN_ROOT=$RUNNER_TEMP/indic-lekhan" >> "$GITHUB_ENV"
+
+      - name: Benchmark 320ms and 640ms streaming Hindi variants on CPU
+        run: |
+          python research/benchmarks/benchmark_indiclekhan_online.py \
+            --manifest "$FLEURS_ROOT/test.jsonl" \
+            --model-root "$INDIC_LEKHAN_ROOT" \
+            --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"indic_lekhan_model_info.json")))["repo_revision"])')" \
+            --output-dir "$RUNNER_TEMP/results" \
+            --threads 2
+
+      - name: Upload predictions, timing and model provenance (no audio or weights)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-indic-lekhan-hindi-streaming-fleurs
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/fleurs/*.jsonl
+            ${{ runner.temp }}/fleurs/dataset_provenance.json
+            ${{ runner.temp }}/indic_lekhan_model_info.json
