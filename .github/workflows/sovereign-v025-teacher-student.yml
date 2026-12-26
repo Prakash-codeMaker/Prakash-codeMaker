@@ -41,6 +41,7 @@ jobs:
           python -m pip install numpy soundfile regex datasets==3.6.0 huggingface_hub
           python -m pip install "faster-whisper==1.1.1" "transformers==5.16.1"
           python -m pip install "sherpa-onnx==2.0.4"
+          python -m pip install "fastapi==0.115.12" "uvicorn[standard]==0.34.0"
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
       - name: Validate dual-teacher scripts and provenance regression tests
