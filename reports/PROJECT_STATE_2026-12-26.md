@@ -60,3 +60,27 @@ Investigation also found the Devanagari script-ratio diagnostic counted combinin
 Local package 0.25.3: 57/57 tests passed; compileall passed. Full failure and fix notes: [V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md](V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md).
 
 Corrected CPU run queued: [51902529671](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902529671). Earlier attempts [51902171439](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902171439) and [51902218258](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902218258) use earlier commits and must be assessed separately. No v0.25 accuracy claim is made until a student checkpoint and held-out reports exist.
+
+## v0.25 dual-teacher consensus implementation — 26 December 2026
+
+The latest branch adds a second, architecturally distinct Hindi teacher and a strict agreement-based pseudo-label selector:
+
+- Whisper-small-Hindi is pinned at revision \`292b4b1b11fb7383405f269834b78a3ba19a03f5\` (Apache-2.0 model-card declaration).
+- The Hindi IndicConformer INT8 ONNX community export is pinned at revision \`a8ffc1367991f55519533c4f83f5bc383a7a35a4\` (MIT model-card declaration), with model/tokenizer SHA-256 checks.
+- Only Common Voice train-side audio-only inputs can be pseudo-labelled. The IndicConformer transcript is retained only when independent Whisper agreement is >=0.88 normalized grapheme similarity, Whisper's existing confidence heuristic is >=0.60, and the selected text's Devanagari alphabetic-letter ratio is >=0.45.
+- The agreement score is not a calibrated probability. Teacher predictions remain fallible pseudo-labels.
+- The combined-manifest builder now accepts \`teacher_consensus\` rows only when both teacher-family identities are present. Training/validation audio hashes must be complete and non-overlapping before fitting.
+- Row-level speaker IDs are not available in the relevant exports. Speaker independence remains unknown; split sentinels are not treated as identities.
+- The student remains independently initialized SvaraGrid CTC. Teacher checkpoints are not copied into student weights.
+
+New implementation files:
+- \`research/teacher_student/predict_indicconformer_pseudo.py\`
+- \`research/teacher_student/build_teacher_consensus.py\`
+- \`research/teacher_student/tests/test_teacher_consensus.py\`
+- \`research/teacher_student/tests/test_combine_training.py\`
+- Updated \`research/teacher_student/combine_training.py\`
+- Updated \`.github/workflows/sovereign-v025-teacher-student.yml\`
+
+Implementation report: [V025_DUAL_TEACHER_CONSENSUS_2026-12-26.md](V025_DUAL_TEACHER_CONSENSUS_2026-12-26.md).
+
+Latest workflow: [51906903758](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51906903758). At the latest check it had started but was still installing CPU speech dependencies; no teacher inference, student checkpoint or v0.25 WER/CER result was available yet. Earlier runs from older commits had source-patching failures or stale/incomplete evaluation states and must not be used to claim a completed dual-teacher experiment.
