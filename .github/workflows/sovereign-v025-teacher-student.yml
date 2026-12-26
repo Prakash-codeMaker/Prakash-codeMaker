@@ -1,6 +1,9 @@
 name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/sovereign-v025-teacher-student.yml"
 
 permissions:
   contents: read
