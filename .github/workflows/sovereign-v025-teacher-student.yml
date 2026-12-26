@@ -41,6 +41,7 @@ jobs:
           python -m pip install numpy soundfile regex datasets==3.6.0 huggingface_hub
           python -m pip install "faster-whisper==1.1.1" "transformers==5.16.1"
           python -m pip install "sherpa-onnx==2.0.4"
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
       - name: Validate dual-teacher scripts and provenance regression tests
         run: |
@@ -585,21 +586,35 @@ jobs:
           print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
 
-      - name: Train compact SOVEREIGN student on human and filtered pseudo labels
+      - name: Train SOVEREIGN XLS-R pretrained acoustic CTC student
         run: |
-          sovereign-train             --train-manifest "$COMMONVOICE_ROOT/combined_v025_train.jsonl"             --valid-manifest "$FLEURS_ROOT/validation.jsonl"             --output-dir "$RUNNER_TEMP/runs/v025_teacher_student"             --architecture dense --epochs 5 --batch-size 4 --layers 4 --dim 128 --heads 4             --grad-accumulation 1 --max-train-batches 150 --max-valid-batches 64             --learning-rate 0.0006 --pseudo-label-weight 0.25 --threads 2 --seed 42 --allow-speaker-overlap
+          python research/teacher_student/train_xlsr_ctc_student.py \
+            --train-manifest "$COMMONVOICE_ROOT/combined_v025_train.jsonl" \
+            --valid-manifest "$FLEURS_ROOT/validation.jsonl" \
+            --fleurs-test-manifest "$FLEURS_ROOT/test.jsonl" \
+            --commonvoice-test-manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl" \
+            --output-dir "$RUNNER_TEMP/runs/v025_xlsr_student" \
+            --base-model "facebook/wav2vec2-xls-r-300m" \
+            --threads 2 --unfreeze-last-layers 2 \
+            --epochs 1 --batch-size 2 --grad-accumulation 4 \
+            --max-train-batches 300 --max-valid-batches 128 \
+            --learning-rate 0.00001 --head-learning-rate 0.0005 \
+            --pseudo-label-weight 0.25 --seed 42
 
-      - name: Evaluate student on sealed FLEURS Hindi test subset
+      - name: Evaluate Whisper teacher on separate Common Voice Hindi held-out test
         run: |
-          sovereign-predict             --checkpoint "$RUNNER_TEMP/runs/v025_teacher_student/best.pt"             --manifest "$FLEURS_ROOT/test.jsonl"             --output "$RUNNER_TEMP/results/v025_fleurs_test_predictions.csv"             --model-id "sovereign-svaragrid-v0.25-cv-teacher-student"             --batch-size 1 --threads 2
-          sovereign-evaluate             --reference "$FLEURS_ROOT/test.jsonl"             --predictions "$RUNNER_TEMP/results/v025_fleurs_test_predictions.csv"             --output "$RUNNER_TEMP/results/v025_fleurs_test_report.json"             --bootstrap-reps 0 --require-complete
-
-      - name: Evaluate student and teacher on separate Common Voice Hindi test subset
-        run: |
-          sovereign-predict             --checkpoint "$RUNNER_TEMP/runs/v025_teacher_student/best.pt"             --manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --output "$RUNNER_TEMP/results/v025_common_voice_test_student_predictions.csv"             --model-id "sovereign-svaragrid-v0.25-cv-teacher-student"             --batch-size 1 --threads 2
-          sovereign-evaluate             --reference "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --predictions "$RUNNER_TEMP/results/v025_common_voice_test_student_predictions.csv"             --output "$RUNNER_TEMP/results/v025_common_voice_test_student_report.json"             --bootstrap-reps 0 --require-complete
-          python research/teacher_student/predict_zindagi.py             --manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --model-path "$RUNNER_TEMP/zindagi-whisper-ct2"             --output "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv"             --model-id "zindagi-technologies/whisper-small-hindi"             --model-revision "292b4b1b11fb7383405f269834b78a3ba19a03f5"             --model-license "Apache-2.0" --threads 2
-          sovereign-evaluate             --reference "$COMMONVOICE_ROOT/common_voice_test_human.jsonl"             --predictions "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv"             --output "$RUNNER_TEMP/results/zindagi_common_voice_test_report.json"             --bootstrap-reps 0 --require-complete
+          python research/teacher_student/predict_zindagi.py \
+            --manifest "$COMMONVOICE_ROOT/common_voice_test_human.jsonl" \
+            --model-path "$RUNNER_TEMP/zindagi-whisper-ct2" \
+            --output "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv" \
+            --model-id "zindagi-technologies/whisper-small-hindi" \
+            --model-revision "292b4b1b11fb7383405f269834b78a3ba19a03f5" \
+            --model-license "Apache-2.0" --threads 2
+          sovereign-evaluate \
+            --reference "$COMMONVOICE_ROOT/common_voice_test_human.jsonl" \
+            --predictions "$RUNNER_TEMP/results/zindagi_common_voice_test_predictions.csv" \
+            --output "$RUNNER_TEMP/results/zindagi_common_voice_test_report.json" \
+            --bootstrap-reps 0 --require-complete
 
       - name: Write experiment summary
         if: always()
@@ -610,8 +625,9 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "results"
           root.mkdir(parents=True, exist_ok=True)
           keys = [
-              "v025_fleurs_test_report.json",
-              "v025_common_voice_test_student_report.json",
+              "xlsr_student_test_report.json",
+              "xlsr_student_metadata.json",
+              "training_history.json",
               "zindagi_common_voice_test_report.json",
               "common_voice_train_pseudo_labels.report.json",
               "common_voice_train_indicconformer_predictions.report.json",
@@ -633,8 +649,9 @@ jobs:
               "- Human data: Google FLEURS hi_in train and validation; Common Voice Hindi CC0 subset train/clips.",
               "- Pseudo-label input: Common Voice Hindi train/audio only. No human-labelled row is pseudo-labelled.",
               "- Held-out evaluation: FLEURS test and Common Voice test; neither is used for teacher pseudo-label generation or student training.",
-              "- Student: independently initialized SvaraGrid dense CTC; pseudo-label loss is capped at 0.25 times the three-teacher medoid-agreement heuristic.",
-              "- Teacher checkpoints are not incorporated into the SOVEREIGN student weights.",
+              "- Student: SOVEREIGN grapheme CTC head on the Apache-2.0 XLS-R 300M multilingual pretrained acoustic encoder; this bounded CPU pilot fine-tunes the top two transformer layers and CTC head.",
+              "- Pseudo-label loss is capped at 0.25 times the three-teacher medoid-agreement score; held-out references are opened only after student training.",
+              "- Whisper, IndicConformer and SraVaani checkpoints are used only for train-side pseudo-label selection; they are not copied into the SOVEREIGN student weights. XLS-R base weights are the declared pretrained acoustic backbone.",
               "- Audio files and converted teacher weights are intentionally excluded from the artifact.",
               "- Per-row speaker IDs are unavailable; split sentinels are not speaker identities. No speaker-cluster confidence intervals are claimed.",
               "- These third-party pretrained teachers may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for any pretrained teacher.",
@@ -658,6 +675,7 @@ jobs:
           if-no-files-found: warn
           path: |
             ${{ runner.temp }}/runs/v025_teacher_student/**
+            ${{ runner.temp }}/runs/v025_xlsr_student/**
             ${{ runner.temp }}/results/**
             ${{ runner.temp }}/fleurs/*.jsonl
             ${{ runner.temp }}/fleurs/*.json
