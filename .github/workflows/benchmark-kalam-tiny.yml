@@ -1,0 +1,167 @@
+name: SOVEREIGN Hindi ASR baseline - Kalam-tiny
+on:
+  push:
+    branches: [sovereign-fleurs-cpu-pilot]
+    paths:
+      - ".github/workflows/benchmark-kalam-tiny.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install audio and dataset runtime
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install torch==2.10.0+cpu torchaudio==2.10.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          python -m pip install numpy soundfile regex datasets==3.6.0 huggingface_hub
+
+      - name: Reassemble SOVEREIGN evaluator and patch v0.24 tokenizer helper
+        run: |
+          mkdir -p "$RUNNER_TEMP/sovereign"
+          cat research/archive_parts_fixed/part_*.b64 > "$RUNNER_TEMP/sovereign.tar.gz.b64"
+          base64 --decode "$RUNNER_TEMP/sovereign.tar.gz.b64" > "$RUNNER_TEMP/sovereign.tar.gz"
+          gzip -t "$RUNNER_TEMP/sovereign.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sovereign.tar.gz" -C "$RUNNER_TEMP/sovereign"
+          export SOVEREIGN_ROOT="$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23"
+          python - "$SOVEREIGN_ROOT" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          p = root / "sovereign" / "text.py"
+          source = p.read_text(encoding="utf-8")
+          if "def ctc_units(" not in source:
+              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\n"
+              patch = '''def ctc_units(text: str) -> list[str]:
+              """NFC Unicode code points for compact Indic CTC tokenization."""
+              return list(normalize_text(text))
+
+
+              '''
+              assert source.count(marker) == 1
+              source = source.replace(marker, patch + marker)
+              p.write_text(source, encoding="utf-8")
+          print("Added v0.24 tokenizer helper for the shared exporter.")
+          PY
+          echo "SOVEREIGN_ROOT=$SOVEREIGN_ROOT" >> "$GITHUB_ENV"
+
+      - name: Install SOVEREIGN evaluation tools
+        run: |
+          python -m pip install -e "$SOVEREIGN_ROOT" --no-deps --no-build-isolation
+
+      - name: Pin and export identical FLEURS Hindi test clips
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("research/fleurs_pilot/export_fleurs.py")
+          source = p.read_text(encoding="utf-8")
+          old = 'info = HfApi().dataset_info("google/fleurs", revision="main")'
+          new = 'info = HfApi().dataset_info("google/fleurs", revision="70bb2e84b976b7e960aa89f1c648e09c59f894dd")'
+          assert old in source
+          p.write_text(source.replace(old, new), encoding="utf-8")
+          print("Pinned FLEURS to v0.24 data revision 70bb2e84b976b7e960aa89f1c648e09c59f894dd")
+          PY
+          python research/fleurs_pilot/export_fleurs.py --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1 --validation-limit 1 --test-limit 200
+          echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
+
+      - name: Install and convert research-only Kalam-tiny baseline
+        run: |
+          python -m pip install "faster-whisper==1.1.1" "transformers>=4.44,<5"
+          ct2-transformers-converter --model kapturecx/Kalam-tiny --output_dir "$RUNNER_TEMP/kalam-tiny-ct2" --quantization int8 --copy_files tokenizer.json preprocessor_config.json
+          du -sh "$RUNNER_TEMP/kalam-tiny-ct2"
+
+      - name: Transcribe identical held-out test set on CPU
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          python - <<'PY'
+          import csv, json, os, time
+          from pathlib import Path
+          from faster_whisper import WhisperModel
+
+          root = Path(os.environ["FLEURS_ROOT"])
+          rows = [json.loads(line) for line in (root / "test.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          model_dir = Path(os.environ["RUNNER_TEMP"]) / "kalam-tiny-ct2"
+          model = WhisperModel(str(model_dir), device="cpu", compute_type="int8", cpu_threads=2, num_workers=1)
+          model_id = "kapturecx/Kalam-tiny"
+          output = Path(os.environ["RUNNER_TEMP"]) / "results" / "kalam_tiny_fleurs_test_predictions.csv"
+          disk_bytes = sum(p.stat().st_size for p in model_dir.rglob("*") if p.is_file())
+          with output.open("w", newline="", encoding="utf-8") as handle:
+              writer = csv.DictWriter(handle, fieldnames=["sample_id", "prediction", "model_id", "latency_ms", "real_time_factor", "model_size_mb", "rss_mb_observed_max"])
+              writer.writeheader()
+              for index, row in enumerate(rows, start=1):
+                  start = time.perf_counter()
+                  segments, _ = model.transcribe(row["audio_path"], language="hi", beam_size=1, suppress_blank=False)
+                  prediction = " ".join(segment.text.strip() for segment in segments).strip()
+                  elapsed = time.perf_counter() - start
+                  duration = float(row["duration_seconds"])
+                  writer.writerow({
+                      "sample_id": row["sample_id"],
+                      "prediction": prediction,
+                      "model_id": model_id,
+                      "latency_ms": round(elapsed * 1000, 3),
+                      "real_time_factor": round(elapsed / duration, 6) if duration else "",
+                      "model_size_mb": round(disk_bytes / (1024 * 1024), 3),
+                      "rss_mb_observed_max": "",
+                  })
+                  if index % 20 == 0:
+                      print(json.dumps({"completed": index, "total": len(rows), "elapsed_seconds": round(time.perf_counter() - start, 3)}), flush=True)
+          print(json.dumps({"predictions": len(rows), "model_id": model_id, "model_size_mb": round(disk_bytes / (1024 * 1024), 3), "output": str(output)}))
+          PY
+          sovereign-evaluate --reference "$FLEURS_ROOT/test.jsonl" --predictions "$RUNNER_TEMP/results/kalam_tiny_fleurs_test_predictions.csv" --output "$RUNNER_TEMP/results/kalam_tiny_fleurs_test_report.json" --bootstrap-reps 0 --require-complete
+
+      - name: Write benchmark summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "results" / "kalam_tiny_fleurs_test_report.json"
+          if p.exists():
+              report = json.loads(p.read_text(encoding="utf-8"))
+              print(json.dumps(report, ensure_ascii=False, indent=2))
+              lines = [
+                  "# Kalam-tiny Hindi FLEURS comparison",
+                  "",
+                  f"- Evaluated clips: {report.get('evaluated_samples')}",
+                  f"- WER: {report.get('wer')}",
+                  f"- CER: {report.get('cer')}",
+                  f"- Median CPU RTF: {report.get('real_time_factor_median')}",
+                  f"- Model size (MiB): {report.get('model_size_mb')}",
+                  "- Dataset: Google FLEURS hi_in test split, same pinned revision as SOVEREIGN v0.24.",
+                  "- License: CC BY-NC 4.0; research benchmark only, not redistributed with SOVEREIGN.",
+                  "- Speaker IDs are unavailable in the exposed Parquet rows; no speaker-cluster confidence interval is claimed.",
+                  "- Both systems are scored by the same SOVEREIGN evaluator and normalization."
+              ]
+          else:
+              lines = ["# Kalam-tiny Hindi FLEURS comparison", "", "No final benchmark report was produced; inspect preceding logs."]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload Kalam-tiny predictions and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-kalam-tiny-fleurs-comparison
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/fleurs/*.jsonl
