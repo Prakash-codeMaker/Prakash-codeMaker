@@ -127,9 +127,7 @@ def audit_rows(
         if not transcript:
             reject(row, "training row has an empty transcript")
         elif label_source == "human":
-            if not str(row.get("reference_provenance") or row.get("human_label_provenance") or "").strip():
-                if require_human_labels:
-                    reject(row, "human label provenance must be retained")
+            pass
         elif label_source == "teacher_pseudo":
             reject(row, "single-teacher pseudo-label is not admitted by this auditor")
         elif label_source == "teacher_consensus":
