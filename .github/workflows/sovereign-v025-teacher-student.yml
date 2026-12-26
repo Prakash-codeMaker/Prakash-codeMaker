@@ -254,7 +254,10 @@ jobs:
           from pathlib import Path
           root = Path(os.environ["COMMONVOICE_ROOT"])
           base = [json.loads(x) for x in (root / "common_voice_train_unlabelled.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
-          labels = {x["sample_id"]:x for x in (Path(os.environ["RUNNER_TEMP"]) / "results" / "common_voice_train_pseudo_labels.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()}
+          label_rows = [json.loads(line) for line in (Path(os.environ["RUNNER_TEMP"]) / "results" / "common_voice_train_pseudo_labels.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+          labels = {row["sample_id"]: row for row in label_rows}
+          if len(labels) != len(label_rows):
+              raise SystemExit("Duplicate sample_id found in teacher pseudo-label output; refusing ambiguous merge.")
           merged = []
           for row in base:
               if str(row.get("text") or "").strip():
