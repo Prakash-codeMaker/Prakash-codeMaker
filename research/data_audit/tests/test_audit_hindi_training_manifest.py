@@ -11,6 +11,7 @@ def row(**overrides):
     data = {
         "sample_id": "sample-1",
         "source_dataset": "example/hindi",
+        "source_component": "common_voice",
         "source_revision": "abc123",
         "source_split": "train",
         "source_license": "cc-by-4.0",
@@ -71,6 +72,22 @@ class HindiManifestAuditTests(unittest.TestCase):
     def test_single_teacher_pseudo_label_is_not_admitted(self):
         result = self.audit([row(label_source="teacher_pseudo")])
         self.assertTrue(any("single-teacher pseudo-label" in x["reason"] for x in result["failures"]))
+
+    def test_consensus_below_threshold_is_rejected(self):
+        result = self.audit([row(
+            label_source="teacher_consensus",
+            teacher_families=["whisper_seq2seq", "indicconformer_ctc", "sravaani_fastconformer_tdt"],
+            teacher_agreement_score=0.84,
+        )])
+        self.assertTrue(any("teacher_agreement_score is below" in x["reason"] for x in result["failures"]))
+
+    def test_source_leaf_public_test_corpus_is_blocked(self):
+        result = self.audit([row(source_dataset="ai4bharat/Lahaja", source_component="mixed")])
+        self.assertTrue(any("evaluation-contaminated" in x["reason"] for x in result["failures"]))
+
+    def test_missing_source_component_is_rejected(self):
+        result = self.audit([row(source_component="")])
+        self.assertTrue(any("missing source_component" in x["reason"] for x in result["failures"]))
 
 
 if __name__ == "__main__":
