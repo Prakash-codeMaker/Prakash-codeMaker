@@ -644,7 +644,7 @@ class StreamingSessionManager:
                         online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                         refine_started = time.perf_counter()
-                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
                         final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
                     else:
                         final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
@@ -720,24 +720,24 @@ class StreamingSessionManager:
                         raise SessionError("online recognizer stream is missing")
                     if self.final_backend is not None:
                         online_started = time.perf_counter()
-                        online_final_text = self.backend.finalize(runtime.backend_state)
+                        online_final_text = self._finalize_with_slot(runtime.backend_state)
                         online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
                         refine_started = time.perf_counter()
-                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
                         final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
                     else:
-                        final_text = self.backend.finalize(runtime.backend_state)
+                        final_text = self._finalize_with_slot(runtime.backend_state)
                         online_final_text = final_text
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 else:
                     if self.final_backend is not None:
-                        online_final_text = self.backend.transcribe(runtime.buffer)
+                        online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                         refine_started = time.perf_counter()
-                        final_text = self.final_backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
                         final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
                     else:
-                        final_text = self.backend.transcribe(runtime.buffer)
+                        final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
                         online_final_text = final_text
                         online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                 latency_ms = (time.perf_counter() - started) * 1000.0
