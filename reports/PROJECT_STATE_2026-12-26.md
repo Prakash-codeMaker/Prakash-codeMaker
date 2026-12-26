@@ -32,3 +32,20 @@ Complete the Apache-2.0 model baseline on the same fixed FLEURS sample IDs. Use 
 - v0.24 SOVEREIGN training and evaluation: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51833729843
 - Kalam-tiny direct comparison: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51892003860
 - Apache-2.0 Whisper-small Hindi comparison: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51892694877
+
+
+## Expanded v0.24 diagnostic — 26 December 2026
+
+Completed run: [51899040297](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51899040297). FLEURS Hindi export: 1,200 train clips (3.656 h), 237 validation clips (0.698 h), 200 held-out test clips (0.663 h). The model completed 12 epochs, 300 optimizer updates per epoch (3,600 total), with a random-initialized two-block SvaraGrid dense CTC model of 622,965 parameters. Training loss fell from 3.493 to 1.315; validation WER/CER reached 91.80%/66.54%; vocabulary OOV count and CTC-infeasible sample count were both zero. Held-out WER/CER remained 89.854%/66.214%. The model is still not a usable recognizer. The next strategy must use pretrained acoustic representations and substantially more licensed Hindi speech, not just expand the small random-init model.
+
+Artifact: `sovereign-v024-fleurs-hindi-results`, 30,373,064 bytes, SHA-256 `9258ed5de588bb02fe4d2edd1e0b350ebea0a3dc7aa81c726b017b04e5bddf79`.
+
+Full diagnostic and data plan: [V024_DIAGNOSTIC_AND_INDIC_ASR_DATA_PLAN_2026-12-26.md](V024_DIAGNOSTIC_AND_INDIC_ASR_DATA_PLAN_2026-12-26.md).
+
+## Refreshed external-run status
+
+- Expanded v0.24 run 51899040297 completed successfully; metrics are unchanged from the previous 200-clip baseline.
+- v0.25 run 51897579405: Common Voice export and Whisper teacher download/conversion succeeded; train-only confidence-filtered pseudo-labelling was still in progress at the last check. Student training and held-out evaluation are not complete.
+- Qwen CPU runs 51899133769 and 51899470894 had reached inference but had not produced final reports at the last check. These are earlier commits. The current Qwen source disables remote custom code and its workflow is manual-dispatch only.
+- SraVaani 1.5 remains gated; no access approval has been detected. IndicConformer, Kathbath, Shrutilipi and IndicVoices also require gated access. Do not bypass those gates or assume a license tag resolves all upstream terms.
+- The long-running v0.24/v0.25/Qwen workflows are now manual-dispatch only to prevent further accidental duplicate jobs.
