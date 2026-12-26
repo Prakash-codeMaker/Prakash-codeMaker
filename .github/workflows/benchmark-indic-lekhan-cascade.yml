@@ -52,9 +52,9 @@ jobs:
           if old not in source: raise SystemExit("FLEURS pin anchor missing")
           path.write_text(source.replace(old,new),encoding="utf-8")
           PY
-          PYTHONPATH="$RUNNER_TEMP/python-shim" python research/fleurs_pilot/export_fleurs.py \
+          PYTHONPATH="$GITHUB_WORKSPACE:$RUNNER_TEMP/python-shim" python research/fleurs_pilot/export_fleurs.py \
             --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1 --validation-limit 1 --test-limit 200
-          echo "PYTHONPATH=$RUNNER_TEMP/python-shim" >> "$GITHUB_ENV"
+          echo "PYTHONPATH=$GITHUB_WORKSPACE:$RUNNER_TEMP/python-shim" >> "$GITHUB_ENV"
           echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
           python - <<'PY'
           import hashlib,json,os
