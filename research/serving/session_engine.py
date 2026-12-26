@@ -715,6 +715,11 @@ class StreamingSessionManager:
                         self._sessions.pop(session_id, None)
                 self.journal.release(session_id, self._owner_id)
                 replay_sequence = runtime.committed_sequence + 1
+                if isinstance(exc, InferenceBusyError):
+                    raise InferenceBusyError(
+                        "ASR CPU capacity is temporarily busy; the in-memory decoder was reset. "
+                        f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
+                    ) from exc
                 raise SessionError(
                     "ASR processing failed; the in-memory decoder was reset. "
                     f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
@@ -807,6 +812,11 @@ class StreamingSessionManager:
                             self._sessions.pop(session_id, None)
                     self.journal.release(session_id, self._owner_id)
                     replay_sequence = runtime.committed_sequence + 1
+                    if isinstance(exc, InferenceBusyError):
+                        raise InferenceBusyError(
+                            "ASR CPU capacity is temporarily busy; the in-memory decoder was reset. "
+                            f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
+                        ) from exc
                     raise SessionError(
                         "ASR close/finalization failed; the in-memory decoder was reset. "
                         f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
