@@ -30,6 +30,10 @@ class SessionLimitError(SessionError):
     pass
 
 
+class InferenceBusyError(SessionError):
+    """Raised when the bounded CPU inference queue is saturated."""
+
+
 class UtteranceTooLongError(SessionError):
     pass
 
@@ -59,6 +63,7 @@ class SessionConfig:
     max_audio_amplitude: float = 1.0
     worker_lease_seconds: float = 60.0
     max_parallel_inference: int = 1
+    inference_queue_timeout_seconds: float = 0.5
 
 
 @dataclass
@@ -423,6 +428,8 @@ class StreamingSessionManager:
             raise ValueError("worker_lease_seconds must be positive")
         if self.config.max_parallel_inference < 1:
             raise ValueError("max_parallel_inference must be positive")
+        if self.config.inference_queue_timeout_seconds < 0:
+            raise ValueError("inference_queue_timeout_seconds cannot be negative")
         # Bound CPU inference independently of the ASGI thread-pool size.
         # The model's own intra-op threads are configured separately.
         self._inference_slots = BoundedSemaphore(self.config.max_parallel_inference)
@@ -521,17 +528,28 @@ class StreamingSessionManager:
             raise SessionError(f"session is not active in this worker: {session_id}")
         return runtime
 
+    def _run_with_slot(self, function, *args):
+        acquired = self._inference_slots.acquire(
+            timeout=self.config.inference_queue_timeout_seconds
+        )
+        if not acquired:
+            raise InferenceBusyError(
+                "ASR CPU capacity is temporarily busy. The decoder was reset; "
+                "resume the session and replay from its committed sequence."
+            )
+        try:
+            return function(*args)
+        finally:
+            self._inference_slots.release()
+
     def _transcribe_with_slot(self, backend: RecognizerBackend, waveform: np.ndarray) -> str:
-        with self._inference_slots:
-            return backend.transcribe(waveform)
+        return self._run_with_slot(backend.transcribe, waveform)
 
     def _accept_chunk_with_slot(self, stream: object, waveform: np.ndarray) -> str:
-        with self._inference_slots:
-            return self.backend.accept_chunk(stream, waveform)
+        return self._run_with_slot(self.backend.accept_chunk, stream, waveform)
 
     def _finalize_with_slot(self, stream: object) -> str:
-        with self._inference_slots:
-            return self.backend.finalize(stream)
+        return self._run_with_slot(self.backend.finalize, stream)
 
     @staticmethod
     def _stable_prefix(previous: str, current: str) -> str:
