@@ -124,7 +124,7 @@ jobs:
           end = source.index("\ndef export_human", start)
           replacement = (
               "def metadata(path: Path):\n"
-              "    delimiter = ',' if path.suffix.lower() == '.csv' else chr(9)\n"
+              "    delimiter = chr(9)\n"
               "    with path.open('r', encoding='utf-8-sig', newline='') as f:\n"
               "        return list(csv.DictReader(f, delimiter=delimiter))\n"
               "\n"
