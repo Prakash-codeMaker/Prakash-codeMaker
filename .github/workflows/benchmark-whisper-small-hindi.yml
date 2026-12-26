@@ -85,6 +85,22 @@ jobs:
           repo_id = "zindagi-technologies/whisper-small-hindi"
           info = HfApi().model_info(repo_id)
           model_path = snapshot_download(repo_id=repo_id, revision=info.sha)
+          # This publisher stores the Whisper feature-extractor settings nested in
+          # processor_config.json; CTranslate2 expects the same settings as a
+          # standalone preprocessor_config.json. Extract the publisher's own
+          # pinned settings without substituting another model's frontend.
+          config_path = Path(model_path) / "processor_config.json"
+          processor_config = json.loads(config_path.read_text(encoding="utf-8"))
+          feature_config = processor_config.get("feature_extractor")
+          if not isinstance(feature_config, dict):
+              raise RuntimeError("Publisher processor_config.json has no feature_extractor object")
+          required = {"feature_extractor_type", "feature_size", "hop_length", "n_fft", "sampling_rate"}
+          missing = sorted(required - set(feature_config))
+          if missing:
+              raise RuntimeError(f"Publisher feature extractor config missing fields: {missing}")
+          (Path(model_path) / "preprocessor_config.json").write_text(
+              json.dumps(feature_config, indent=2), encoding="utf-8"
+          )
           temp = Path(os.environ["RUNNER_TEMP"])
           (temp / "whisper_hindi_model_path.txt").write_text(model_path, encoding="utf-8")
           (temp / "whisper_hindi_model_info.json").write_text(
