@@ -14,8 +14,9 @@ Normalization: NFC, whitespace collapse, case-fold and punctuation/symbol remova
 | SraVaani 1.0 Q5_K_M | **10.72%** | **6.54%** | 370.80 MiB | 810.51 MiB | 531 ms | 0.0473 | Best measured standalone Hindi result; Q5 CPU, 2 threads |
 | SraVaani 1.0 Q8_0 | 10.72% | 6.57% | 500.04 MiB | 938.57 MiB | 781 ms | 0.0700 | Same WER, slower and larger than Q5 |
 | IndicConformer Hindi INT8 ONNX | 11.76% | 7.33% | 131.14 MiB | 699.41 MiB | 769 ms | 0.0704 | Best measured small standalone model |
-| Indic-Lekhan 320 ms + IndicConformer offline final | 11.88% | 7.36% | 158.28 MiB | 761.15 MiB | 656 ms estimated first token | 0.1287 | Initial partial from streaming Zipformer; final rewritten at end-of-utterance |
-| Indic-Lekhan 640 ms + IndicConformer offline final | 11.88% | 7.36% | 158.28 MiB | 779.98 MiB | 1,301 ms estimated first token | 0.1149 | Slightly lower compute RTF; slower first token |
+| Indic-Lekhan 160 ms packets (320 ms export) + IndicConformer final | 11.76% | 7.33% | 158.28 MiB | 759.83 MiB | **492 ms estimated first partial** | 0.0698 | Fastest first partial; final refiner adds 366 ms p50 |
+| Indic-Lekhan 320 ms + IndicConformer final | 11.76% | 7.33% | 158.28 MiB | 782.38 MiB | 651 ms estimated first partial | 0.0669 | Same final text/accuracy, later first partial |
+| Indic-Lekhan 640 ms + IndicConformer final | 11.76% | 7.33% | 158.28 MiB | 783.65 MiB | 1,296 ms estimated first partial | 0.0583 | Lowest compute RTF; slowest first partial |
 | Kalam-tiny | 16.96% | 11.82% | 43.41 MiB | — | — | — | CC-BY-NC; non-commercial restrictions must be observed |
 | Qwen3-ASR 0.6B FP32 | 18.70% | 13.39% | 1,503.35 MiB | 5,188.22 MiB | 11,854 ms | 1.0729 | Two-thread CPU; high memory and latency |
 | Whisper-small-Hindi | 20.02% | 11.80% | — | — | — | — | Same fixed FLEURS sample IDs |
@@ -23,12 +24,13 @@ Normalization: NFC, whitespace collapse, case-fold and punctuation/symbol remova
 
 SraVaani Q5 and Q8 both have complete 200/200 prediction coverage with zero inference errors. Q5 and Q8 use the same SraVaani 1.0 conversion family. Q5 is the current edge reference because it ties Q8 on WER while using less memory and lower p50 latency.
 
-The two-stage online/offline cascade is not yet a SOVEREIGN-trained recognizer. The streaming model is \`Henil1/indic-lekhan\` (CC-BY-4.0); the final refiner is a third-party INT8 export of AI4Bharat IndicConformer. The online transducer alone is still weak at 23.62% WER (640 ms) to 24.72% WER (320 ms). IndicConformer final refinement brings it to 11.88% WER, but that is slightly worse than standalone IndicConformer at 11.76%; it demonstrates a streaming-first UI path, not an accuracy improvement. Its offline stage takes about 838 ms p50 at the measured 320 ms profile and must be reported separately from first-token and online-final latency.
+The two-stage online/offline cascade is not yet a SOVEREIGN-trained recognizer. The streaming model is `Henil1/indic-lekhan` (CC-BY-4.0); the final refiner is a third-party INT8 export of AI4Bharat IndicConformer. The online transducer alone remains weak at 24.65% WER (320 ms packets) and 23.74% WER (640 ms model). IndicConformer final refinement yields **11.7612% WER / 7.3321% CER**, exactly matching standalone IndicConformer across all 200 sample IDs. Corrected first-partial estimates are 492 ms p50 for 160 ms packets (using the 320 ms model), 651 ms for 320 ms packets and 1,296 ms for 640 ms packets. The end-of-utterance refiner adds 366 ms p50 (about 723 ms p95 in the 160 ms condition), so first-partial and final-transcript latency must be reported separately.
 
 Artifacts and run records:
 - SraVaani Q5/Q8: [run 51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312); results artifact from the run contains exact predictions, runtime logs, revisions and hashes.
 - IndicConformer: [run 51903011137](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51903011137).
-- Two-stage streaming/refinement: [run 51912528643](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51912528643).
+- Initial cascade benchmark: [run 51912528643](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51912528643).
+- Corrected 160/320/640 ms timing and final comparison: [run 51915569934](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51915569934).
 - Current XLS-R student path: [run 51914025030](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51914025030).
 
 No speaker-level confidence intervals are reported: the public FLEURS Parquet export used here does not expose usable row-level speaker IDs. The results are a fixed 200-utterance read-speech pilot, not a generalization claim across districts, dialects, noise or code-switching.
