@@ -239,7 +239,7 @@ def run_cascade(
 
             if first_compute_ms is not None:
                 first_partial_compute.append(first_compute_ms)
-                first_estimated_token.append(first_estimated_ms or 0.0)
+                estimated_first_token.append(first_estimated_ms or 0.0)
             online_finalize_latencies.append(online_finalize)
             offline_refine_latencies.append(offline_refine)
             total_finalize_latencies.append(total_finalize)
