@@ -1,0 +1,178 @@
+name: SOVEREIGN Hindi FLEURS benchmark - IndicConformer INT8 ONNX CPU
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/benchmark-indicconformer-int8-cpu.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_ENABLE_HF_TRANSFER: "0"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install CPU runtime and shared benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "numpy" "soundfile" "datasets==3.6.0" "huggingface_hub" "regex"
+          python -m pip install "sherpa-onnx==2.0.4"
+
+      - name: Reassemble the exact shared SOVEREIGN evaluator
+        run: |
+          mkdir -p "$RUNNER_TEMP/sovereign"
+          cat research/archive_parts_fixed/part_*.b64 > "$RUNNER_TEMP/sovereign.tar.gz.b64"
+          base64 --decode "$RUNNER_TEMP/sovereign.tar.gz.b64" > "$RUNNER_TEMP/sovereign.tar.gz"
+          gzip -t "$RUNNER_TEMP/sovereign.tar.gz"
+          tar -xzf "$RUNNER_TEMP/sovereign.tar.gz" -C "$RUNNER_TEMP/sovereign"
+          export SOVEREIGN_ROOT="$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23"
+          python - "$SOVEREIGN_ROOT" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          p = root / "sovereign" / "text.py"
+          source = p.read_text(encoding="utf-8")
+          if "def ctc_units(" not in source:
+              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\\n"
+              patch = "def ctc_units(text: str) -> list[str]:" + chr(10) + "    return list(normalize_text(text))" + chr(10) * 3
+              assert source.count(marker) == 1
+              source = source.replace(marker, patch + marker)
+              p.write_text(source, encoding="utf-8")
+          print("Shared evaluator tokenizer compatibility patch applied.")
+          PY
+          echo "SOVEREIGN_ROOT=$SOVEREIGN_ROOT" >> "$GITHUB_ENV"
+
+      - name: Install shared evaluator
+        run: python -m pip install -e "$SOVEREIGN_ROOT" --no-deps --no-build-isolation
+
+      - name: Export exact pinned Hindi FLEURS 200-clip test subset
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("research/fleurs_pilot/export_fleurs.py")
+          source = p.read_text(encoding="utf-8")
+          old = 'info = HfApi().dataset_info("google/fleurs", revision="main")'
+          new = 'info = HfApi().dataset_info("google/fleurs", revision="70bb2e84b976b7e960aa89f1c648e09c59f894dd")'
+          assert old in source
+          p.write_text(source.replace(old, new), encoding="utf-8")
+          PY
+          python research/fleurs_pilot/export_fleurs.py --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1 --validation-limit 1 --test-limit 200
+          echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "fleurs" / "test.jsonl"
+          rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+          digest = hashlib.sha256("\\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
+          if len(rows) != 200:
+              raise SystemExit(f"Expected exactly 200 test rows, found {len(rows)}")
+          print(json.dumps({"test_rows":len(rows),"sample_id_sequence_sha256":digest,"dataset_revision":"70bb2e84b976b7e960aa89f1c648e09c59f894dd"}))
+          PY
+
+      - name: Download and pin verified MIT IndicConformer INT8 ONNX export
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+
+          repo_id = "daxpatel235/sherpa-onnx-indicconformer-hi-ctc-int8"
+          info = HfApi().model_info(repo_id)
+          revision = info.sha
+          card = getattr(info, "card_data", None)
+          declared = getattr(card, "license", None) if card else None
+          if str(declared).lower() != "mit":
+              raise RuntimeError(f"Expected MIT model-card declaration, found {declared!r}")
+          local = Path(snapshot_download(
+              repo_id=repo_id,
+              revision=revision,
+              allow_patterns=["model.int8.onnx", "tokens.txt", "README.md", "LICENSE"],
+          ))
+          model = local / "model.int8.onnx"
+          tokens = local / "tokens.txt"
+          if not model.is_file() or not tokens.is_file():
+              raise RuntimeError("Pinned model snapshot is missing model.int8.onnx or tokens.txt")
+          metadata = {
+              "repo_id": repo_id,
+              "revision": revision,
+              "license_declared_by_model_card": declared,
+              "base_model": "ai4bharat/indicconformer_stt_hi_hybrid_ctc_rnnt_large",
+              "base_model_license": "MIT",
+              "export": "Hindi-only CTC branch, dynamic INT8 ONNX; no model retraining",
+              "expected_model_sha256": "00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e",
+              "expected_tokens_sha256": "152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981",
+              "dataset": "google/fleurs hi_in",
+              "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+              "test_rows": 200,
+              "precision": "INT8 ONNX",
+              "device": "CPU",
+              "note": "Community format conversion of MIT AI4Bharat weights; compare hash-pinned files and do not execute repository custom code."
+          }
+          root = Path(os.environ["RUNNER_TEMP"])
+          (root / "indicconformer_model_info.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+          (root / "indicconformer_model_path.txt").write_text(str(model), encoding="utf-8")
+          (root / "indicconformer_tokens_path.txt").write_text(str(tokens), encoding="utf-8")
+          print(json.dumps(metadata, indent=2))
+          PY
+          du -h "$(cat "$RUNNER_TEMP/indicconformer_model_path.txt")" "$(cat "$RUNNER_TEMP/indicconformer_tokens_path.txt")"
+
+      - name: Run IndicConformer INT8 on identical test audio using CPU only
+        run: |
+          python research/benchmarks/predict_indicconformer_sherpa.py             --manifest "$FLEURS_ROOT/test.jsonl"             --model-path "$(cat "$RUNNER_TEMP/indicconformer_model_path.txt")"             --tokens-path "$(cat "$RUNNER_TEMP/indicconformer_tokens_path.txt")"             --model-id "daxpatel235/sherpa-onnx-indicconformer-hi-ctc-int8"             --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"indicconformer_model_info.json")))["revision"])')"             --model-license "MIT"             --output "$RUNNER_TEMP/results/indicconformer_hi_int8_fleurs_test_predictions.csv"             --threads 2
+          sovereign-evaluate             --reference "$FLEURS_ROOT/test.jsonl"             --predictions "$RUNNER_TEMP/results/indicconformer_hi_int8_fleurs_test_predictions.csv"             --output "$RUNNER_TEMP/results/indicconformer_hi_int8_fleurs_test_report.json"             --bootstrap-reps 0 --require-complete
+
+      - name: Write reproducibility summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          result = root / "results"
+          lines = ["# IndicConformer Hindi INT8 ONNX — FLEURS CPU benchmark", ""]
+          paths = [
+              (root / "indicconformer_model_info.json", "Pinned model metadata"),
+              (result / "indicconformer_hi_int8_fleurs_test_predictions.runtime.json", "CPU runtime report"),
+              (result / "indicconformer_hi_int8_fleurs_test_report.json", "WER/CER evaluator report"),
+          ]
+          for path, label in paths:
+              if path.exists():
+                  lines += [f"## {label}", "", json.dumps(json.loads(path.read_text(encoding="utf-8")), ensure_ascii=False, indent=2), ""]
+          if not (result / "indicconformer_hi_int8_fleurs_test_report.json").exists():
+              lines += ["No final WER/CER report was produced. Inspect preceding workflow logs."]
+          lines += [
+              "Dataset: Google FLEURS hi_in, pinned revision and exact 200-clip test subset used by the SOVEREIGN v0.24, Kalam-tiny, Whisper-small-Hindi and Qwen3-ASR comparisons.",
+              "Inference: sherpa-onnx INT8 ONNX, CPU only, two threads; latency includes FLAC read, frontend and decode, excludes model startup.",
+              "Model source: MIT community export of AI4Bharat's MIT Hindi IndicConformer checkpoint; model and tokenizer SHA-256 are verified before inference.",
+              "This is one controlled Hindi read-speech benchmark, not evidence of universal or multilingual superiority.",
+          ]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("\\n".join(lines) + "\\n")
+          print("\\n".join(lines))
+          PY
+
+      - name: Upload predictions and reports (no audio or weights)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-indicconformer-hi-int8-fleurs-cpu
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/fleurs/*.jsonl
+            ${{ runner.temp }}/fleurs/dataset_provenance.json
+            ${{ runner.temp }}/indicconformer_model_info.json
