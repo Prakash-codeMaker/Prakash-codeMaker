@@ -124,11 +124,17 @@ def audit_rows(
             speaker_known += 1
 
         transcript = str(row.get("text") or "").strip()
-        if require_human_labels and (not transcript or label_source != "human"):
-            reject(row, "human-labelled training manifest requires non-empty human text")
-        elif transcript and label_source == "teacher_pseudo":
+        if not transcript:
+            reject(row, "training row has an empty transcript")
+        elif label_source == "human":
+            if not str(row.get("reference_provenance") or row.get("human_label_provenance") or "").strip():
+                if require_human_labels:
+                    reject(row, "human label provenance must be retained")
+        elif label_source == "teacher_pseudo":
             reject(row, "single-teacher pseudo-label is not admitted by this auditor")
-        elif transcript and label_source == "teacher_consensus":
+        elif label_source == "teacher_consensus":
+            if require_human_labels:
+                reject(row, "human-only mode does not admit teacher pseudo-labels")
             families = set(row.get("teacher_families") or [])
             required = {
                 "whisper_seq2seq",
@@ -146,6 +152,8 @@ def audit_rows(
                     row,
                     f"teacher_agreement_score is below {min_teacher_agreement:.2f} or outside [0, 1]",
                 )
+        else:
+            reject(row, f"unknown label_source: {label_source or '<missing>'}")
 
     unique_failures = []
     seen_failure_keys = set()
