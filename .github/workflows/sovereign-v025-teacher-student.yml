@@ -248,7 +248,35 @@ jobs:
           logits.sum().backward()
           from sovereign.train import ctc_sample_weights
           assert torch.allclose(ctc_sample_weights(["human","teacher_pseudo"],[None,0.8],pseudo_label_weight=0.25),torch.tensor([1.0,0.2]))
-          print("SOVEREIGN v0.25 CTC, confidence weighting, and forward/backward smoke checks passed.")
+          import json, tempfile
+          from pathlib import Path
+          from sovereign.data.indicvoices import audit_speaker_disjoint
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              train = root / "train.jsonl"
+              valid = root / "valid.jsonl"
+              train.write_text(json.dumps({
+                  "sample_id":"train-1","speaker_id":"fleurs-official-split:train",
+                  "speaker_id_source":"official_split_sentinel","audio_path":"train.flac",
+                  "audio_sha256":"audio-train","text":"नमस्ते"
+              }) + "\n", encoding="utf-8")
+              valid.write_text(json.dumps({
+                  "sample_id":"valid-1","speaker_id":"fleurs-official-split:validation",
+                  "speaker_id_source":"official_split_sentinel","audio_path":"valid.flac",
+                  "audio_sha256":"audio-valid","text":"भारत"
+              }) + "\n", encoding="utf-8")
+              audit = audit_speaker_disjoint(train, valid)
+              assert audit["speaker_disjoint"] is None
+              assert not audit["speaker_independence_verified"]
+              assert audit["audio_disjoint"] is True
+              assert audit["no_confirmed_leakage"] is True
+              valid_row = json.loads(valid.read_text(encoding="utf-8"))
+              valid_row["audio_sha256"] = "audio-train"
+              valid.write_text(json.dumps(valid_row) + "\n", encoding="utf-8")
+              leaked = audit_speaker_disjoint(train, valid)
+              assert leaked["audio_disjoint"] is False
+              assert leaked["no_confirmed_leakage"] is False
+          print("SOVEREIGN v0.25 CTC, weighting, forward/backward, and speaker-provenance smoke checks passed.")
           PY
 
       - name: Export pinned Hindi FLEURS train, validation and sealed test
