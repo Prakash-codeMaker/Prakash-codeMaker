@@ -248,7 +248,7 @@ def main() -> None:
             for other in families if other != medoid
         ]
         selected_score = statistics.mean(medoid_similarities)
-        if selected_score < args.min_agreement:
+        if support[medoid] < 1 or selected_score < args.min_agreement:
             rejected["low_two_of_three_agreement"] += 1
             continue
         whisper_conf = float(whisper_row.get("teacher_confidence") or 0.0)
