@@ -48,7 +48,7 @@ jobs:
           p = root / "sovereign" / "text.py"
           source = p.read_text(encoding="utf-8")
           if "def ctc_units(" not in source:
-              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\\n"
+              marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\n"
               patch = "def ctc_units(text: str) -> list[str]:" + chr(10) + "    return list(normalize_text(text))" + chr(10) * 3
               assert source.count(marker) == 1
               source = source.replace(marker, patch + marker)
@@ -79,7 +79,7 @@ jobs:
           from pathlib import Path
           p = Path(os.environ["RUNNER_TEMP"]) / "fleurs" / "test.jsonl"
           rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
-          digest = hashlib.sha256("\\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
+          digest = hashlib.sha256("\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
           print(json.dumps({"test_rows":len(rows),"sample_id_sequence_sha256":digest,"dataset_revision":"70bb2e84b976b7e960aa89f1c648e09c59f894dd"}))
           PY
 
@@ -157,8 +157,8 @@ jobs:
           ]
           summary=os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
-              with open(summary,"a",encoding="utf-8") as f: f.write("\\n".join(lines)+"\\n")
-          print("\\n".join(lines))
+              with open(summary,"a",encoding="utf-8") as f: f.write("\n".join(lines)+"\n")
+          print("\n".join(lines))
           PY
 
       - name: Upload predictions and benchmark reports (no audio or weights)
