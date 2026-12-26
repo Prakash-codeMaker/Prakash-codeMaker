@@ -57,9 +57,26 @@ def main():
         if i%100==0: print(json.dumps({"processed":i,"total":len(rows),"accepted":len(accepted)}),flush=True)
     out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text("".join(json.dumps(x,ensure_ascii=False)+"\n" for x in accepted),encoding="utf-8")
+    confidence_values=sorted(x["teacher_confidence"] for x in accepted)
+    script_values=sorted(x["confidence_details"]["devanagari_letter_ratio"] for x in accepted)
+    def distribution(values):
+        if not values:
+            return {"count":0,"min":None,"p10":None,"median":None,"p90":None,"max":None,"mean":None}
+        last=len(values)-1
+        return {
+            "count":len(values),
+            "min":round(values[0],5),
+            "p10":round(values[int(last*0.10)],5),
+            "median":round(values[int(last*0.50)],5),
+            "p90":round(values[int(last*0.90)],5),
+            "max":round(values[-1],5),
+            "mean":round(sum(values)/len(values),5),
+        }
+    confidence_summary=distribution(confidence_values)
+    script_ratio_summary=distribution(script_values)
     report={"model_id":a.model_id,"model_revision":a.model_revision,"model_license":a.model_license,"model_file_sha256":weights,
       "input_manifest":a.manifest,"output_manifest":str(out),"input_samples":len(rows),"accepted_pseudo_labels":len(accepted),
-      "acceptance_rate":len(accepted)/max(1,len(rows)),"rejected_by_reason":rejected,"audio_seconds":round(total_sec,3),
+      "acceptance_rate":len(accepted)/max(1,len(rows)),"rejected_by_reason":rejected,"teacher_confidence_distribution":confidence_summary,"devanagari_letter_ratio_distribution":script_ratio_summary,"audio_seconds":round(total_sec,3),
       "inference_seconds":round(time.perf_counter()-started,3),"thresholds":{"min_avg_logprob":a.min_avg_logprob,
       "max_no_speech_probability":a.max_no_speech_probability,"max_compression_ratio":a.max_compression_ratio,
       "min_devanagari_letter_ratio":0.45},"rights_reviewed_attestation":a.rights_reviewed,
