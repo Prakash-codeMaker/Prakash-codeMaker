@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from research.serving.session_engine import (
+    SessionConfig,
+    SessionError,
+    SessionJournal,
+    SessionLimitError,
+    SequenceError,
+    StreamingSessionManager,
+    UtteranceTooLongError,
+)
+
+
+class FakeBackend:
+    def __init__(self):
+        self.calls = []
+
+    def transcribe(self, waveform: np.ndarray) -> str:
+        self.calls.append(int(waveform.size))
+        return f"audio-{len(self.calls)}"
+
+
+class StreamingSessionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        database = str(Path(self.tmp.name) / "sessions.sqlite")
+        self.backend = FakeBackend()
+        self.journal = SessionJournal(database)
+        self.addCleanup(self.journal.close)
+        self.manager = StreamingSessionManager(
+            self.backend,
+            self.journal,
+            SessionConfig(
+                max_chunk_seconds=1.0,
+                max_utterance_seconds=3.0,
+                partial_interval_seconds=0.5,
+                max_active_sessions=2,
+            ),
+        )
+
+    def chunk(self, seconds=0.25):
+        return np.zeros(int(seconds * 16_000), dtype=np.float32)
+
+    def test_finalizes_utterance_and_persists_text_and_cursor(self):
+        sid = self.manager.create_session()["session_id"]
+        self.manager.push_chunk(sid, 0, self.chunk())
+        result = self.manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["last_committed_sequence"], 1)
+        self.assertEqual(result["pending_utterance_seconds"], 0.0)
+        self.assertEqual(result["final_transcript"], "audio-1")
+        self.assertFalse(result["raw_audio_persisted"])
+
+    def test_duplicate_chunk_is_idempotent(self):
+        sid = self.manager.create_session()["session_id"]
+        first = self.manager.push_chunk(sid, 0, self.chunk())
+        again = self.manager.push_chunk(sid, 0, self.chunk())
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["expected_sequence"], first["expected_sequence"])
+
+    def test_out_of_order_chunk_is_rejected(self):
+        sid = self.manager.create_session()["session_id"]
+        with self.assertRaises(SequenceError):
+            self.manager.push_chunk(sid, 1, self.chunk())
+
+    def test_invalid_audio_and_rate_are_rejected(self):
+        sid = self.manager.create_session()["session_id"]
+        with self.assertRaises(ValueError):
+            self.manager.push_chunk(sid, 0, np.zeros((10, 2), dtype=np.float32))
+        with self.assertRaises(ValueError):
+            self.manager.push_chunk(sid, 0, self.chunk(), sample_rate=48_000)
+        bad = self.chunk()
+        bad[0] = np.nan
+        with self.assertRaises(ValueError):
+            self.manager.push_chunk(sid, 0, bad)
+
+    def test_chunk_and_utterance_limits(self):
+        sid = self.manager.create_session()["session_id"]
+        with self.assertRaises(ValueError):
+            self.manager.push_chunk(sid, 0, self.chunk(1.1))
+        self.manager.push_chunk(sid, 0, self.chunk(1.0))
+        self.manager.push_chunk(sid, 1, self.chunk(1.0))
+        self.manager.push_chunk(sid, 2, self.chunk(1.0))
+        with self.assertRaises(UtteranceTooLongError):
+            self.manager.push_chunk(sid, 3, self.chunk(0.25))
+
+    def test_worker_restart_resumes_from_last_committed_sequence(self):
+        sid = self.manager.create_session()["session_id"]
+        self.manager.push_chunk(sid, 0, self.chunk())
+        self.manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
+        self.manager.push_chunk(sid, 2, self.chunk())
+
+        second_journal = SessionJournal(self.journal.database)
+        self.addCleanup(second_journal.close)
+        restarted = StreamingSessionManager(self.backend, second_journal)
+        resume = restarted.resume_session(sid)
+        self.assertEqual(resume["resume_from_sequence"], 2)
+        self.assertTrue(resume["replay_required"])
+        self.assertEqual(resume["final_transcript"], "audio-1")
+        result = restarted.push_chunk(sid, 2, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["last_committed_sequence"], 2)
+        self.assertIn("audio-2", result["final_transcript"])
+
+    def test_session_limit(self):
+        self.manager.create_session("one")
+        self.manager.create_session("two")
+        with self.assertRaises(SessionLimitError):
+            self.manager.create_session("three")
+
+    def test_cannot_close_with_uncommitted_audio_without_flush(self):
+        sid = self.manager.create_session()["session_id"]
+        self.manager.push_chunk(sid, 0, self.chunk())
+        with self.assertRaises(SessionError):
+            self.manager.close_session(sid, flush=False)
+        result = self.manager.close_session(sid, flush=True)
+        self.assertEqual(result["status"], "closed")
+        with self.assertRaises(SessionError):
+            self.manager.push_chunk(sid, 1, self.chunk())
+        again = self.manager.close_session(sid)
+        self.assertEqual(again["status"], "closed")
+
+
+if __name__ == "__main__":
+    unittest.main()
