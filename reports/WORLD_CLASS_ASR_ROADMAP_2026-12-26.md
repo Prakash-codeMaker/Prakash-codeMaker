@@ -1,0 +1,58 @@
+# SOVEREIGN — competitive research and execution roadmap
+Date: 26 December 2026
+
+## Executive assessment
+SOVEREIGN is a reproducible ASR research pipeline, not yet a competitive recognizer. The verified v0.24 checkpoint is random-initialized SvaraGrid dense CTC, 622,965 parameters, trained for 12 epochs on 1,200 FLEURS Hindi records, with 237 validation records and 200 held-out tests. Same-evaluator held-out results: WER 89.85%, CER 66.21%, 200/200 coverage. On those same 200 clips, Kalam-tiny measured 16.96%/11.82% and Whisper-small-Hindi 20.02%/11.80% (WER/CER). Therefore the current student is far behind pretrained references.
+
+## Architecture status
+The package implements seven random-init research candidates: dense, chunked, pyramid, MoE, hybrid-CTC, Atlas and RNN-T. The common SvaraGrid path uses 16 kHz mono, 80-bin log-Mel features, ~4x conv subsampling, and Conformer-inspired blocks (FFN, attention and temporal convolutions). The RNN-T candidate has a prediction/joint network; chunked attention is not yet a complete stateful streaming implementation. Synthetic architecture timings are not evidence of recognition quality. Teacher adapters for Qwen, SraVaani, IndicConformer and Whisper exist, but most have not been benchmarked or distilled.
+
+## Current run
+Run 51897579405: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51897579405
+At last check, FLEURS export/setup had passed and Common Voice export was still in progress; Whisper conversion, pseudo-labelling, student training and evaluation had not started. Planned v0.25 uses up to 1,000 Common Voice human-labelled train clips, up to 800 train-only unlabelled clips, Whisper-small-Hindi as one teacher, a 5-epoch bounded CPU student run and sealed FLEURS/Common Voice tests. No v0.25 score is established yet.
+
+## Competitor map
+- **Sarvam Saaras V4:** Sarvam describes an audio encoder plus an in-house 3B hybrid state-space decoder; five output modes (transcribe, translate, verbatim, transliteration, code-mix); targets 22 Indian languages plus English. Hosted commercial reference; do not assume downloadable weights or permission to train on its outputs.
+- **Gemini Transcribe 1 / Live 1:** Google documents separate batch and streaming ASR models. Batch supports up to 8-hour audio and word timestamps; diarization for up to 8 speakers is limited to recordings under 15 minutes. Hindi is supported. These are hosted services, not local CPU weights.
+- **SraVaani 1.5:** Project Vaani reports a 458M FastConformer with hybrid CTC/TDT, ~940 MB FP16, MIT, ONNX/TorchScript/NeMo and CPU/mobile support. It reports 9.61% best Hindi FLEURS WER. Its published average WER over 18 Indic languages is 20.1%, compared with Saaras V4 20.9% and Gemini 3.5 Transcribe 35.7% in the same publisher's December 2026 comparison. The new Gemini Transcribe 1 was not measured in that comparison. HF access is gated; accept terms and review custom code before use.
+- **Qwen3-ASR 0.6B/1.7B:** Official card says 52 languages/dialects, offline and streaming modes, Apache-2.0. Qwen reports FLEURS† aggregate WER 10.37% (0.6B) and 6.62% (1.7B); this combines Hindi with seven other languages and is not Hindi-only.
+- **Whisper-small-Hindi / Kalam-tiny:** already measured on the identical 200-clip SOVEREIGN FLEURS subset; Kalam-tiny has CC-BY-NC-4.0 restrictions.
+
+Publisher scores are not direct SOVEREIGN head-to-head results unless evaluated on the same audio, splits, normalization and decoding policy.
+
+## Data strategy
+- FLEURS Hindi pilot: 1,200 train / 237 validation / 200 test in v0.24; test audio was ~0.66 hours. Train duration was not recorded.
+- Common Voice Hindi 28.0: current Mozilla dataset card lists 19,118 clips, 26.84 hours total, 15.33 validated hours, 491 speakers, CC0-1.0. Respect no speaker identification/voice-cloning restrictions and no re-hosting.
+- AI4Bharat IndicVoices: dataset card lists 23.7K hours across 22 languages, 51K speakers and 400+ districts; 11.2K hours transcribed; 745 GB; CC-BY-4.0 and gated. Requires accepting current terms, attribution and provenance tracking.
+- Project Vaani reports 31,255 hours of pretraining audio and ~39,000 hours of transcribed fine-tuning data behind SraVaani 1.5. These figures explain the scale gap; they are not a claim that SOVEREIGN has the corpus.
+
+No unauthorised scraping, private recording reuse, speaker re-identification, or commercial API output training. Model-card weight licences do not automatically resolve upstream dataset or output-distillation rights.
+
+## Recommended path
+1. Finish v0.25 and inspect its actual data counts, pseudo-label acceptance/rejection report, held-out WER/CER, and CPU RTF/RAM. Do not treat a successful workflow as a successful model.
+2. Run a same-audio teacher benchmark on pinned FLEURS Hindi and Common Voice test manifests: SraVaani 1.5 (after gate and code review), Qwen3-ASR 0.6B, Whisper-small-Hindi and existing baselines. Record revisions, checksums, WER/CER, script-normalized WER, coverage, p50/p95 latency, RTF, peak RAM and size.
+3. Replace “just scale dense CTC” with an independently implemented multi-rate FastConformer/Zipformer-inspired encoder, plus CTC and RNN-T/TDT-style heads and a language-ID auxiliary task. Benchmark hybrid objectives; do not assume a win. Implement true cached chunk-state streaming before claiming streaming.
+4. Compare Unicode grapheme/akshara tokenization with multilingual SentencePiece unigram/BPE. The current codepoint path reduces sparse OOVs but may split combining sequences and lengthen targets.
+5. Use independent teacher families (FastConformer/TDT, Qwen, Whisper) for confidence-filtered consensus only on train-only unlabelled audio. Preserve exact provenance and keep pseudo-label loss well below human-label loss.
+6. Scale supervised Hindi with permitted Common Voice and, after accepted terms, IndicVoices. Add train-only self-supervised learning for additional permitted audio. Balance accent, district, domain and code-switch coverage.
+7. Export ONNX and measure INT8 (then smaller quantization only if accuracy survives) on real Intel/AMD CPUs. Keep accuracy-first and edge deployment variants if needed. A 100M–300M student is a starting hypothesis, not a fixed answer.
+8. Evaluate ASR, diarization, timestamps, translation and TTS as separate tasks; TTS is not implemented/trained in the current project.
+
+## Release gates (targets, not results)
+- Gate A: Hindi FLEURS WER <30%, complete coverage, major improvement over v0.24.
+- Gate B: <=15% WER on pinned held-out Hindi read speech with acceptable CPU RTF.
+- Gate C: <=10% WER on that benchmark plus independent spontaneous/noisy evaluation.
+- Gate D: add each language only after its own held-out language-specific evaluation.
+Every release must state exact dataset/model revisions, normalization, speaker/data leakage controls, confidence intervals, CPU/RAM/latency, model size, quantized quality delta and reproducible commands.
+
+## Why “beat everyone at everything” is not a valid engineering promise
+Frontier quality, model size, low-latency streaming, CPU-only inference, multilingual coverage, diarization, long-form stability and zero operating cost compete. We should target a measured Pareto frontier: best accuracy possible under a published CPU, memory, licence and offline-use budget. Free redistribution/inference is possible subject to rights; large-scale training still consumes compute and curation effort.
+
+## References
+- Sarvam Saaras V4: https://www.sarvam.ai/blogs/introducing-saaras-v4
+- Gemini Transcribe 1 model card: https://deepmind.google/models/model-cards/gemini-transcribe-1/
+- Gemini model docs: https://docs.cloud.google.com/gemini/platform/models/gemini/transcribe-1
+- SraVaani 1.5: https://vaani.iisc.ac.in/models/sravaani-1.5
+- Qwen3-ASR: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- IndicVoices: https://huggingface.co/datasets/ai4bharat/IndicVoices
+- Common Voice Hindi 28.0: https://mozilladatacollective.com/datasets/cmxnvf0jj00a107o0f9rcrwis
