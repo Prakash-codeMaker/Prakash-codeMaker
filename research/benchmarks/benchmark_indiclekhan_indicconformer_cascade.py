@@ -105,6 +105,7 @@ def run_cascade(
     variant: str,
     chunk_ms: int,
     rows: list[dict],
+    model_variant: str | None = None,
     online_root: Path,
     offline_model: Path,
     offline_tokens: Path,
@@ -112,7 +113,7 @@ def run_cascade(
     output_dir: Path,
     threads: int,
 ) -> dict:
-    online_dir = online_root / variant
+    online_dir = online_root / (model_variant or variant)
     online_files = [
         online_dir / "encoder.int8.onnx",
         online_dir / "decoder.int8.onnx",
@@ -279,6 +280,7 @@ def run_cascade(
     report = {
         "variant": variant,
         "chunk_duration_ms": chunk_ms,
+        "online_model_variant": model_variant or variant,
         "streaming_model": "Henil1/indic-lekhan",
         "streaming_model_revision": "d13a34654cf84f5db266d3e36737f9f22e1183f4",
         "streaming_model_license": "CC-BY-4.0",
@@ -346,10 +348,16 @@ def main() -> None:
 
     rows = read_manifest(Path(args.manifest))
     reports = {}
-    for variant, chunk_ms in (("320ms", 320), ("640ms", 640)):
+    profiles = (
+        ("160ms", 160, "320ms"),
+        ("320ms", 320, "320ms"),
+        ("640ms", 640, "640ms"),
+    )
+    for variant, chunk_ms, model_variant in profiles:
         reports[variant] = run_cascade(
             variant=variant,
             chunk_ms=chunk_ms,
+            model_variant=model_variant,
             rows=rows,
             online_root=Path(args.online_model_root),
             offline_model=Path(args.offline_model),
@@ -361,7 +369,7 @@ def main() -> None:
     comparison = {
         "variants": reports,
         "recommended_streaming_profile": (
-            "640ms if its WER/latency tradeoff remains acceptable; 320ms when first-token speed matters more."
+            "Choose 160ms only if it materially improves measured first-token latency without reducing coverage or worsening WER; otherwise use 320ms when first-token speed matters and 640ms only when its lower compute RTF is more valuable."
         ),
         "warning": "Offline refinement is not instantaneous; report online partial/first-token latency and final-refinement latency separately.",
     }
