@@ -57,6 +57,7 @@ class SessionConfig:
     partial_interval_seconds: float = 1.0
     max_active_sessions: int = 32
     max_audio_amplitude: float = 1.0
+    worker_lease_seconds: float = 60.0
 
 
 @dataclass
@@ -75,14 +76,23 @@ class _RuntimeSession:
 
 
 class SessionJournal:
-    """SQLite journal containing transcript and cursor metadata, never raw audio."""
+    """SQLite journal of transcript metadata with an exclusive worker lease.
+
+    Raw PCM is never persisted. A worker must own the lease to accept chunks or
+    commit a segment; after a crashed worker's lease expires, another worker can
+    claim the session and the client replays chunks after the committed cursor.
+    """
 
     def __init__(self, database: str | Path = ":memory:") -> None:
         self.database = str(database)
         if self.database != ":memory:":
             Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._lock = RLock()
-        self._db = sqlite3.connect(self.database, check_same_thread=False)
+        self._db = sqlite3.connect(
+            self.database,
+            check_same_thread=False,
+            timeout=30.0,
+        )
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=NORMAL")
         self._db.executescript(
@@ -92,7 +102,9 @@ class SessionJournal:
                 created_at REAL NOT NULL,
                 status TEXT NOT NULL,
                 last_committed_sequence INTEGER NOT NULL,
-                total_audio_seconds REAL NOT NULL DEFAULT 0.0
+                total_audio_seconds REAL NOT NULL DEFAULT 0.0,
+                owner_id TEXT,
+                lease_expires_at REAL
             );
             CREATE TABLE IF NOT EXISTS segments (
                 session_id TEXT NOT NULL,
@@ -104,22 +116,87 @@ class SessionJournal:
             );
             """
         )
+        # Migrate existing local SQLite journals created by v0.1 before leases.
+        columns = {
+            str(row[1])
+            for row in self._db.execute("PRAGMA table_info(sessions)").fetchall()
+        }
+        if "owner_id" not in columns:
+            self._db.execute("ALTER TABLE sessions ADD COLUMN owner_id TEXT")
+        if "lease_expires_at" not in columns:
+            self._db.execute("ALTER TABLE sessions ADD COLUMN lease_expires_at REAL")
         self._db.commit()
 
-    def create(self, session_id: str) -> None:
+    def create(self, session_id: str, owner_id: str, lease_seconds: float) -> None:
+        now = time.time()
         with self._lock:
             self._db.execute(
-                "INSERT INTO sessions(session_id, created_at, status, last_committed_sequence, total_audio_seconds) "
-                "VALUES(?, ?, 'open', -1, 0.0)",
-                (session_id, time.time()),
+                """
+                INSERT INTO sessions(
+                    session_id, created_at, status, last_committed_sequence,
+                    total_audio_seconds, owner_id, lease_expires_at
+                )
+                VALUES(?, ?, 'open', -1, 0.0, ?, ?)
+                """,
+                (session_id, now, owner_id, now + lease_seconds),
             )
             self._db.commit()
+
+    def claim(self, session_id: str, owner_id: str, lease_seconds: float) -> bool:
+        """Atomically claim an open session if its prior worker lease expired."""
+        now = time.time()
+        with self._lock:
+            with self._db:
+                cursor = self._db.execute(
+                    """
+                    UPDATE sessions
+                    SET owner_id = ?, lease_expires_at = ?
+                    WHERE session_id = ?
+                      AND status = 'open'
+                      AND (
+                        owner_id IS NULL
+                        OR owner_id = ?
+                        OR lease_expires_at IS NULL
+                        OR lease_expires_at <= ?
+                      )
+                    """,
+                    (owner_id, now + lease_seconds, session_id, owner_id, now),
+                )
+                return cursor.rowcount == 1
+
+    def renew(self, session_id: str, owner_id: str, lease_seconds: float) -> bool:
+        now = time.time()
+        with self._lock:
+            with self._db:
+                cursor = self._db.execute(
+                    """
+                    UPDATE sessions SET lease_expires_at = ?
+                    WHERE session_id = ? AND status = 'open' AND owner_id = ?
+                    """,
+                    (now + lease_seconds, session_id, owner_id),
+                )
+                return cursor.rowcount == 1
+
+    def release(self, session_id: str, owner_id: str) -> None:
+        with self._lock:
+            with self._db:
+                self._db.execute(
+                    """
+                    UPDATE sessions
+                    SET owner_id = NULL, lease_expires_at = NULL
+                    WHERE session_id = ? AND status = 'open' AND owner_id = ?
+                    """,
+                    (session_id, owner_id),
+                )
 
     def get(self, session_id: str) -> dict | None:
         with self._lock:
             row = self._db.execute(
-                "SELECT session_id, created_at, status, last_committed_sequence, total_audio_seconds "
-                "FROM sessions WHERE session_id = ?",
+                """
+                SELECT session_id, created_at, status, last_committed_sequence,
+                       total_audio_seconds
+                FROM sessions WHERE session_id = ?
+                """,
                 (session_id,),
             ).fetchone()
             if row is None:
@@ -145,25 +222,59 @@ class SessionJournal:
         duration_seconds: float,
         committed_sequence: int,
         total_audio_seconds: float,
+        owner_id: str,
+        lease_seconds: float,
     ) -> None:
+        now = time.time()
         with self._lock:
-            with self._db:
+            try:
+                self._db.execute("BEGIN IMMEDIATE")
+                owner = self._db.execute(
+                    "SELECT owner_id, status FROM sessions WHERE session_id = ?",
+                    (session_id,),
+                ).fetchone()
+                if owner is None or owner[0] != owner_id or owner[1] != "open":
+                    raise SessionError("session ownership was lost before transcript commit")
                 self._db.execute(
-                    "INSERT INTO segments(session_id, segment_index, text, duration_seconds) VALUES(?, ?, ?, ?)",
+                    """
+                    INSERT INTO segments(session_id, segment_index, text, duration_seconds)
+                    VALUES(?, ?, ?, ?)
+                    """,
                     (session_id, segment_index, text, duration_seconds),
                 )
                 self._db.execute(
-                    "UPDATE sessions SET last_committed_sequence=?, total_audio_seconds=? WHERE session_id=?",
-                    (committed_sequence, total_audio_seconds, session_id),
+                    """
+                    UPDATE sessions
+                    SET last_committed_sequence = ?, total_audio_seconds = ?,
+                        lease_expires_at = ?
+                    WHERE session_id = ? AND owner_id = ? AND status = 'open'
+                    """,
+                    (
+                        committed_sequence,
+                        total_audio_seconds,
+                        now + lease_seconds,
+                        session_id,
+                        owner_id,
+                    ),
                 )
+                self._db.commit()
+            except Exception:
+                self._db.rollback()
+                raise
 
-    def set_status(self, session_id: str, status: str) -> None:
+    def set_status(self, session_id: str, status: str, owner_id: str) -> None:
         with self._lock:
             with self._db:
-                self._db.execute(
-                    "UPDATE sessions SET status=? WHERE session_id=?",
-                    (status, session_id),
+                cursor = self._db.execute(
+                    """
+                    UPDATE sessions
+                    SET status = ?, owner_id = NULL, lease_expires_at = NULL
+                    WHERE session_id = ? AND owner_id = ? AND status = 'open'
+                    """,
+                    (status, session_id, owner_id),
                 )
+                if cursor.rowcount != 1:
+                    raise SessionError("session ownership was lost before close")
 
     def close(self) -> None:
         with self._lock:
@@ -307,6 +418,9 @@ class StreamingSessionManager:
         self.final_backend = final_backend
         self.journal = journal
         self.config = config or SessionConfig()
+        if self.config.worker_lease_seconds <= 0:
+            raise ValueError("worker_lease_seconds must be positive")
+        self._owner_id = uuid.uuid4().hex
         self._sessions: dict[str, _RuntimeSession] = {}
         self._lock = RLock()
 
@@ -344,8 +458,12 @@ class StreamingSessionManager:
                 raise SessionLimitError("maximum active session limit reached")
             if self.journal.get(sid) is not None:
                 raise SessionError(f"session ID already exists: {sid}")
-            self.journal.create(sid)
-            self._sessions[sid] = self._new_runtime(sid, 0, -1, -1, 0.0)
+            self.journal.create(sid, self._owner_id, self.config.worker_lease_seconds)
+            try:
+                self._sessions[sid] = self._new_runtime(sid, 0, -1, -1, 0.0)
+            except Exception:
+                self.journal.release(sid, self._owner_id)
+                raise
         return self.snapshot(sid)
 
     def resume_session(self, session_id: str) -> dict:
@@ -359,14 +477,26 @@ class StreamingSessionManager:
                 raise SessionError(f"unknown session: {session_id}")
             if record["status"] != "open":
                 raise SessionError(f"cannot resume a {record['status']} session")
-            committed = record["last_committed_sequence"]
-            self._sessions[session_id] = self._new_runtime(
+            if not self.journal.claim(
                 session_id,
-                committed + 1,
-                committed,
-                committed,
-                record["total_audio_seconds"],
-            )
+                self._owner_id,
+                self.config.worker_lease_seconds,
+            ):
+                raise SessionError(
+                    "session is owned by another worker; retry after its lease expires"
+                )
+            committed = record["last_committed_sequence"]
+            try:
+                self._sessions[session_id] = self._new_runtime(
+                    session_id,
+                    committed + 1,
+                    committed,
+                    committed,
+                    record["total_audio_seconds"],
+                )
+            except Exception:
+                self.journal.release(session_id, self._owner_id)
+                raise
         result = self.snapshot(session_id)
         result["resume_from_sequence"] = committed + 1
         result["replay_required"] = True
@@ -400,6 +530,12 @@ class StreamingSessionManager:
     ) -> dict:
         runtime = self._get(session_id)
         with runtime.lock:
+            if not self.journal.renew(
+                session_id,
+                self._owner_id,
+                self.config.worker_lease_seconds,
+            ):
+                raise SessionError("session ownership was lost; reconnect and resume from the committed cursor")
             if runtime.status != "open":
                 raise SessionError("session is closed")
             if sample_rate != self.config.sample_rate:
@@ -496,7 +632,14 @@ class StreamingSessionManager:
                 index = len(record["segments"]) if record else 0
                 total = runtime.total_audio_seconds + duration_seconds
                 self.journal.commit_segment(
-                    session_id, index, final_text, duration_seconds, sequence, total
+                    session_id,
+                    index,
+                    final_text,
+                    duration_seconds,
+                    sequence,
+                    total,
+                    self._owner_id,
+                    self.config.worker_lease_seconds,
                 )
                 runtime.committed_sequence = sequence
                 runtime.total_audio_seconds = total
@@ -535,6 +678,12 @@ class StreamingSessionManager:
             raise
 
         with runtime.lock:
+            if not self.journal.renew(
+                session_id,
+                self._owner_id,
+                self.config.worker_lease_seconds,
+            ):
+                raise SessionError("session ownership was lost before close")
             if runtime.buffer.size and not flush:
                 raise SessionError("cannot close with uncommitted audio when flush=False")
             online_final_text = None
@@ -573,8 +722,14 @@ class StreamingSessionManager:
                 index = len(record["segments"]) if record else 0
                 total = runtime.total_audio_seconds + duration
                 self.journal.commit_segment(
-                    session_id, index, final_text, duration,
-                    runtime.last_accepted_sequence, total,
+                    session_id,
+                    index,
+                    final_text,
+                    duration,
+                    runtime.last_accepted_sequence,
+                    total,
+                    self._owner_id,
+                    self.config.worker_lease_seconds,
                 )
                 runtime.committed_sequence = runtime.last_accepted_sequence
                 runtime.total_audio_seconds = total
@@ -584,7 +739,7 @@ class StreamingSessionManager:
                 latency_ms = None
 
             runtime.status = "closed"
-            self.journal.set_status(session_id, "closed")
+            self.journal.set_status(session_id, "closed", self._owner_id)
             result = self.snapshot(
                 session_id,
                 final_text=final_text,
