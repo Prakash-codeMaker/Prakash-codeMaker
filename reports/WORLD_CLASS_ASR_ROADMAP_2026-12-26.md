@@ -67,3 +67,12 @@ Run 51899040297 completed successfully. The actual FLEURS Hindi export contained
 Detailed analysis: [V024 diagnostic and Indic data plan](V024_DIAGNOSTIC_AND_INDIC_ASR_DATA_PLAN_2026-12-26.md). It also documents the currently measured same-audio baselines (Kalam-tiny 16.96% WER, Whisper-small-Hindi 20.02% WER) and gated/licence checks for Kathbath, Shrutilipi and IndicVoices.
 
 The long-running CPU workflows are now manual-dispatch only; previously queued jobs continue, but future research-file commits do not start further duplicates.
+
+
+## v0.25.3 pseudo-label pipeline correction — verified 26 December 2026
+
+The previous teacher-student run 51897579405 successfully generated pseudo-labels for all 729 unlabelled Common Voice Hindi training clips, but then failed before training because the merge step indexed JSONL strings instead of parsing each line with JSON. No SOVEREIGN student was trained in that run. The report also revealed a script-ratio bug: Devanagari combining marks were counted as letters, which could inflate the ratio above 1.0.
+
+The current branch now parses JSONL records, rejects duplicate IDs, validates producer/manifest counts, computes the ratio from alphabetic Devanagari letters only, and enforces a [0, 1] bound. Local regression suite: 57/57 passed. The corrected run is queued at https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51902529671. Earlier attempts 51902171439 and 51902218258 use separate earlier commits. No student-quality result exists yet.
+
+Full diagnostic: [V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md](V025_PSEUDOLABEL_MERGE_DIAGNOSTIC_2026-12-26.md).
