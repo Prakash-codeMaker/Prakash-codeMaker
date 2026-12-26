@@ -2,12 +2,14 @@
 
 ## Executive result
 
-Two contemporary open CPU-capable systems were benchmarked independently in GitHub Actions on the same pinned 200-recording Hindi FLEURS test subset:
+Three contemporary open CPU-capable systems have now been benchmarked independently in GitHub Actions on the same pinned 200-recording Hindi FLEURS test subset:
 
+- **SraVaani 1.0 Q5_K_M:** 10.7171% WER / 6.5443% CER.
+- SraVaani 1.0 Q8_0: 10.7171% WER / 6.5703% CER.
 - IndicConformer Hindi INT8 ONNX: 11.7612% WER / 7.3321% CER.
 - Qwen3-ASR 0.6B-hf, FP32: 18.6958% WER / 13.3916% CER.
 
-IndicConformer is the strongest of the systems measured by this project on this exact test subset so far. It is not a SOVEREIGN-trained model; it is a community INT8 conversion of an MIT AI4Bharat IndicConformer checkpoint. SOVEREIGN's own random-initialized v0.24 student remains far behind.
+SraVaani 1.0 Q5_K_M is now the strongest directly measured open CPU reference in this branch. It is an unofficial community quantization of ARTPARK-IISc's FastConformer-TDT model, not a SOVEREIGN-trained model. SOVEREIGN v0.24's independently trained random-init student remains far behind.
 
 ## Test identity
 
@@ -28,6 +30,8 @@ Both runs use:
 | Kalam-tiny | 16.96% | 11.82% | 43.41 MiB | Not recorded here | Prior direct run |
 | Whisper-small-Hindi | 20.02% | 11.80% | 241.7M parameters; weight footprint not captured in that report | Not recorded here | Prior direct run |
 | Qwen3-ASR 0.6B-hf (FP32) | 18.6958% | 13.3916% | 1,503.354 MiB | 5,188.223 MiB | 2 threads; overall RTF 1.0729 |
+| **SraVaani 1.0 Q5_K_M** | **10.7171%** | **6.5443%** | **370.802 MiB** | **810.508 MiB** | 2 threads; overall RTF **0.04732** |
+| SraVaani 1.0 Q8_0 | 10.7171% | 6.5703% | 500.036 MiB | 938.570 MiB | 2 threads; overall RTF 0.06995 |
 | **IndicConformer Hindi INT8 ONNX** | **11.7612%** | **7.3321%** | **131.14 MiB** | **699.406 MiB** | 2 threads; overall RTF 0.07039 |
 
 Lower WER/CER is better. SOVEREIGN v0.24 has only 622,965 parameters. Qwen's model repository calls the checkpoint 0.6B; its measured files were approximately 1.47 GiB on disk and its process peak RSS approximately 5.07 GiB.
@@ -71,13 +75,36 @@ Publisher-reported metrics are not mixed into this table. For example, a multi-l
 
 ## Decisions
 
-1. **Best measured quality/CPU candidate:** retain IndicConformer INT8 as the current Hindi offline reference. It delivers the strongest direct WER/CER result of the systems benchmarked so far while using a much smaller footprint and RAM budget than Qwen FP32.
-2. **SOVEREIGN student:** do not rebrand or silently ship the third-party checkpoint as SOVEREIGN. Use it as a teacher/reference only after source and training-data rights review.
-3. **Distillation:** first obtain correct, labelled development references for teacher calibration; confidence filters alone do not certify pseudo-label accuracy. Use at least two independent permissible teacher families where possible, preserve human references, and only pseudo-label training-only unlabelled audio.
-4. **Student architecture:** use the 131 MiB Conformer as the quality reference, then test an efficient multi-rate Conformer/Zipformer-inspired student with CTC plus optional streaming transducer/TDT heads. Do not assume a smaller student can retain teacher quality.
-5. **CPU product gate:** record WER, CER, model bytes, peak RSS, p50/p95 latency, RTF, cold-start, and quantization loss on the same hardware and same timing harness. The desired fully offline target must be specified as a measurable RAM/latency/quality envelope.
-6. **Evaluation integrity:** FLEURS public manifests do not expose row-level speaker IDs. Speaker independence must remain unknown unless actual IDs are made available. Exact audio hashes, split boundaries and speaker provenance must be recorded separately.
+1. **Best measured quality/latency candidate:** SraVaani 1.0 Q5_K_M now leads on WER/CER among measured systems on this fixed subset and has the best measured per-clip latency/RTF. It consumes more RAM and model storage than IndicConformer.
+2. **Smallest high-quality reference:** retain IndicConformer INT8 as the smaller-memory alternative at 131.14 MiB model size and 699.406 MiB process peak RSS.
+3. **SOVEREIGN student:** do not rebrand or silently ship either third-party checkpoint as SOVEREIGN. Use them as teachers/reference models only after source and training-data rights review.
+4. **Distillation:** use at least three independent teacher families where licensing and data terms permit (Whisper, IndicConformer and SraVaani 1.0), preserve human references, and pseudo-label only training-side unlabelled audio. Teacher agreement is an unreliable proxy unless calibrated against a separate human-labelled calibration set.
+5. **Student architecture:** move beyond the current 623k-parameter random-init dense CTC model. Start from pretrained acoustic representations, test a multi-rate Conformer/Zipformer-like encoder with CTC plus a genuine RNN-T/TDT streaming head, and measure model scaling rather than assuming it wins.
+6. **Streaming:** the SraVaani benchmark used a batch C++ CLI. The new session wrapper has sequence-safe chunking and restart recovery but re-decodes partials through an offline backend; native cached-state streaming remains a release requirement.
+7. **CPU product gate:** record WER, CER, model bytes, peak RSS, p50/p95 latency, first-token latency, end-to-end RTF, cold-start, concurrency and quantization loss on the same hardware/timing harness. Keep an accuracy-first reference and a lower-memory edge variant.
+8. **Evaluation integrity:** FLEURS public manifests do not expose row-level speaker IDs. Speaker independence must remain unknown unless actual IDs are made available. Exact audio hashes, split boundaries and speaker provenance must be recorded separately.
 
 ## Scope
 
 These results cover Hindi read speech on a small pinned FLEURS subset. They say nothing yet about noisy or spontaneous Hindi, regional and non-native accents, code-switching, streaming, diarization, TTS, translation, multilingual coverage, or performance across all world speech models. No system has been shown to outperform every model in the world.
+
+
+## SraVaani 1.0 GGUF — completed direct benchmark
+
+Run: [51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312). The corrected source-build workflow completed successfully, including both Q8_0 and Q5_K_M on the exact same 200 sample IDs.
+
+| Variant | WER ↓ | CER ↓ | Model size | Peak RSS | p50 | p95 | Overall RTF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Q5_K_M** | **10.7171%** | **6.5443%** | **370.802 MiB** | **810.508 MiB** | **531.0 ms** | **947.8 ms** | **0.047321** |
+| Q8_0 | 10.7171% | 6.5703% | 500.036 MiB | 938.570 MiB | 781.2 ms | 1,404.3 ms | 0.069950 |
+
+Q5_K_M retained the Q8_0 WER, slightly improved CER and reduced model file size by 25.84%, process peak RSS by 13.64%, p50 latency by 30.97% and overall RTF by 32.77%. It is the preferred SraVaani 1.0 CPU conversion in this experiment.
+
+The conversion card says punctuation is omitted and numbers are rendered as words, which can affect written-reference WER. Its published 7.8% Hindi FLEURS result was a nine-clip phone spot-check, not this result. The full benchmark report contains all hashes, per-clip predictions and runtime details: [SraVaani 1.0 CPU results](SRAVAANI_1_0_GGUF_CPU_RESULTS_2026-12-26.md).
+
+## What the competitor references mean
+
+- Sarvam's September 25, 2026 Saaras V4 announcement describes an audio encoder with a 3B in-house hybrid state-space decoder, five output formats and low-latency streaming with a vendor-claimed first token below 150 ms. The announcement reports broad Indian-language benchmark strength but does not provide an independently reproduced same-200-clip result in this project.
+- Google's December 2026 Gemini Transcribe 1 model card reports Hindi FLEURS WER 6.36% in streaming and 6.09% in batch. Google also describes a distinct live streaming model, 93 languages for batch and 88 for live, and batch audio up to eight hours. These are Google-reported figures using its evaluation protocol, not the exact SOVEREIGN 200-recording sample-ID sequence.
+- Consequently, the 10.7171% SraVaani score is the strongest local open baseline measured here, but it is **not evidence of beating Sarvam or Gemini**. A fair direct vendor comparison requires the same audio IDs, transcript mode, normalization, language settings and timing boundary.
+
