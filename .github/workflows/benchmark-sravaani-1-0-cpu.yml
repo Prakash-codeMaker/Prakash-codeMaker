@@ -36,34 +36,41 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install "datasets==3.6.0" "huggingface_hub" "soundfile" "numpy" "regex"
 
-      - name: Download and verify transcribe.cpp v0.5.2 CPU runtime
+      - name: Build pinned transcribe.cpp v0.5.2 CPU CLI from source
         run: |
-          set -eo pipefail
-          RUNTIME_URL="https://github.com/handy-computer/transcribe.cpp/releases/download/v0.5.2/transcribe-native-0.5.2-linux-x86_64-cpu-vulkan.tar.gz"
-          RUNTIME_SHA256="f1180f3f4f533cceb2771931c6c4183f0f4e45443988892c9163dcfe656ac439"
-          RUNTIME_ARCHIVE="$RUNNER_TEMP/transcribe-native-0.5.2-linux-x86_64-cpu-vulkan.tar.gz"
-          curl -fL --retry 3 --retry-delay 2 "$RUNTIME_URL" -o "$RUNTIME_ARCHIVE"
-          echo "$RUNTIME_SHA256  $RUNTIME_ARCHIVE" | sha256sum --check -
-          mkdir -p "$RUNNER_TEMP/transcribe-v052"
-          tar -xzf "$RUNTIME_ARCHIVE" -C "$RUNNER_TEMP/transcribe-v052"
-          CLI="$(find "$RUNNER_TEMP/transcribe-v052" -type f -name transcribe-cli -print -quit)"
-          if [ -z "$CLI" ]; then
-            echo "transcribe-cli not found in verified release archive"
-            find "$RUNNER_TEMP/transcribe-v052" -maxdepth 4 -type f -print
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake git
+          SRC="$RUNNER_TEMP/transcribe-src"
+          BUILD="$RUNNER_TEMP/transcribe-build"
+          git clone --recursive https://github.com/handy-computer/transcribe.cpp.git "$SRC"
+          git -C "$SRC" checkout --detach af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982
+          git -C "$SRC" submodule update --init --recursive
+          ACTUAL="$(git -C "$SRC" rev-parse HEAD)"
+          test "$ACTUAL" = "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982"
+          cmake -S "$SRC" -B "$BUILD" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTRANSCRIBE_BUILD_TESTS=OFF \
+            -DTRANSCRIBE_BUILD_EXAMPLES=ON \
+            -DTRANSCRIBE_BUILD_SHARED=OFF \
+            -DTRANSCRIBE_VULKAN=OFF \
+            -DTRANSCRIBE_CUDA=OFF \
+            -DTRANSCRIBE_HIP=OFF \
+            -DTRANSCRIBE_USE_OPENMP=OFF \
+            -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+          cmake --build "$BUILD" --target transcribe-cli --parallel 2
+          CLI="$BUILD/examples/cli/transcribe-cli"
+          if [ ! -x "$CLI" ]; then
+            echo "Expected transcribe-cli was not built at $CLI"
+            find "$BUILD" -type f -executable | head -100
             exit 1
           fi
-          chmod +x "$CLI"
-          LIB_DIRS="$(find "$RUNNER_TEMP/transcribe-v052" -type f \( -name '*.so' -o -name '*.so.*' \) -printf '%h\n' | sort -u | paste -sd: -)"
-          if [ -n "$LIB_DIRS" ]; then
-            echo "LD_LIBRARY_PATH=$LIB_DIRS:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
-          fi
           echo "TRANSCRIBE_CLI=$CLI" >> "$GITHUB_ENV"
+          echo "TRANSCRIBE_SOURCE_REVISION=$ACTUAL" >> "$GITHUB_ENV"
           "$CLI" --help > "$RUNNER_TEMP/transcribe-cli-help.txt" 2>&1
           "$CLI" --list-devices > "$RUNNER_TEMP/transcribe-cli-devices.txt" 2>&1
           cat "$RUNNER_TEMP/transcribe-cli-devices.txt"
-          echo "Runtime version: transcribe.cpp v0.5.2"
-          echo "Runtime archive SHA-256: $RUNTIME_SHA256"
-
+          echo "Built transcribe.cpp v0.5.2 from pinned commit $ACTUAL with static CPU backend."
       - name: Export identical pinned FLEURS Hindi 200-clip test subset
         run: |
           python research/benchmarks/export_fleurs_sravaani.py --output-dir "$RUNNER_TEMP/sravaani-fleurs" --test-limit 200
@@ -106,6 +113,7 @@ jobs:
               "base_model_license": "MIT",
               "architecture": "FastConformer-TDT",
               "runtime": "transcribe.cpp v0.5.2",
+              "runtime_source_revision": "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982",
               "runtime_archive_sha256": "f1180f3f4f533cceb2771931c6c4183f0f4e45443988892c9163dcfe656ac439",
               "variants": {},
               "notes": [
@@ -165,7 +173,7 @@ jobs:
               "# SraVaani 1.0 GGUF — Hindi FLEURS CPU benchmark",
               "",
               "Dataset: Google FLEURS hi_in, pinned revision and exact 200 sample IDs.",
-              "Runtime: transcribe.cpp v0.5.2, CPU backend, two threads.",
+              "Runtime: transcribe.cpp v0.5.2 built from pinned source commit af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982, CPU backend, two threads.",
               "Variants: Q8_0 and Q5_K_M, each verified by expected file size and SHA-256.",
               "Same FLEURS audio and reference manifest for both variants.",
               "",
