@@ -77,7 +77,7 @@ class StreamingSessionTests(unittest.TestCase):
                 return False
 
             def get_result(self, stream):
-                return "<hi>नमस्ते भारत</hi>"
+                return "<hi>नमस्ते भारत"
 
         backend = SherpaOnlineTransducerBackend.__new__(SherpaOnlineTransducerBackend)
         backend._recognizer = FakeRecognizer()
