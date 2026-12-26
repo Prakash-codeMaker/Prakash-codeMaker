@@ -339,6 +339,80 @@ jobs:
           print(json.dumps(metadata, ensure_ascii=False, indent=2))
           PY
 
+      - name: Download and build pinned SraVaani 1.0 Q5 CPU teacher
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake git
+          SRC="$RUNNER_TEMP/transcribe-src"
+          BUILD="$RUNNER_TEMP/transcribe-build"
+          git clone --recursive https://github.com/handy-computer/transcribe.cpp.git "$SRC"
+          git -C "$SRC" checkout --detach af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982
+          git -C "$SRC" submodule update --init --recursive
+          ACTUAL="$(git -C "$SRC" rev-parse HEAD)"
+          test "$ACTUAL" = "af4ea6d44ebf23ab6b70d10ad301e28fa0330cad" || test "$ACTUAL" = "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982"
+          cmake -S "$SRC" -B "$BUILD" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTRANSCRIBE_BUILD_TESTS=OFF \
+            -DTRANSCRIBE_BUILD_EXAMPLES=ON \
+            -DTRANSCRIBE_BUILD_SHARED=OFF \
+            -DTRANSCRIBE_VULKAN=OFF \
+            -DTRANSCRIBE_CUDA=OFF \
+            -DTRANSCRIBE_HIP=OFF \
+            -DTRANSCRIBE_USE_OPENMP=OFF \
+            -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+          cmake --build "$BUILD" --target transcribe-cli --parallel 2
+          CLI="$BUILD/bin/transcribe-cli"
+          test -x "$CLI"
+          CLI_SHA="$(sha256sum "$CLI" | cut -d' ' -f1)"
+          python - <<'PY'
+          import json, os, hashlib
+          from pathlib import Path
+          from huggingface_hub import HfApi, hf_hub_download
+
+          repo_id = "V3SPER/sravaani-1.0-gguf"
+          revision = "28989d6c7e9dea41d41b234a5afada7aa6db82c9"
+          info = HfApi().model_info(repo_id, revision=revision)
+          card = getattr(info, "card_data", None)
+          declared = getattr(card, "license", None) if card else None
+          if str(declared).lower() != "mit":
+              raise RuntimeError(f"Expected MIT conversion license declaration, found {declared!r}")
+          model = Path(hf_hub_download(
+              repo_id=repo_id,
+              filename="sravaani-1.0-Q5_K_M.gguf",
+              revision=revision,
+          ))
+          digest = hashlib.sha256(model.read_bytes()).hexdigest()
+          if model.stat().st_size != 388814016:
+              raise RuntimeError(f"Unexpected SraVaani Q5_K_M bytes: {model.stat().st_size}")
+          if digest != "5d0214e174bdf30a8f67286e5beea625d2e80f636587c2d64695ea1b8812f778":
+              raise RuntimeError(f"SraVaani Q5_K_M SHA-256 mismatch: {digest}")
+          root = Path(os.environ["RUNNER_TEMP"])
+          (root / "sravaani_model_path.txt").write_text(str(model), encoding="utf-8")
+          metadata = {
+              "model_id": repo_id,
+              "repo_revision": revision,
+              "source_model": "ARTPARK-IISc/SraVaani-1.0",
+              "source_model_revision": "a7254684e699e464fb70d10ad301e28fa0330cad",
+              "model_card_license": declared,
+              "model_sha256": digest,
+              "model_bytes": model.stat().st_size,
+              "quantization": "Q5_K_M",
+              "runtime": "transcribe.cpp v0.5.2",
+              "runtime_source_revision": os.environ["TRANSCRIBE_SOURCE_REVISION"],
+              "runtime_cli_sha256": os.environ["TRANSCRIBE_CLI_SHA"],
+              "role": "third independent teacher; not the SOVEREIGN student",
+              "warning": "Unofficial ARTPARK-IISc/SPIRE Lab conversion; preserve attribution and review upstream data terms.",
+          }
+          (root / "sravaani_teacher_info.json").write_text(
+              json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          print(json.dumps(metadata, ensure_ascii=False, indent=2))
+          PY
+          echo "TRANSCRIBE_CLI=$CLI" >> "$GITHUB_ENV"
+          echo "TRANSCRIBE_SOURCE_REVISION=$ACTUAL" >> "$GITHUB_ENV"
+          echo "TRANSCRIBE_CLI_SHA=$CLI_SHA" >> "$GITHUB_ENV"
+
       - name: Generate confidence-filtered pseudo-labels from train-only audio
         run: |
           MODEL_PATH="$(cat "$RUNNER_TEMP/zindagi_model_path.txt")"
