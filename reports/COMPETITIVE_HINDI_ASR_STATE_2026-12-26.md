@@ -43,13 +43,22 @@ Official references:
 - https://www.sarvam.ai/blogs/introducing-saaras-v4
 - https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras
 
+Sarvam states Saaras V4 has a **time-to-first-token below 150 ms** for streaming, in addition to its broad Indic language coverage. A third-party November 2026 same-clip benchmark reported 7.8% Hindi FLEURS WER for Saaras V4 on 300 clips, but used Latin-script conversion and Indic NLP normalization; that differs from this repository's native-script, 200-clip metric and must be treated as an external indicative target only, not a directly comparable result.
+
+Additional references:
+- https://www.sarvam.ai/blogs/introducing-saaras-v4
+- https://huggingface.co/balasriharsha/dragonfly
+
 ### Google Gemini transcription
 
-Google's current Gemini transcription documentation distinguishes batch transcription from live/streaming transcription and documents utterance-level language detection, diarization, word timestamps, smart transcription and custom vocabulary biasing. Gemini Transcribe 1/Live 1 are hosted services; Google's model card covers broad multilingual usage, but the public pages reviewed here do not provide the same fixed 200-utterance Hindi FLEURS report required for a numeric head-to-head.
+Google's December 2026 evaluation methodology PDF does publish Hindi FLEURS i18n results: **Gemini Transcribe 1 batch 6.09% WER** and **Gemini Transcribe Live 1 streaming 6.36% WER**. The same table reports Hindi as hi-IN. Those are the strongest public Hindi FLEURS targets in this comparison, but the published evaluation is not the exact 200-item subset and scoring boundary used by this repository, so it is a target reference, not a direct head-to-head score.
+
+The current model card distinguishes batch audio up to eight hours, with timestamps and diarization for up to eight speakers on shorter recordings, from a live streaming model for continuous audio and 8 kHz telephony. Both support many languages; the card states 93 languages for batch and 88 for live. Documentation also describes language detection, diarization, word-level timestamps, smart transcription and custom vocabulary biasing.
 
 Official references:
-- https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-transcribe
+- https://deepmind.google/models/evals-methodology/gemini-transcribe-1/
 - https://deepmind.google/models/model-cards/gemini-transcribe-1/
+- https://docs.cloud.google.com/gemini/platform/models/gemini/3-5-transcribe
 - https://docs.cloud.google.com/gemini/platform/models/live-api
 
 ### SraVaani 1.5
@@ -64,7 +73,7 @@ A direct SraVaani 1.5 experiment can proceed only after an authorized account ac
 
 ## Competitive gap and execution strategy
 
-The best measured local open CPU teacher is currently SraVaani 1.0 Q5 at 10.72% WER. The online/offline streaming cascade is 11.88% WER. Therefore the current gap is real but relatively narrow on this one test compared with the much larger gap from v0.24.
+The best measured local open CPU teacher is currently SraVaani 1.0 Q5 at 10.72% WER. The online/offline streaming cascade is 11.88% WER, with an estimated 656 ms p50 first token at 320 ms audio chunks. Against public reference targets, this remains about 4.6 absolute WER points behind Gemini Transcribe 1's 6.09% Hindi FLEURS result, and the measured first-token estimate is much slower than Saaras V4's vendor-reported <150 ms. These comparisons cross evaluation setups; the next step is to run the competitors or obtain comparable outputs on the exact local holdout before declaring a win or loss.
 
 The project must now improve in three different ways:
 
