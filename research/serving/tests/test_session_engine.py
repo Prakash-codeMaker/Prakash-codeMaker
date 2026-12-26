@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +28,25 @@ class FakeBackend:
     def transcribe(self, waveform: np.ndarray) -> str:
         self.calls.append(int(waveform.size))
         return f"audio-{len(self.calls)}"
+
+
+class ConcurrencyTrackingBackend(FakeBackend):
+    def __init__(self):
+        super().__init__()
+        self._counter_lock = threading.Lock()
+        self.active = 0
+        self.max_active = 0
+
+    def transcribe(self, waveform: np.ndarray) -> str:
+        with self._counter_lock:
+            self.active += 1
+            self.max_active = max(self.max_active, self.active)
+        try:
+            time.sleep(0.03)
+            return super().transcribe(waveform)
+        finally:
+            with self._counter_lock:
+                self.active -= 1
 
 
 class FakeOnlineBackend:
@@ -70,6 +92,38 @@ class StreamingSessionTests(unittest.TestCase):
 
     def chunk(self, seconds=0.25):
         return np.zeros(int(seconds * 16_000), dtype=np.float32)
+
+    def test_cpu_inference_slots_bound_parallel_session_load(self):
+        backend = ConcurrencyTrackingBackend()
+        manager = StreamingSessionManager(
+            backend,
+            self.journal,
+            SessionConfig(
+                max_chunk_seconds=1.0,
+                max_utterance_seconds=3.0,
+                max_active_sessions=2,
+                max_parallel_inference=1,
+            ),
+        )
+        sessions = [
+            manager.create_session("concurrent-one")["session_id"],
+            manager.create_session("concurrent-two")["session_id"],
+        ]
+
+        def finalize(session_id):
+            return manager.push_chunk(
+                session_id,
+                0,
+                self.chunk(),
+                end_of_utterance=True,
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(finalize, sessions))
+
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(result["final_text"] for result in results))
+        self.assertEqual(backend.max_active, 1)
 
     def test_sherpa_online_plain_string_result_strips_language_token(self):
         class FakeRecognizer:
