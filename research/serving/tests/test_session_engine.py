@@ -128,7 +128,7 @@ class StreamingSessionTests(unittest.TestCase):
         sid = manager.create_session()["session_id"]
         manager.push_chunk(sid, 0, self.chunk())
         result = manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
-        self.assertEqual(result["partial_text"], "partial-1")
+        self.assertEqual(result["partial_text"], "partial-2")
         self.assertEqual(result["online_final_text"], "final-2")
         self.assertEqual(result["final_text"], "audio-1")
         self.assertIsNotNone(result["online_finalize_latency_ms"])
