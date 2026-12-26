@@ -222,6 +222,40 @@ class StreamingSessionTests(unittest.TestCase):
         with self.assertRaises(SessionLimitError):
             self.manager.create_session("three")
 
+    def test_worker_lease_prevents_two_workers_and_fences_stale_owner(self):
+        sid = self.manager.create_session("shared-session")["session_id"]
+        second_journal = SessionJournal(self.journal.database)
+        self.addCleanup(second_journal.close)
+        second_manager = StreamingSessionManager(
+            FakeBackend(),
+            second_journal,
+            SessionConfig(max_chunk_seconds=1.0, max_utterance_seconds=3.0),
+        )
+
+        with self.assertRaisesRegex(SessionError, "another worker"):
+            second_manager.resume_session(sid)
+
+        # Simulate a crashed worker whose renewable lease has expired.
+        self.journal._db.execute(
+            "UPDATE sessions SET lease_expires_at = 0 WHERE session_id = ?",
+            (sid,),
+        )
+        self.journal._db.commit()
+
+        resumed = second_manager.resume_session(sid)
+        self.assertEqual(resumed["resume_from_sequence"], 0)
+        self.assertTrue(resumed["replay_required"])
+
+        # The old worker is fenced and cannot mutate audio or commit a segment.
+        with self.assertRaisesRegex(SessionError, "ownership was lost"):
+            self.manager.push_chunk(sid, 0, self.chunk())
+
+        result = second_manager.push_chunk(
+            sid, 0, self.chunk(), end_of_utterance=True
+        )
+        self.assertEqual(result["last_committed_sequence"], 0)
+        self.assertEqual(result["final_transcript"], "audio-1")
+
     def test_cannot_close_with_uncommitted_audio_without_flush(self):
         sid = self.manager.create_session()["session_id"]
         self.manager.push_chunk(sid, 0, self.chunk())
