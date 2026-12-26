@@ -40,13 +40,13 @@ class CombineTrainingConsensusTests(unittest.TestCase):
         report = json.loads(output.with_suffix(".report.json").read_text(encoding="utf-8"))
         return rows, report
 
-    def test_valid_consensus_with_two_independent_teacher_families_merges(self):
+    def test_valid_consensus_with_three_independent_teacher_families_merges(self):
         human = [{"sample_id": "human-1", "text": "मानव", "audio_sha256": "hash-human", "source_dataset": "fleurs"}]
         pseudo = [{
             "sample_id": "pseudo-1",
             "text": "सहमति",
             "label_source": "teacher_consensus",
-            "teacher_families": ["indicconformer_ctc", "whisper_seq2seq"],
+            "teacher_families": ["indicconformer_ctc", "whisper_seq2seq", "sravaani_fastconformer_tdt"],
             "audio_sha256": "hash-pseudo",
             "source_dataset": "common_voice",
         }]
