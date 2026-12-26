@@ -587,105 +587,120 @@ class StreamingSessionManager:
             if pending_total > self.config.max_session_seconds:
                 raise SessionLimitError("maximum session audio duration reached")
 
-            runtime.buffer = np.concatenate((runtime.buffer, chunk))
-            runtime.last_accepted_sequence = sequence
-            runtime.next_sequence = sequence + 1
+            try:
+                runtime.buffer = np.concatenate((runtime.buffer, chunk))
+                runtime.last_accepted_sequence = sequence
+                runtime.next_sequence = sequence + 1
 
-            partial = runtime.previous_partial
-            stable = ""
-            partial_latency_ms = None
-            should_decode_offline = (
-                not end_of_utterance
-                and runtime.buffer.size - runtime.samples_at_last_partial
-                >= int(self.config.partial_interval_seconds * self.config.sample_rate)
-            )
+                partial = runtime.previous_partial
+                stable = ""
+                partial_latency_ms = None
+                should_decode_offline = (
+                    not end_of_utterance
+                    and runtime.buffer.size - runtime.samples_at_last_partial
+                    >= int(self.config.partial_interval_seconds * self.config.sample_rate)
+                )
 
-            if self._is_stateful:
-                if runtime.backend_state is None:
-                    raise SessionError("online recognizer stream is missing")
-                started = time.perf_counter()
-                partial = self._accept_chunk_with_slot(runtime.backend_state, chunk)
-                partial_latency_ms = (time.perf_counter() - started) * 1000.0
-                stable = self._stable_prefix(runtime.previous_partial, partial)
-                runtime.previous_partial = partial
-                runtime.samples_at_last_partial = runtime.buffer.size
-            elif should_decode_offline:
-                started = time.perf_counter()
-                partial = self._transcribe_with_slot(self.backend, runtime.buffer)
-                partial_latency_ms = (time.perf_counter() - started) * 1000.0
-                stable = self._stable_prefix(runtime.previous_partial, partial)
-                runtime.previous_partial = partial
-                runtime.samples_at_last_partial = runtime.buffer.size
-
-            final_text = None
-            final_latency_ms = None
-            duration_seconds = 0.0
-            if end_of_utterance:
-                started = time.perf_counter()
-                online_final_text = None
-                online_finalize_latency_ms = None
-                final_refine_latency_ms = None
                 if self._is_stateful:
                     if runtime.backend_state is None:
                         raise SessionError("online recognizer stream is missing")
-                    if self.final_backend is not None:
-                        online_started = time.perf_counter()
-                        online_final_text = self._finalize_with_slot(runtime.backend_state)
-                        online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
-                        refine_started = time.perf_counter()
-                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
-                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                    started = time.perf_counter()
+                    partial = self._accept_chunk_with_slot(runtime.backend_state, chunk)
+                    partial_latency_ms = (time.perf_counter() - started) * 1000.0
+                    stable = self._stable_prefix(runtime.previous_partial, partial)
+                    runtime.previous_partial = partial
+                    runtime.samples_at_last_partial = runtime.buffer.size
+                elif should_decode_offline:
+                    started = time.perf_counter()
+                    partial = self._transcribe_with_slot(self.backend, runtime.buffer)
+                    partial_latency_ms = (time.perf_counter() - started) * 1000.0
+                    stable = self._stable_prefix(runtime.previous_partial, partial)
+                    runtime.previous_partial = partial
+                    runtime.samples_at_last_partial = runtime.buffer.size
+
+                final_text = None
+                final_latency_ms = None
+                duration_seconds = 0.0
+                if end_of_utterance:
+                    started = time.perf_counter()
+                    online_final_text = None
+                    online_finalize_latency_ms = None
+                    final_refine_latency_ms = None
+                    if self._is_stateful:
+                        if runtime.backend_state is None:
+                            raise SessionError("online recognizer stream is missing")
+                        if self.final_backend is not None:
+                            online_started = time.perf_counter()
+                            online_final_text = self._finalize_with_slot(runtime.backend_state)
+                            online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
+                            refine_started = time.perf_counter()
+                            final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
+                            final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                        else:
+                            final_text = self._finalize_with_slot(runtime.backend_state)
+                            online_final_text = final_text
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                     else:
-                        final_text = self._finalize_with_slot(runtime.backend_state)
-                        online_final_text = final_text
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
-                else:
-                    if self.final_backend is not None:
-                        online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
-                        refine_started = time.perf_counter()
-                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
-                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
-                    else:
-                        final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
-                        online_final_text = final_text
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
-                final_latency_ms = (time.perf_counter() - started) * 1000.0
-                duration_seconds = runtime.buffer.size / self.config.sample_rate
-                record = self.journal.get(session_id)
-                index = len(record["segments"]) if record else 0
-                total = runtime.total_audio_seconds + duration_seconds
-                self.journal.commit_segment(
+                        if self.final_backend is not None:
+                            online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                            refine_started = time.perf_counter()
+                            final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
+                            final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                        else:
+                            final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
+                            online_final_text = final_text
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                    final_latency_ms = (time.perf_counter() - started) * 1000.0
+                    duration_seconds = runtime.buffer.size / self.config.sample_rate
+                    record = self.journal.get(session_id)
+                    index = len(record["segments"]) if record else 0
+                    total = runtime.total_audio_seconds + duration_seconds
+                    self.journal.commit_segment(
+                        session_id,
+                        index,
+                        final_text,
+                        duration_seconds,
+                        sequence,
+                        total,
+                        self._owner_id,
+                        self.config.worker_lease_seconds,
+                    )
+                    runtime.committed_sequence = sequence
+                    runtime.total_audio_seconds = total
+                    runtime.buffer = np.zeros(0, dtype=np.float32)
+                    runtime.samples_at_last_partial = 0
+                    runtime.previous_partial = ""
+                    if self._is_stateful:
+                        runtime.backend_state = self.backend.create_stream()
+
+
+                return self.snapshot(
                     session_id,
-                    index,
-                    final_text,
-                    duration_seconds,
-                    sequence,
-                    total,
-                    self._owner_id,
-                    self.config.worker_lease_seconds,
+                    partial_text=partial,
+                    stable_prefix=stable,
+                    final_text=final_text,
+                    online_final_text=online_final_text if end_of_utterance else None,
+                    partial_latency_ms=partial_latency_ms,
+                    online_finalize_latency_ms=online_finalize_latency_ms if end_of_utterance else None,
+                    final_refine_latency_ms=final_refine_latency_ms if end_of_utterance else None,
+                    final_latency_ms=final_latency_ms,
+                    finalized_duration_seconds=duration_seconds,
                 )
-                runtime.committed_sequence = sequence
-                runtime.total_audio_seconds = total
-                runtime.buffer = np.zeros(0, dtype=np.float32)
-                runtime.samples_at_last_partial = 0
-                runtime.previous_partial = ""
-                if self._is_stateful:
-                    runtime.backend_state = self.backend.create_stream()
 
-
-            return self.snapshot(
-                session_id,
-                partial_text=partial,
-                stable_prefix=stable,
-                final_text=final_text,
-                online_final_text=online_final_text if end_of_utterance else None,
-                partial_latency_ms=partial_latency_ms,
-                online_finalize_latency_ms=online_finalize_latency_ms if end_of_utterance else None,
-                final_refine_latency_ms=final_refine_latency_ms if end_of_utterance else None,
-                final_latency_ms=final_latency_ms,
-                finalized_duration_seconds=duration_seconds,
-            )
+            except Exception as exc:
+                # Model state may be partially advanced after a backend error.
+                # Drop the in-memory runtime and release the lease so the same
+                # worker can resume from the last durable utterance boundary.
+                with self._lock:
+                    if self._sessions.get(session_id) is runtime:
+                        self._sessions.pop(session_id, None)
+                self.journal.release(session_id, self._owner_id)
+                replay_sequence = runtime.committed_sequence + 1
+                raise SessionError(
+                    "ASR processing failed; the in-memory decoder was reset. "
+                    f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
+                ) from exc
 
     def close_session(self, session_id: str, *, flush: bool = True) -> dict:
         try:
