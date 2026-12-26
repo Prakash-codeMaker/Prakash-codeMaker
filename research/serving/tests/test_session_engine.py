@@ -71,6 +71,19 @@ class FakeOnlineBackend:
         return f"final-{len(stream['chunks'])}"
 
 
+class FailingOnceOnlineBackend(FakeOnlineBackend):
+    def __init__(self):
+        super().__init__()
+        self.fail_once = True
+
+    def accept_chunk(self, stream, waveform: np.ndarray) -> str:
+        result = super().accept_chunk(stream, waveform)
+        if self.fail_once:
+            self.fail_once = False
+            raise RuntimeError("simulated decoder failure after partial state mutation")
+        return result
+
+
 class StreamingSessionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -169,6 +182,32 @@ class StreamingSessionTests(unittest.TestCase):
         self.assertEqual(len(online.created_streams), 2)
         self.assertEqual(len(online.created_streams[0]["chunks"]), 2)
         self.assertEqual(len(online.created_streams[1]["chunks"]), 0)
+
+    def test_backend_failure_releases_runtime_and_replays_from_last_committed_cursor(self):
+        online = FailingOnceOnlineBackend()
+        manager = StreamingSessionManager(
+            online,
+            self.journal,
+            SessionConfig(max_chunk_seconds=1.0, max_utterance_seconds=3.0),
+        )
+        sid = manager.create_session()["session_id"]
+
+        with self.assertRaisesRegex(SessionError, "decoder was reset"):
+            manager.push_chunk(sid, 0, self.chunk())
+
+        # The failed backend already mutated its first stream. The runtime is
+        # discarded; resume creates a clean stream and asks the client to replay.
+        resumed = manager.resume_session(sid)
+        self.assertTrue(resumed["replay_required"])
+        self.assertEqual(resumed["resume_from_sequence"], 0)
+        self.assertEqual(len(online.created_streams), 2)
+        self.assertEqual(len(online.created_streams[0]["chunks"]), 1)
+        self.assertEqual(len(online.created_streams[1]["chunks"]), 0)
+
+        result = manager.push_chunk(sid, 0, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["last_committed_sequence"], 0)
+        self.assertEqual(result["final_text"], "final-1")
+        self.assertEqual(len(online.created_streams[1]["chunks"]), 1)
 
     def test_online_partials_are_refined_by_offline_final_backend_at_endpoint(self):
         online = FakeOnlineBackend()
