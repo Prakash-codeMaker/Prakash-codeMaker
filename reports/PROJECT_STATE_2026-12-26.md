@@ -120,3 +120,15 @@ No dual-teacher SOVEREIGN student checkpoint or v0.25 WER/CER has been verified.
 ### Competitive interpretation
 
 The best local open CPU reference in this experiment is SraVaani 1.0 Q5_K_M at 10.7171% WER. This does **not** establish that SOVEREIGN beats Sarvam Saaras V4 or Google Gemini Transcribe 1. Google's published evaluation card reports Hindi FLEURS WER 6.09% in batch and 6.36% in streaming under Google's own protocol; Sarvam publicly claims sub-150 ms first-token streaming for Saaras V4. These are vendor-reported results and do not use our exact sample-ID subset or timing harness. Reproduce vendor comparisons only with a common authorized evaluation set and equivalent task settings.
+
+
+### v0.25 now uses three teacher families
+
+The next student experiment has been upgraded to a three-teacher medoid pipeline:
+- Whisper-small-Hindi (Apache-2.0 model-card declaration).
+- IndicConformer Hindi INT8 ONNX (MIT model-card declaration).
+- SraVaani 1.0 Q5_K_M (MIT conversion declaration; third-party ARTPARK-IISc conversion).
+
+The medoid selector requires at least one of the other two teachers to agree at >=0.88 normalized grapheme similarity. It also applies the existing Whisper confidence and Devanagari letter-ratio screens. Scores remain uncalibrated heuristics. Only Common Voice train/audio-only rows can be pseudo-labelled; model and audio hashes are pinned. Teacher weights are never copied into the SOVEREIGN student.
+
+New implementation: \`research/teacher_student/predict_sravaani_pseudo.py\`; three-family selector: \`research/teacher_student/build_teacher_consensus.py\`; manifest combiner now requires all three family IDs for consensus rows. The new workflow is triggered by the latest \`run-v025\` commit and will be tracked separately from older two-teacher attempts. There is still no verified v0.25 student WER/CER result.
