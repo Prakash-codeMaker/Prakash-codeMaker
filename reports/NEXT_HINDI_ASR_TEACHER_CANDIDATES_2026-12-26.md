@@ -28,7 +28,7 @@ This shortlist is for reproducible CPU-first Hindi evaluation. Published model-c
 
 **Decision:** benchmark Q8_0 first, then Q4_K on the same test set to measure the accuracy/footprint trade-off. Confirm current `parakeet.cpp` CLI compatibility with this exact GGUF revision.
 
-## Priority 2A — SraVaani 1.0 GGUF (public CPU conversion; in direct benchmark)
+## Priority 2A — SraVaani 1.0 GGUF (public CPU conversion; benchmark completed)
 
 - Model repository: `V3SPER/sravaani-1.0-gguf`; source model: `ARTPARK-IISc/SraVaani-1.0`.
 - Publisher describes a FastConformer-TDT model with roughly 443.62M parameters and 65 Indian languages/dialects.
@@ -37,7 +37,11 @@ This shortlist is for reproducible CPU-first Hindi evaluation. Published model-c
 - Publisher says no language hint is required; it detects the language. It also says output is unpunctuated and writes numbers as words, which can affect WER against written references.
 - The publisher's 7.8% Hindi FLEURS figure is a 9-clip phone spot-check, not a 200-clip comparable result.
 - Runtime pinned to `transcribe.cpp v0.5.2`, built from source commit `af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982`. The workflow runs Q8_0 and Q5_K_M on the same ordered 200 FLEURS test recordings as the IndicConformer and Qwen benchmarks.
-- First benchmark attempt: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578) stopped because the release archive contained shared libraries but not the CLI executable. The workflow now compiles the CLI from the pinned source commit. Source-build run: [51905446821](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905446821) successfully compiled the CLI but exposed a wrong executable path in the workflow; the path was corrected to `build/bin/transcribe-cli` in commit `5290ac0e9c36df052c9a373841c0406a39152f62`. Corrected run [51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312) is queued. **No SraVaani WER/CER result is available yet.**
+- Completed direct run: [51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312), successful on the exact 200 ordered FLEURS Hindi sample IDs used by the SOVEREIGN comparisons.
+- Q5_K_M measured 10.7171% WER / 6.5443% CER, 370.802 MiB model, 810.508 MiB process peak RSS, p50 531.0 ms, p95 947.8 ms, RTF 0.047321, 0/200 failures.
+- Q8_0 measured 10.7171% / 6.5703%, 500.036 MiB model, 938.570 MiB peak RSS, p50 781.2 ms, p95 1,404.3 ms, RTF 0.069950, 0/200 failures.
+- Q5 is preferred: same WER, slightly better CER and lower file size, RSS and latency. See [full reproducible result](reports/SRAVAANI_1_0_GGUF_CPU_RESULTS_2026-12-26.md).
+- This is an unofficial third-party conversion/quantization of ARTPARK-IISc weights and is not a SOVEREIGN model. The card's output omits punctuation and writes numbers as words; interpret written-reference WER accordingly.
 - Sources: [GGUF model card](https://huggingface.co/V3SPER/sravaani-1.0-gguf), [transcribe.cpp v0.5.2 source](https://github.com/handy-computer/transcribe.cpp/tree/v0.5.2).
 
 ## Priority 3 — Maya Transcribe (Hindi/Hinglish fine-tune)
