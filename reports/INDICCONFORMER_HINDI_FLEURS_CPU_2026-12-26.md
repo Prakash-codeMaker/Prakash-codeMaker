@@ -31,7 +31,7 @@ The run's full report and per-clip predictions are in GitHub artifact `sovereign
 - Base model: `ai4bharat/indicconformer_stt_hi_hybrid_ctc_rnnt_large` (MIT)
 - Export: Hindi-only CTC branch, INT8 ONNX; no retraining performed in this benchmark.
 - ONNX SHA-256: `00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e`
-- Token file SHA-256: `152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace53f970db10c981`
+- Token file SHA-256: `152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981`
 
 This is a third-party format conversion of an existing MIT checkpoint, not SOVEREIGN's own model and not an original model trained by this project.
 
