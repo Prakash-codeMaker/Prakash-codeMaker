@@ -4,8 +4,12 @@ Date: 26 December 2026
 ## Executive assessment
 SOVEREIGN is a reproducible ASR research pipeline, not yet a competitive recognizer. The verified v0.24 checkpoint is random-initialized SvaraGrid dense CTC, 622,965 parameters, trained for 12 epochs on 1,200 FLEURS Hindi records, with 237 validation records and 200 held-out tests. Same-evaluator held-out results: WER 89.85%, CER 66.21%, 200/200 coverage. On those same 200 clips, Kalam-tiny measured 16.96%/11.82% and Whisper-small-Hindi 20.02%/11.80% (WER/CER). Therefore the current student is far behind pretrained references.
 
+The strongest directly measured open CPU Hindi reference in this branch is now the third-party SraVaani 1.0 Q5_K_M conversion: 10.7171% WER / 6.5443% CER on the same 200 ordered FLEURS test sample IDs. Q8_0 achieved 10.7171% / 6.5703%. IndicConformer INT8 remains the smaller-memory alternative at 11.7612% / 7.3321%. None of these are SOVEREIGN-trained models. The current SOVEREIGN student is still v0.24 and is not competitive.
+
 ## Architecture status
 The package implements seven random-init research candidates: dense, chunked, pyramid, MoE, hybrid-CTC, Atlas and RNN-T. The common SvaraGrid path uses 16 kHz mono, 80-bin log-Mel features, ~4x conv subsampling, and Conformer-inspired blocks (FFN, attention and temporal convolutions). The RNN-T candidate has a prediction/joint network; chunked attention is not yet a complete stateful streaming implementation. Synthetic architecture timings are not evidence of recognition quality. Teacher adapters for Qwen, SraVaani, IndicConformer and Whisper exist, but most have not been benchmarked or distilled.
+
+A resumable session engine is now implemented under `research/serving/`. It accepts sequenced chunks, rejects out-of-order data, acknowledges duplicates, commits transcript segments/cursors to SQLite and allows replay from the last committed sequence after a worker restart. CI run [51907889682](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51907889682) passed. The included IndicConformer adapter is offline CTC: partial results are obtained by re-decoding the active utterance, so native cached-state streaming is not yet implemented.
 
 ## Current run
 Run 51897579405: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51897579405
@@ -31,14 +35,14 @@ Publisher scores are not direct SOVEREIGN head-to-head results unless evaluated 
 No unauthorised scraping, private recording reuse, speaker re-identification, or commercial API output training. Model-card weight licences do not automatically resolve upstream dataset or output-distillation rights.
 
 ## Recommended path
-1. Finish v0.25 and inspect its actual data counts, pseudo-label acceptance/rejection report, held-out WER/CER, and CPU RTF/RAM. Do not treat a successful workflow as a successful model.
-2. Run a same-audio teacher benchmark on pinned FLEURS Hindi and Common Voice test manifests: SraVaani 1.5 (after gate and code review), Qwen3-ASR 0.6B, Whisper-small-Hindi and existing baselines. Record revisions, checksums, WER/CER, script-normalized WER, coverage, p50/p95 latency, RTF, peak RAM and size.
-3. Replace “just scale dense CTC” with an independently implemented multi-rate FastConformer/Zipformer-inspired encoder, plus CTC and RNN-T/TDT-style heads and a language-ID auxiliary task. Benchmark hybrid objectives; do not assume a win. Implement true cached chunk-state streaming before claiming streaming.
-4. Compare Unicode grapheme/akshara tokenization with multilingual SentencePiece unigram/BPE. The current codepoint path reduces sparse OOVs but may split combining sequences and lengthen targets.
-5. Use independent teacher families (FastConformer/TDT, Qwen, Whisper) for confidence-filtered consensus only on train-only unlabelled audio. Preserve exact provenance and keep pseudo-label loss well below human-label loss.
-6. Scale supervised Hindi with permitted Common Voice and, after accepted terms, IndicVoices. Add train-only self-supervised learning for additional permitted audio. Balance accent, district, domain and code-switch coverage.
-7. Export ONNX and measure INT8 (then smaller quantization only if accuracy survives) on real Intel/AMD CPUs. Keep accuracy-first and edge deployment variants if needed. A 100M–300M student is a starting hypothesis, not a fixed answer.
-8. Evaluate ASR, diarization, timestamps, translation and TTS as separate tasks; TTS is not implemented/trained in the current project.
+1. Finish the current v0.25 dual-teacher run and verify all three gates: complete teacher predictions, a nontrivial consensus pool, and zero train/validation audio-hash overlap. Then inspect student checkpoint and sealed FLEURS/Common Voice reports. Do not treat a successful workflow as a successful model.
+2. Add SraVaani 1.0 Q5_K_M as a third, independent FastConformer-TDT teacher candidate alongside Whisper and IndicConformer. Calibrate pairwise agreement on a separate human-labelled Common Voice training calibration slice before using it to select student labels. Use only training-side unlabelled audio; preserve provenance.
+3. Replace random-init dense CTC with transfer learning from a permitted pretrained acoustic encoder. Benchmark a multi-rate Conformer/Zipformer-like encoder and compare CTC-only, hybrid CTC/RNN-T and TDT-style heads. Acknowledge that a 100M–300M target is a hypothesis, not an evidence-backed optimum.
+4. Implement native cached-state streaming (online Conformer or RNN-T/TDT) behind the new session protocol. The current offline CTC session adapter re-decodes each partial; it does not meet the true streaming requirement. Measure first partial latency, stable-token latency, endpoint delay, real-time factor and drift during 30-minute / multi-hour sessions.
+5. Improve robustness: code-switching and transliteration normalization, number/punctuation restoration, accent/district coverage, noise and far-field evaluation, endpoint/VAD policies, interruption/barge-in and transcript revision semantics.
+6. Scale supervised Hindi with permitted Common Voice and, after the account accepts access and terms are reviewed, IndicVoices/Kathbath/Shrutilipi. Add train-only self-supervised learning only for rights-cleared audio.
+7. Export ONNX/INT8 and compare quality/memory on identical hardware. Keep accuracy-first and edge variants rather than forcing one model into every constraint.
+8. Evaluate diarization, timestamps, translation and TTS independently; TTS is not implemented/trained in the current project.
 
 ## Release gates (targets, not results)
 - Gate A: Hindi FLEURS WER <30%, complete coverage, major improvement over v0.24.
