@@ -1,5 +1,9 @@
 name: SOVEREIGN v0.25 Hindi teacher-student CPU experiment
 on:
+  push:
+    branches: [sovereign-fleurs-cpu-pilot]
+    paths:
+      - ".github/workflows/sovereign-v025-teacher-student.yml"
   workflow_dispatch:
   push:
     paths:
@@ -10,6 +14,7 @@ permissions:
 
 jobs:
   teacher_student:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-v025]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
