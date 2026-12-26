@@ -86,7 +86,13 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                     if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence < 0:
                         await websocket.send_json({"type": "error", "error": "sequence must be a non-negative integer"})
                         continue
-                    sample_rate = int(message.get("sample_rate") or 16_000)
+                    sample_rate_value = message.get("sample_rate", 16_000)
+                    if not isinstance(sample_rate_value, int) or isinstance(sample_rate_value, bool):
+                        raise ValueError("sample_rate must be an integer")
+                    sample_rate = sample_rate_value
+                    end_flag = message.get("end_of_utterance", False)
+                    if not isinstance(end_flag, bool):
+                        raise ValueError("end_of_utterance must be a JSON boolean")
                     pcm = decode_pcm16le_base64(
                         message.get("pcm16le_b64"),
                         sample_rate=sample_rate,
@@ -97,7 +103,7 @@ def create_app(manager: StreamingSessionManager, *, api_token: str) -> FastAPI:
                         sequence,
                         pcm,
                         sample_rate=sample_rate,
-                        end_of_utterance=bool(message.get("end_of_utterance", False)),
+                        end_of_utterance=end_flag,
                     )
                     event_type = "final" if state.get("final_text") is not None else "partial"
                     await websocket.send_json({"type": event_type, **state})
