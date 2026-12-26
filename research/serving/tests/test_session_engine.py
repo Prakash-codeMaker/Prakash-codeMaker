@@ -12,6 +12,7 @@ import numpy as np
 from research.serving.session_engine import (
     SessionConfig,
     SessionError,
+    InferenceBusyError,
     SessionJournal,
     SessionLimitError,
     SequenceError,
@@ -117,6 +118,33 @@ class StreamingSessionTests(unittest.TestCase):
 
     def chunk(self, seconds=0.25):
         return np.zeros(int(seconds * 16_000), dtype=np.float32)
+
+    def test_inference_queue_saturation_fails_fast_and_preserves_replay_cursor(self):
+        manager = StreamingSessionManager(
+            FakeBackend(),
+            self.journal,
+            SessionConfig(
+                max_chunk_seconds=1.0,
+                max_utterance_seconds=3.0,
+                max_active_sessions=2,
+                max_parallel_inference=1,
+                inference_queue_timeout_seconds=0.01,
+            ),
+        )
+        sid = manager.create_session()["session_id"]
+        manager._inference_slots.acquire()
+        try:
+            with self.assertRaisesRegex(InferenceBusyError, "temporarily busy"):
+                manager.push_chunk(sid, 0, self.chunk(), end_of_utterance=True)
+        finally:
+            manager._inference_slots.release()
+
+        resumed = manager.resume_session(sid)
+        self.assertTrue(resumed["replay_required"])
+        self.assertEqual(resumed["resume_from_sequence"], 0)
+        result = manager.push_chunk(sid, 0, self.chunk(), end_of_utterance=True)
+        self.assertEqual(result["last_committed_sequence"], 0)
+        self.assertEqual(result["final_transcript"], "audio-1")
 
     def test_cpu_inference_slots_bound_parallel_session_load(self):
         backend = ConcurrencyTrackingBackend()
