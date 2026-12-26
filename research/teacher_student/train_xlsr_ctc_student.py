@@ -130,11 +130,15 @@ class GraphemeVocabulary:
         return [self.to_id.get(unit, 1) for unit in graphemes(text)]
 
     def decode(self, ids: list[int]) -> str:
-        return "".join(
-            self.tokens[token]
-            for token in ids
-            if 1 < token < len(self.tokens)
-        )
+        pieces = []
+        for token in ids:
+            if token == 0:
+                continue
+            if token == 1:
+                pieces.append("�")
+            elif 1 < token < len(self.tokens):
+                pieces.append(self.tokens[token])
+        return "".join(pieces)
 
     def to_dict(self) -> dict[str, Any]:
         return {"tokens": self.tokens, "blank_id": 0, "unk_id": 1, "unit": "Unicode extended grapheme cluster"}
@@ -177,8 +181,8 @@ def load_backbone(model_id: str, revision: str, threads: int, unfreeze_last_laye
         allow_patterns=[
             "config.json",
             "preprocessor_config.json",
-            "model.safetensors",
-            "pytorch_model.bin",
+            "*.safetensors",
+            "pytorch_model*.bin",
             "special_tokens_map.json",
             "tokenizer_config.json",
             "vocab.json",
@@ -206,7 +210,12 @@ def load_backbone(model_id: str, revision: str, threads: int, unfreeze_last_laye
     return encoder, feature_extractor, resolved_revision, Path(local_path)
 
 
-def collate(rows: list[dict[str, Any]], feature_extractor, vocab: GraphemeVocabulary):
+def collate(
+    rows: list[dict[str, Any]],
+    feature_extractor,
+    vocab: GraphemeVocabulary,
+    pseudo_label_weight: float = 0.25,
+):
     waveforms = [read_audio(row) for row in rows]
     features = feature_extractor(
         waveforms,
@@ -224,7 +233,7 @@ def collate(rows: list[dict[str, Any]], feature_extractor, vocab: GraphemeVocabu
     for index, seq in enumerate(labels):
         targets[index, :len(seq)] = torch.tensor(seq, dtype=torch.long)
     weights = torch.tensor(
-        [teacher_weight(row, 0.25) for row in rows],
+        [teacher_weight(row, pseudo_label_weight) for row in rows],
         dtype=torch.float32,
     )
     return {
@@ -498,7 +507,12 @@ def main() -> None:
             batch_rows = shuffled[start_index:start_index + args.batch_size]
             if len(batch_rows) != args.batch_size:
                 continue
-            batch = collate(batch_rows, feature_extractor, train_vocab)
+            batch = collate(
+                batch_rows,
+                feature_extractor,
+                train_vocab,
+                pseudo_label_weight=args.pseudo_label_weight,
+            )
             batch = {
                 key: (value.to(device) if isinstance(value, torch.Tensor) else value)
                 for key, value in batch.items()
