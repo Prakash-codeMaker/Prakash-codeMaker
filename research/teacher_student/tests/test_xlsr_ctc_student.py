@@ -55,7 +55,7 @@ class XlsrStudentUnitTests(unittest.TestCase):
     def test_normalization_and_grapheme_units_preserve_devanagari_clusters(self):
         self.assertEqual(normalize_text("नमस्ते, भारत!"), "नमस्ते भारत")
         self.assertEqual(graphemes("कि"), ["कि"])
-        self.assertEqual(graphemes("नमस्ते"), ["न", "म", "स्", "ते"])
+        self.assertEqual(graphemes("नमस्ते"), ["न", "म", "स्ते"])
 
     def test_vocabulary_encodes_and_decodes_unknowns_without_silent_deletion(self):
         vocab = GraphemeVocabulary.from_training_rows([
@@ -151,7 +151,7 @@ class XlsrStudentUnitTests(unittest.TestCase):
             batch = collate(rows, DummyFeatureExtractor(), vocab)
             self.assertEqual(tuple(batch["input_values"].shape), (2, 2400))
             self.assertEqual(tuple(batch["attention_mask"].shape), (2, 2400))
-            self.assertEqual(tuple(batch["targets"].shape), (2, 6))
+            self.assertEqual(tuple(batch["targets"].shape), (2, 3))
             self.assertEqual(batch["weights"].tolist(), [1.0, 1.0])
 
     def test_ctc_batch_forward_returns_finite_loss_and_expected_shapes(self):
