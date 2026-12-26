@@ -95,3 +95,37 @@ uvicorn.run(app, host="127.0.0.1", port=8080)
 Connect to \`ws://127.0.0.1:8080/ws/asr\` with the header \`Authorization: Bearer <token>\`. Send \`{"action":"start"}\`, then monotonically increasing \`audio\` messages with base64-encoded mono 16 kHz PCM16LE chunks. Set \`end_of_utterance=true\` on the final chunk. On reconnect, send \`{"action":"resume","session_id":"..." }\`; the server returns \`resume_from_sequence\`. Keep and replay uncommitted audio chunks from that sequence. The WebSocket disconnect does not automatically close a session.
 
 Each chunk is bounded by \`max_chunk_seconds\`. Invalid base64, wrong sample rate, out-of-order sequence numbers, and oversized audio are rejected. Authentication uses a bearer token of at least 24 characters. Use TLS/WSS at the deployment edge; do not place API tokens in URLs.
+
+
+## Two-stage accuracy refinement
+
+The session manager supports an optional \`final_backend\`. This enables the product pattern:
+
+1. Use a stateful online transducer for low-latency partial hypotheses while the user is speaking.
+2. At end-of-utterance, emit the online model's final hypothesis.
+3. Run a second, offline accuracy backend on the complete in-memory utterance and commit the refined text as the durable final transcript.
+4. Return both \`online_final_text\` and refined \`final_text\`, plus separate online-finalization and refinement latency measurements.
+
+For the current Hindi candidate stack, the intended combination is Indic-Lekhan Zipformer 320/640 ms for streaming partials and IndicConformer INT8 ONNX for endpoint refinement. The IndicConformer score is a separately measured reference result; the end-to-end cascade still requires its own benchmark. This approach trades a short endpoint refinement delay and additional memory for much stronger final accuracy than the small streaming transducer alone.
+
+~~~python
+online = SherpaOnlineTransducerBackend(
+    encoder_path="640ms/encoder.int8.onnx",
+    decoder_path="640ms/decoder.int8.onnx",
+    joiner_path="640ms/joiner-hi.int8.onnx",
+    tokens_path="640ms/tokens.txt",
+    threads=1,
+)
+accurate_final = SherpaOfflineCTCBackend(
+    model_path="model.int8.onnx",
+    tokens_path="indicconformer-tokens.txt",
+    threads=1,
+)
+manager = StreamingSessionManager(
+    online,
+    SessionJournal("state/sessions.sqlite"),
+    final_backend=accurate_final,
+)
+~~~
+
+This is a product design, not yet a reported end-to-end measurement. The online Zipformer is CC-BY-4.0 and requires attribution; the IndicConformer community conversion declares MIT, with AI4Bharat attribution and upstream data terms to review.
