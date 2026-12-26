@@ -526,19 +526,20 @@ jobs:
           lines = [
               "# SOVEREIGN v0.25 Hindi teacher-student CPU experiment",
               "",
-              "- Teachers: zindagi-technologies/whisper-small-hindi (Apache-2.0 declaration) and AI4Bharat IndicConformer Hindi INT8 ONNX export (MIT declaration), both pinned and hash-verified.
-              "- Pseudo-labels: only train-only audio; IndicConformer transcript kept when independent Whisper output agrees at >=0.88 normalized grapheme similarity. Agreement is a selector, not calibrated confidence."",
+              "- Teachers: zindagi-technologies/whisper-small-hindi (Apache-2.0 declaration) and AI4Bharat IndicConformer Hindi INT8 ONNX export (MIT declaration), both pinned and hash-verified.",
+              "- Pseudo-labels use train-only audio; IndicConformer text is retained only when independent Whisper text agrees at >=0.88 normalized grapheme similarity. Agreement is a selector, not calibrated confidence.",
               "- Human data: Google FLEURS hi_in train and validation; Common Voice Hindi CC0 subset train/clips.",
               "- Pseudo-label input: Common Voice Hindi train/audio only. No human-labelled row is pseudo-labelled.",
-              "- Held-out evaluation: FLEURS test and Common Voice test; neither was used for teacher pseudo-label generation or student training.",
-              "- Student: independently initialized SvaraGrid dense CTC; pseudo-label loss capped at 0.25 times the teacher-agreement heuristic.
-              "- Teacher checkpoints are not incorporated into the SOVEREIGN student weights."",
+              "- Held-out evaluation: FLEURS test and Common Voice test; neither is used for teacher pseudo-label generation or student training.",
+              "- Student: independently initialized SvaraGrid dense CTC; pseudo-label loss is capped at 0.25 times the teacher-agreement heuristic.",
+              "- Teacher checkpoints are not incorporated into the SOVEREIGN student weights.",
               "- Audio files and converted teacher weights are intentionally excluded from the artifact.",
               "- Per-row speaker IDs are unavailable; split sentinels are not speaker identities. No speaker-cluster confidence intervals are claimed.",
-              "- The pretrained Whisper teacher may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for that pretrained model.",
+              "- The pretrained Whisper teacher may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for that pretrained teacher.",
               "",
               "## Machine-readable reports",
               json.dumps(report,ensure_ascii=False,indent=2),
+
           ]
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
