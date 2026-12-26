@@ -60,6 +60,7 @@ def audit_rows(
     allowed_sources: set[str],
     allowed_licenses: set[str],
     require_human_labels: bool,
+    min_teacher_agreement: float = 0.88,
     blocked_components: set[str] | None = None,
 ) -> dict[str, Any]:
     blocked = blocked_components or BLOCKED_EVALUATION_COMPONENTS
@@ -92,6 +93,8 @@ def audit_rows(
             reject(row, "missing source_dataset")
         elif source not in allowed_sources:
             reject(row, f"source not explicitly allow-listed: {source}")
+        if not component:
+            reject(row, "missing source_component; mixed-corpus origin cannot be audited")
 
         if not license_id:
             reject(row, "missing source license")
@@ -106,7 +109,8 @@ def audit_rows(
 
         if split not in TRAIN_SPLITS:
             reject(row, f"non-training or unknown split: {split or '<missing>'}")
-        if source in blocked or component in blocked:
+        source_leaf = source.rsplit("/", 1)[-1]
+        if source_leaf in blocked or component in blocked:
             reject(row, f"evaluation-contaminated source/component: {source}/{component}")
 
         if not audio_hash:
@@ -137,8 +141,11 @@ def audit_rows(
                 agreement = float(row.get("teacher_agreement_score") or 0.0)
             except (TypeError, ValueError):
                 agreement = 0.0
-            if not 0.0 <= agreement <= 1.0:
-                reject(row, "teacher_agreement_score is outside [0, 1]")
+            if not min_teacher_agreement <= agreement <= 1.0:
+                reject(
+                    row,
+                    f"teacher_agreement_score is below {min_teacher_agreement:.2f} or outside [0, 1]",
+                )
 
     unique_failures = []
     seen_failure_keys = set()
@@ -184,6 +191,7 @@ def main() -> None:
     parser.add_argument("--allow-source", action="append", default=[])
     parser.add_argument("--allow-license", action="append", default=[])
     parser.add_argument("--require-human-labels", action="store_true")
+    parser.add_argument("--min-teacher-agreement", type=float, default=0.88)
     parser.add_argument("--allow-evaluation-component", action="append", default=[])
     args = parser.parse_args()
 
@@ -201,6 +209,7 @@ def main() -> None:
         allowed_sources=allowed_sources,
         allowed_licenses=allowed_licenses,
         require_human_labels=args.require_human_labels,
+        min_teacher_agreement=args.min_teacher_agreement,
         blocked_components=blocked,
     )
     report["input_manifest"] = str(Path(args.manifest))
