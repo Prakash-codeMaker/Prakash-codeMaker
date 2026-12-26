@@ -24,7 +24,9 @@ Publisher scores are not direct SOVEREIGN head-to-head results unless evaluated 
 - FLEURS Hindi pilot: 1,200 train / 237 validation / 200 test in v0.24; test audio was ~0.66 hours. Train duration was not recorded.
 - Common Voice Hindi 28.0: current Mozilla dataset card lists 19,118 clips, 26.84 hours total, 15.33 validated hours, 491 speakers, CC0-1.0. Respect no speaker identification/voice-cloning restrictions and no re-hosting.
 - AI4Bharat IndicVoices: dataset card lists 23.7K hours across 22 languages, 51K speakers and 400+ districts; 11.2K hours transcribed; 745 GB; CC-BY-4.0 and gated. Requires accepting current terms, attribution and provenance tracking.
-- Project Vaani reports 31,255 hours of pretraining audio and ~39,000 hours of transcribed fine-tuning data behind SraVaani 1.5. These figures explain the scale gap; they are not a claim that SOVEREIGN has the corpus.
+- AI4Bharat Kathbath: 1,684 labelled hours across 12 Indian languages (IndicSUPERB reports about 150.2 Hindi hours); gated. HF metadata tags CC-BY-4.0 while card text discusses CC0 packaging; resolve complete source and annotation terms before use.
+- AI4Bharat Shrutilipi: more than 6,400 total hours from All India Radio news across 12 Indian languages; CC-BY-4.0 and gated. Inspect Hindi-specific config/split hours before counting Hindi training volume.
+- Project Vaani reports 31,255 hours of untranscribed pretraining speech, an audio-image alignment stage using 11 million pairs, and about 39,000 hours of transcribed speech in the SraVaani 1.5 recipe. These figures explain the scale gap; they are not a claim that SOVEREIGN has the corpus.
 
 No unauthorised scraping, private recording reuse, speaker re-identification, or commercial API output training. Model-card weight licences do not automatically resolve upstream dataset or output-distillation rights.
 
@@ -56,3 +58,12 @@ Frontier quality, model size, low-latency streaming, CPU-only inference, multili
 - Qwen3-ASR: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
 - IndicVoices: https://huggingface.co/datasets/ai4bharat/IndicVoices
 - Common Voice Hindi 28.0: https://mozilladatacollective.com/datasets/cmxnvf0jj00a107o0f9rcrwis
+
+
+## Expanded v0.24 diagnosis — verified 26 December 2026
+
+Run 51899040297 completed successfully. The actual FLEURS Hindi export contained 1,200 train recordings (3.656 h), 237 validation recordings (0.698 h), and 200 held-out test recordings (0.663 h). Training used a random-init 622,965-parameter SvaraGrid dense CTC model, two blocks, dimension 96, 12 epochs and 300 optimizer steps per epoch. Training loss decreased from 3.493 to 1.315, validation WER/CER ended at 91.80%/66.54%, and held-out WER/CER were 89.854%/66.214%. The 117-symbol codepoint inventory had zero validation OOVs; CTC-infeasible samples were zero. This evidence points to data and pretrained-acoustic-representation limits, not tokenizer sparsity.
+
+Detailed analysis: [V024 diagnostic and Indic data plan](V024_DIAGNOSTIC_AND_INDIC_ASR_DATA_PLAN_2026-12-26.md). It also documents the currently measured same-audio baselines (Kalam-tiny 16.96% WER, Whisper-small-Hindi 20.02% WER) and gated/licence checks for Kathbath, Shrutilipi and IndicVoices.
+
+The long-running CPU workflows are now manual-dispatch only; previously queued jobs continue, but future research-file commits do not start further duplicates.
