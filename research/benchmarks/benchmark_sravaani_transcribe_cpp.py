@@ -176,6 +176,8 @@ def main() -> None:
         predictions[sample_id] = row
 
     missing = sorted(set(row["sample_id"] for row in refs) - set(predictions))
+    if header is None:
+        raise RuntimeError("transcribe.cpp JSONL batch header is missing; refusing incomplete runtime metadata")
     if missing:
         raise RuntimeError(f"Missing {len(missing)} predictions; first IDs: {missing[:5]}")
     if len(predictions) != len(refs):
@@ -191,6 +193,7 @@ def main() -> None:
     model_bytes = model.stat().st_size
     model_mib = model_bytes / (1024.0 * 1024.0)
     model_sha = sha256_file(model)
+    cli_sha = sha256_file(cli)
 
     fields = [
         "sample_id", "prediction", "model_id", "model_revision", "model_license",
@@ -266,7 +269,7 @@ def main() -> None:
         "model_license_declared": args.model_license,
         "quantization": args.quantization,
         "runtime": "transcribe.cpp v0.5.2 CPU",
-        "runtime_cli_sha256": None,
+        "runtime_cli_sha256": cli_sha,
         "model_file": model.name,
         "model_file_sha256": model_sha,
         "model_file_bytes": model_bytes,
