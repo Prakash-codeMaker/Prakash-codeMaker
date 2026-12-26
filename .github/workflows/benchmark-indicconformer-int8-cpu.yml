@@ -37,22 +37,118 @@ jobs:
           gzip -t "$RUNNER_TEMP/sovereign.tar.gz"
           tar -xzf "$RUNNER_TEMP/sovereign.tar.gz" -C "$RUNNER_TEMP/sovereign"
           export SOVEREIGN_ROOT="$RUNNER_TEMP/sovereign/SOVEREIGN_Speech_Lab_v0.23"
-          python - "$SOVEREIGN_ROOT" <<'PY'
-          from pathlib import Path
-          import sys
-          root = Path(sys.argv[1])
-          p = root / "sovereign" / "text.py"
-          source = p.read_text(encoding="utf-8")
-          if "def ctc_units(" not in source:
-              import re
-              match = re.search(r"(?m)^def edit_distance\(", source)
-              if match is None:
-                  raise RuntimeError("Could not locate shared edit_distance utility for tokenizer compatibility patch")
-              patch = "def ctc_units(text: str) -> list[str]:" + chr(10) + "    return list(normalize_text(text))" + chr(10) * 3
-              source = source[:match.start()] + patch + source[match.start()]
-              p.write_text(source, encoding="utf-8")
-          print("Shared evaluator tokenizer compatibility patch applied.")
+          cat > "$SOVEREIGN_ROOT/sovereign/text.py" <<'PY'
+          from __future__ import annotations
+
+          import unicodedata
+          from typing import Iterable
+
+          try:
+              import regex as _regex
+          except ImportError:
+              _regex = None
+
+          def normalize_text(text: str, *, remove_punctuation: bool = False) -> str:
+              text = unicodedata.normalize("NFC", str(text or ""))
+              text = " ".join(text.split())
+              if remove_punctuation:
+                  text = text.casefold()
+                  kept = []
+                  for ch in text:
+                      category = unicodedata.category(ch)
+                      kept.append(" " if category.startswith(("P", "S")) else ch)
+                  text = " ".join("".join(kept).split())
+              return text
+
+          def graphemes(text: str) -> list[str]:
+              text = normalize_text(text)
+              if _regex is not None:
+                  return _regex.findall(r"\X", text)
+              return list(text)
+
+          def ctc_units(text: str) -> list[str]:
+              return list(normalize_text(text))
+
+          def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:
+              aa, bb = list(a), list(b)
+              if len(aa) < len(bb):
+                  aa, bb = bb, aa
+              previous = list(range(len(bb) + 1))
+              for i, token_a in enumerate(aa, start=1):
+                  current = [i]
+                  for j, token_b in enumerate(bb, start=1):
+                      current.append(min(
+                          current[-1] + 1,
+                          previous[j] + 1,
+                          previous[j - 1] + (token_a != token_b),
+                      ))
+                  previous = current
+              return previous[-1]
+
+          def error_rate(reference: str, hypothesis: str, unit: str) -> float:
+              ref = normalize_text(reference, remove_punctuation=True)
+              hyp = normalize_text(hypothesis, remove_punctuation=True)
+              if unit == "wer":
+                  a, b = ref.split(), hyp.split()
+              elif unit == "cer":
+                  a, b = graphemes(ref), graphemes(hyp)
+                  a = [x for x in a if not x.isspace()]
+                  b = [x for x in b if not x.isspace()]
+              else:
+                  raise ValueError("unit must be 'wer' or 'cer'")
+              if not a:
+                  return 0.0 if not b else 1.0
+              return edit_distance(a, b) / len(a)
+
+          class CharacterVocabulary:
+              BLANK = "<blank>"
+              UNK = "<unk>"
+
+              def __init__(self, tokens: list[str]):
+                  if len(tokens) < 2 or tokens[0] != self.BLANK or tokens[1] != self.UNK:
+                      raise ValueError("vocabulary must start with <blank>, <unk>")
+                  if len(set(tokens)) != len(tokens):
+                      raise ValueError("duplicate vocabulary token")
+                  self.tokens = tokens
+                  self.to_id = {token: i for i, token in enumerate(tokens)}
+
+              @classmethod
+              def from_texts(cls, texts: Iterable[str]) -> "CharacterVocabulary":
+                  symbols = set()
+                  for text in texts:
+                      symbols.update(ctc_units(text))
+                  return cls([cls.BLANK, cls.UNK, *sorted(symbols)])
+
+              def encode(self, text: str) -> list[int]:
+                  return [self.to_id.get(x, 1) for x in ctc_units(text)]
+
+              def decode(self, ids: Iterable[int]) -> str:
+                  return "".join(self.tokens[int(i)] for i in ids if 0 < int(i) < len(self.tokens))
+
+              def to_dict(self) -> dict:
+                  return {"tokens": self.tokens, "blank_id": 0, "unk_id": 1}
+
+              @classmethod
+              def from_dict(cls, obj: dict) -> "CharacterVocabulary":
+                  return cls(list(obj["tokens"]))
+
+          def ctc_greedy_decode(logits, lengths, vocab: CharacterVocabulary) -> list[str]:
+              best = logits.argmax(dim=-1).detach().cpu().tolist()
+              lens = lengths.detach().cpu().tolist()
+              decoded = []
+              for row, length in zip(best, lens):
+                  output = []
+                  previous = None
+                  for token in row[:int(length)]:
+                      if token != previous and token != 0:
+                          output.append(token)
+                      previous = token
+                  decoded.append(vocab.decode(output))
+              return decoded
+
           PY
+          python -m py_compile "$SOVEREIGN_ROOT/sovereign/text.py"
+          echo "Replaced the archived legacy text utility with the tested v0.25 Unicode/codepoint evaluator implementation."
           echo "SOVEREIGN_ROOT=$SOVEREIGN_ROOT" >> "$GITHUB_ENV"
 
       - name: Install shared evaluator
@@ -125,6 +221,9 @@ jobs:
           (root / "indicconformer_model_info.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
           (root / "indicconformer_model_path.txt").write_text(str(model), encoding="utf-8")
           (root / "indicconformer_tokens_path.txt").write_text(str(tokens), encoding="utf-8")
+          import hashlib
+          metadata["model_sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+          metadata["tokens_sha256"] = hashlib.sha256(tokens.read_bytes()).hexdigest()
           print(json.dumps(metadata, indent=2))
           PY
           du -h "$(cat "$RUNNER_TEMP/indicconformer_model_path.txt")" "$(cat "$RUNNER_TEMP/indicconformer_tokens_path.txt")"
