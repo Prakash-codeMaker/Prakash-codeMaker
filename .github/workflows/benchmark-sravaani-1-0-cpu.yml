@@ -1,0 +1,213 @@
+name: SOVEREIGN Hindi benchmark - SraVaani 1.0 GGUF CPU
+on:
+  workflow_dispatch:
+  push:
+    branches: [sovereign-fleurs-cpu-pilot]
+    paths:
+      - ".github/workflows/benchmark-sravaani-1-0-cpu.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sovereign-sravaani-1-0-cpu
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'run-sravaani') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_ENABLE_HF_TRANSFER: "0"
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned dataset and evaluation dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install "datasets==3.6.0" "huggingface_hub" "soundfile" "numpy" "regex"
+
+      - name: Download and verify transcribe.cpp v0.5.2 CPU runtime
+        run: |
+          set -eo pipefail
+          RUNTIME_URL="https://github.com/handy-computer/transcribe.cpp/releases/download/v0.5.2/transcribe-native-0.5.2-linux-x86_64-cpu-vulkan.tar.gz"
+          RUNTIME_SHA256="f1180f3f4f533cceb2771931c6c4183f0f4e45443988892c9163dcfe656ac439"
+          RUNTIME_ARCHIVE="$RUNNER_TEMP/transcribe-native-0.5.2-linux-x86_64-cpu-vulkan.tar.gz"
+          curl -fL --retry 3 --retry-delay 2 "$RUNTIME_URL" -o "$RUNTIME_ARCHIVE"
+          echo "$RUNTIME_SHA256  $RUNTIME_ARCHIVE" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/transcribe-v052"
+          tar -xzf "$RUNTIME_ARCHIVE" -C "$RUNNER_TEMP/transcribe-v052"
+          CLI="$(find "$RUNNER_TEMP/transcribe-v052" -type f -name transcribe-cli -print -quit)"
+          if [ -z "$CLI" ]; then
+            echo "transcribe-cli not found in verified release archive"
+            find "$RUNNER_TEMP/transcribe-v052" -maxdepth 4 -type f -print
+            exit 1
+          fi
+          chmod +x "$CLI"
+          LIB_DIRS="$(find "$RUNNER_TEMP/transcribe-v052" -type f \( -name '*.so' -o -name '*.so.*' \) -printf '%h\n' | sort -u | paste -sd: -)"
+          if [ -n "$LIB_DIRS" ]; then
+            echo "LD_LIBRARY_PATH=$LIB_DIRS:$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+          fi
+          echo "TRANSCRIBE_CLI=$CLI" >> "$GITHUB_ENV"
+          "$CLI" --help > "$RUNNER_TEMP/transcribe-cli-help.txt" 2>&1
+          "$CLI" --list-devices > "$RUNNER_TEMP/transcribe-cli-devices.txt" 2>&1
+          cat "$RUNNER_TEMP/transcribe-cli-devices.txt"
+          echo "Runtime version: transcribe.cpp v0.5.2"
+          echo "Runtime archive SHA-256: $RUNTIME_SHA256"
+
+      - name: Export identical pinned FLEURS Hindi 200-clip test subset
+        run: |
+          python research/benchmarks/export_fleurs_sravaani.py --output-dir "$RUNNER_TEMP/sravaani-fleurs" --test-limit 200
+          echo "FLEURS_TEST_MANIFEST=$RUNNER_TEMP/sravaani-fleurs/test.jsonl" >> "$GITHUB_ENV"
+
+      - name: Download and hash-check SraVaani 1.0 Q8 and Q5 GGUF files
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, hf_hub_download
+
+          repo_id = "V3SPER/sravaani-1.0-gguf"
+          info = HfApi().model_info(repo_id)
+          revision = info.sha
+          card = getattr(info, "card_data", None)
+          declared = getattr(card, "license", None) if card else None
+          if str(declared).lower() != "mit":
+              raise RuntimeError(f"Expected MIT model-card declaration, got {declared!r}")
+
+          assets = {
+              "Q8_0": {
+                  "filename": "sravaani-1.0-Q8_0.gguf",
+                  "bytes": 524326080,
+                  "sha256": "4d5a80ac254fcd523a27de0e60df2d10dd049b425c2114a6fa12eeb824a4b853",
+              },
+              "Q5_K_M": {
+                  "filename": "sravaani-1.0-Q5_K_M.gguf",
+                  "bytes": 388814016,
+                  "sha256": "5d0214e174bdf30a8f67286e5beea625d2e80f636587c2d64695ea1b8812f778",
+              },
+          }
+          root = Path(os.environ["RUNNER_TEMP"])
+          metadata = {
+              "repo_id": repo_id,
+              "repo_revision": revision,
+              "license_declared_by_model_card": declared,
+              "base_model": "ARTPARK-IISc/SraVaani-1.0",
+              "base_model_revision": "a7254684e699e464fb70d10ad301e28fa0330cad",
+              "base_model_license": "MIT",
+              "architecture": "FastConformer-TDT",
+              "runtime": "transcribe.cpp v0.5.2",
+              "runtime_archive_sha256": "f1180f3f4f533cceb2771931c6c4183f0f4e45443988892c9163dcfe656ac439",
+              "variants": {},
+              "notes": [
+                  "Public community format conversion; model authors at ARTPARK-IISc retain credit.",
+                  "Model card describes automatic language detection; no language hint is passed.",
+                  "Model card says output omits punctuation and writes numbers as words.",
+                  "Published 7.8% Hindi FLEURS is a 9-clip phone spot-check, not a full benchmark.",
+              ],
+          }
+          for quant, spec in assets.items():
+              local = Path(hf_hub_download(repo_id=repo_id, filename=spec["filename"], revision=revision))
+              digest = hashlib.sha256(local.read_bytes()).hexdigest()
+              if local.stat().st_size != spec["bytes"]:
+                  raise RuntimeError(f"{quant} size mismatch: {local.stat().st_size} != {spec['bytes']}")
+              if digest != spec["sha256"]:
+                  raise RuntimeError(f"{quant} SHA-256 mismatch: {digest}")
+              (root / f"sravaani_{quant.lower()}_path.txt").write_text(str(local), encoding="utf-8")
+              metadata["variants"][quant] = {**spec, "verified_sha256": digest}
+              print(json.dumps({"quantization": quant, "bytes": spec["bytes"], "sha256": digest}))
+          (root / "sravaani_model_info.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(metadata, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Benchmark SraVaani Q8_0 on pinned Hindi FLEURS test subset
+        run: |
+          python research/benchmarks/benchmark_sravaani_transcribe_cpp.py \
+            --cli "$TRANSCRIBE_CLI" \
+            --model "$(cat "$RUNNER_TEMP/sravaani_q8_0_path.txt")" \
+            --manifest "$FLEURS_TEST_MANIFEST" \
+            --model-id "V3SPER/sravaani-1.0-gguf" \
+            --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"sravaani_model_info.json")))["repo_revision"])')" \
+            --source-model-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
+            --model-license "MIT" --quantization "Q8_0" \
+            --output-dir "$RUNNER_TEMP/results" --threads 2
+
+      - name: Benchmark SraVaani Q5_K_M on identical Hindi FLEURS test subset
+        run: |
+          python research/benchmarks/benchmark_sravaani_transcribe_cpp.py \
+            --cli "$TRANSCRIBE_CLI" \
+            --model "$(cat "$RUNNER_TEMP/sravaani_q5_k_m_path.txt")" \
+            --manifest "$FLEURS_TEST_MANIFEST" \
+            --model-id "V3SPER/sravaani-1.0-gguf" \
+            --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"sravaani_model_info.json")))["repo_revision"])')" \
+            --source-model-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
+            --model-license "MIT" --quantization "Q5_K_M" \
+            --output-dir "$RUNNER_TEMP/results" --threads 2
+
+      - name: Write reproducibility summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          results = root / "results"
+          lines = [
+              "# SraVaani 1.0 GGUF — Hindi FLEURS CPU benchmark",
+              "",
+              "Dataset: Google FLEURS hi_in, pinned revision and exact 200 sample IDs.",
+              "Runtime: transcribe.cpp v0.5.2, CPU backend, two threads.",
+              "Variants: Q8_0 and Q5_K_M, each verified by expected file size and SHA-256.",
+              "Same FLEURS audio and reference manifest for both variants.",
+              "",
+          ]
+          for quant in ("q8_0", "q5_k_m"):
+              path = results / f"{quant}_report.json"
+              if path.exists():
+                  report = json.loads(path.read_text(encoding="utf-8"))
+                  lines += [
+                      f"## {quant.upper()}", "",
+                      f"- WER: {report['wer']:.4%}",
+                      f"- CER: {report['cer']:.4%}",
+                      f"- Model size: {report['model_size_mib']:.2f} MiB",
+                      f"- Peak process RSS: {report['process_peak_rss_mib']:.2f} MiB",
+                      f"- p50/p95 clip latency: {report['latency_ms_p50']:.1f} / {report['latency_ms_p95']:.1f} ms",
+                      f"- Overall RTF: {report['overall_real_time_factor']:.5f}",
+                      f"- Load time: {report['model_load_ms']} ms", "",
+                      json.dumps(report, ensure_ascii=False, indent=2), "",
+                  ]
+              else:
+                  lines += [f"## {quant.upper()}", "", "No complete report was produced; inspect step logs.", ""]
+          meta = root / "sravaani_model_info.json"
+          if meta.exists():
+              lines += ["## Pinned model and runtime metadata", "", meta.read_text(encoding="utf-8"), ""]
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+
+      - name: Upload predictions, reports, manifests and logs (not audio or model weights)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-sravaani-1-0-gguf-hindi-fleurs-cpu
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/sravaani-fleurs/*.jsonl
+            ${{ runner.temp }}/sravaani-fleurs/*.json
+            ${{ runner.temp }}/sravaani_model_info.json
+            ${{ runner.temp }}/transcribe-cli-help.txt
+            ${{ runner.temp }}/transcribe-cli-devices.txt
