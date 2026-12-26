@@ -16,7 +16,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +25,9 @@ jobs:
       - name: Install test-only dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy regex "fastapi==0.115.12"
+          python -m pip install numpy regex soundfile "fastapi==0.115.12" "huggingface_hub"
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "transformers==5.16.1"
       - name: Compile ASR research modules
         run: |
           python -m compileall -q research/serving research/teacher_student
