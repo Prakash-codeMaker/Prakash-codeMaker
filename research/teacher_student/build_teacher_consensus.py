@@ -113,6 +113,24 @@ def main() -> None:
         raise ValueError("Teacher outputs do not align exactly with the train-only base manifest")
     if any(str(row.get("text") or "").strip() for row in base_rows):
         raise ValueError("Base manifest contains human text; refusing pseudo-label merge")
+    allowed_splits = {"train_audio_only_no_transcript", "train_audio_only"}
+    unexpected_splits = sorted({
+        str(row.get("source_split") or "")
+        for row in base_rows
+        if str(row.get("source_split") or "") not in allowed_splits
+    })
+    if unexpected_splits:
+        raise ValueError(f"Pseudo-label input is not restricted to train-only audio: {unexpected_splits}")
+    for sid, teacher_row in whisper.items():
+        source_hash = base[sid].get("audio_sha256")
+        teacher_hash = teacher_row.get("audio_sha256")
+        if teacher_hash and source_hash and teacher_hash != source_hash:
+            raise ValueError(f"Whisper audio hash mismatch for {sid}")
+    for sid, teacher_row in indic.items():
+        source_hash = base[sid].get("audio_sha256")
+        teacher_hash = teacher_row.get("audio_sha256")
+        if teacher_hash and source_hash and teacher_hash != source_hash:
+            raise ValueError(f"IndicConformer audio hash mismatch for {sid}")
 
     rejected = {"missing_whisper": 0, "empty_output": 0, "low_agreement": 0, "low_whisper_confidence": 0, "low_devanagari_ratio": 0}
     accepted = []
