@@ -45,7 +45,7 @@ def main() -> None:
 
     # Keep all weights on CPU in FP32. This is deliberately an unquantized
     # reference run; the follow-up can test quantized CPU deployment separately.
-    processor = AutoProcessor.from_pretrained(str(model_path), trust_remote_code=True)
+    processor = AutoProcessor.from_pretrained(str(model_path), trust_remote_code=False)
     model = AutoModelForMultimodalLM.from_pretrained(
         str(model_path),
         torch_dtype=torch.float32,
