@@ -1,0 +1,26 @@
+name: SOVEREIGN Hindi data provenance audit tests
+
+on:
+  push:
+    branches: [sovereign-fleurs-cpu-pilot]
+    paths:
+      - "research/data_audit/**"
+      - ".github/workflows/test-hindi-data-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile and run fail-closed manifest audit tests
+        run: |
+          python -m compileall -q research/data_audit
+          python -m unittest discover -s research/data_audit/tests -p "test_*.py" -v
