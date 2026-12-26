@@ -22,8 +22,8 @@ The workflow resolves the GGUF repository revision at run start, downloads the t
 ## Runtime
 
 - Runtime: `transcribe.cpp v0.5.2`, specifically the version named as compatible in the model card.
-- CPU release archive: `transcribe-native-0.5.2-linux-x86_64-cpu-vulkan.tar.gz`.
-- Expected runtime archive SHA-256: `f1180f3f4f533cceb2771931c6c4183f0f4e45443988892c9163dcfe656ac439`.
+- Built from source commit `af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982` (release commit; signed/verified by GitHub metadata). Submodules are initialized from that commit's gitlinks.
+- Static CPU CLI build; Vulkan, CUDA and HIP are disabled. No downloaded CLI binary or unverified executable is used.
 - Inference is forced to `--backend cpu`, two threads.
 - Use the model's default TDT decoder and automatic language detection. No language hint is passed because the model card says the model has no language token and detects language automatically.
 - Input is 16 kHz mono PCM16 WAV, prepared from the pinned FLEURS audio payload.
