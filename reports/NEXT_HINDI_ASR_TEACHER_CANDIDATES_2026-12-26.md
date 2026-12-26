@@ -28,6 +28,18 @@ This shortlist is for reproducible CPU-first Hindi evaluation. Published model-c
 
 **Decision:** benchmark Q8_0 first, then Q4_K on the same test set to measure the accuracy/footprint trade-off. Confirm current `parakeet.cpp` CLI compatibility with this exact GGUF revision.
 
+## Priority 2A — SraVaani 1.0 GGUF (public CPU conversion; in direct benchmark)
+
+- Model repository: `V3SPER/sravaani-1.0-gguf`; source model: `ARTPARK-IISc/SraVaani-1.0`.
+- Publisher describes a FastConformer-TDT model with roughly 443.62M parameters and 65 Indian languages/dialects.
+- Model card declares MIT; it is an unofficial conversion. Retain ARTPARK-IISc/SPIRE Lab attribution and inspect upstream data conditions before redistribution.
+- Candidate quantizations: Q8_0 (524,326,080 bytes; SHA-256 `4d5a80ac254fcd523a27de0e60df2d10dd049b425c2114a6fa12eeb824a4b853`) and Q5_K_M (388,814,016 bytes; SHA-256 `5d0214e174bdf30a8f67286e5beea625d2e80f636587c2d64695ea1b8812f778`).
+- Publisher says no language hint is required; it detects the language. It also says output is unpunctuated and writes numbers as words, which can affect WER against written references.
+- The publisher's 7.8% Hindi FLEURS figure is a 9-clip phone spot-check, not a 200-clip comparable result.
+- Runtime pinned to `transcribe.cpp v0.5.2`, built from source commit `af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982`. The workflow runs Q8_0 and Q5_K_M on the same ordered 200 FLEURS test recordings as the IndicConformer and Qwen benchmarks.
+- Benchmark run: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578) failed at runtime packaging because the release archive contained shared libraries but not the CLI executable. The workflow now builds the CLI from the pinned source commit; the replacement run is being prepared. **No SraVaani WER/CER result is available yet.**
+- Sources: [GGUF model card](https://huggingface.co/V3SPER/sravaani-1.0-gguf), [transcribe.cpp v0.5.2 source](https://github.com/handy-computer/transcribe.cpp/tree/v0.5.2).
+
 ## Priority 3 — Maya Transcribe (Hindi/Hinglish fine-tune)
 
 - Model: `maya-research/maya-transcribe`.
