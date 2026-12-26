@@ -471,7 +471,7 @@ jobs:
           ratios = [float(row.get("confidence_details", {}).get("selected_transcript_devanagari_letter_ratio", -1)) for row in pseudo_rows]
           if any(not (0.0 <= ratio <= 1.0) for ratio in ratios):
               raise SystemExit("Pseudo-label Devanagari letter ratio must be in [0, 1]; refusing corrupt diagnostics.")
-          print(json.dumps({"accepted_pseudo_labels": accepted, "acceptance_rate": report.get("acceptance_rate"), "script_ratio_min": min(ratios), "script_ratio_max": max(ratios)}))
+          print(json.dumps({"accepted_pseudo_labels": accepted, "acceptance_rate": report.get("acceptance_rate_over_base"), "script_ratio_min": min(ratios), "script_ratio_max": max(ratios)}))
           PY
           python - <<'PY'
           import json, os
@@ -627,16 +627,16 @@ jobs:
           lines = [
               "# SOVEREIGN v0.25 Hindi teacher-student CPU experiment",
               "",
-              "- Teachers: zindagi-technologies/whisper-small-hindi (Apache-2.0 declaration) and AI4Bharat IndicConformer Hindi INT8 ONNX export (MIT declaration), both pinned and hash-verified.",
-              "- Pseudo-labels use train-only audio; IndicConformer text is retained only when independent Whisper text agrees at >=0.88 normalized grapheme similarity. Agreement is a selector, not calibrated confidence.",
+              "- Teachers: Whisper-small-Hindi (Apache-2.0 declaration), IndicConformer Hindi INT8 ONNX (MIT declaration), and SraVaani 1.0 Q5_K_M (MIT conversion declaration); all revisions and weight hashes are pinned.",
+              "- Pseudo-labels use train-only audio. Keep the medoid transcript only when at least one other independent teacher agrees at >=0.88 normalized grapheme similarity. Agreement is a selection heuristic, not calibrated confidence.",
               "- Human data: Google FLEURS hi_in train and validation; Common Voice Hindi CC0 subset train/clips.",
               "- Pseudo-label input: Common Voice Hindi train/audio only. No human-labelled row is pseudo-labelled.",
               "- Held-out evaluation: FLEURS test and Common Voice test; neither is used for teacher pseudo-label generation or student training.",
-              "- Student: independently initialized SvaraGrid dense CTC; pseudo-label loss is capped at 0.25 times the teacher-agreement heuristic.",
+              "- Student: independently initialized SvaraGrid dense CTC; pseudo-label loss is capped at 0.25 times the three-teacher medoid-agreement heuristic.",
               "- Teacher checkpoints are not incorporated into the SOVEREIGN student weights.",
               "- Audio files and converted teacher weights are intentionally excluded from the artifact.",
               "- Per-row speaker IDs are unavailable; split sentinels are not speaker identities. No speaker-cluster confidence intervals are claimed.",
-              "- The pretrained Whisper teacher may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for that pretrained teacher.",
+              "- These third-party pretrained teachers may have upstream training-data overlap with public corpora; Common Voice test is not asserted to be contamination-free for any pretrained teacher.",
               "",
               "## Machine-readable reports",
               json.dumps(report,ensure_ascii=False,indent=2),
