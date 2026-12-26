@@ -57,9 +57,12 @@ Per-clip latency is computed from transcribe.cpp's reported mel + encoder + deco
 
 ## Run
 
-- GitHub Actions run: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578)
-- Workflow: `.github/workflows/benchmark-sravaani-1-0-cpu.yml`
-- Status at protocol creation: queued; no measured WER/CER is yet available.
+- Initial packaging attempt: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578) — failed before data/model export because the verified native release archive does not include the CLI executable.
+- Source-build attempt: [51905446821](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905446821) — successfully compiled the pinned v0.5.2 CLI, but the workflow expected the wrong CMake output path (`build/examples/cli` rather than `build/bin`). It failed before data/model export or inference.
+- Corrected source-build path: commit `5290ac0e9c36df052c9a373841c0406a39152f62` sets the CLI path to `build/bin/transcribe-cli`.
+- Latest corrected run: [51905701312](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905701312), pending in the GitHub Actions queue at report update time.
+- Workflow: `.github/workflows/benchmark-sravaani-1-0-cpu.yml`.
+- No measured SraVaani WER/CER is available yet.
 - Expected artifact: `sovereign-sravaani-1-0-gguf-hindi-fleurs-cpu`.
 
 ## Next decision
