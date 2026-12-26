@@ -90,7 +90,7 @@ class CombineTrainingConsensusTests(unittest.TestCase):
                 "sample_id": "pseudo-1",
                 "text": "सहमति",
                 "label_source": "teacher_consensus",
-                "teacher_families": ["indicconformer_ctc", "whisper_seq2seq"],
+                "teacher_families": ["indicconformer_ctc", "whisper_seq2seq", "sravaani_fastconformer_tdt"],
                 "audio_sha256": "same-hash",
             }],
         )
