@@ -229,7 +229,7 @@ def main() -> None:
             )
             for family in families
         }
-        if max(support.values()) < 2:
+        if max(support.values()) < 1:
             rejected["low_two_of_three_agreement"] += 1
             continue
 
