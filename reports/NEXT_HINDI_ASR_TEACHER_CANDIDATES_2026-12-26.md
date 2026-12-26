@@ -73,4 +73,4 @@ This shortlist is for reproducible CPU-first Hindi evaluation. Published model-c
 
 ## Current project position
 
-The current best independently measured open Hindi CPU result in this branch remains IndicConformer INT8 ONNX at 11.7612% WER / 7.3321% CER on the pinned 200-clip FLEURS subset. SraVaani 1.5's 9.61% figure is a publisher-reported candidate result and uses a different declared benchmark protocol until we reproduce it on our exact sample IDs.
+The current best independently measured open Hindi CPU result in this branch is SraVaani 1.0 Q5_K_M at 10.7171% WER / 6.5443% CER on the pinned 200-clip FLEURS subset; IndicConformer INT8 remains the smaller-memory reference at 11.7612% / 7.3321%. SraVaani 1.5's 9.61% figure is a publisher-reported candidate result and uses a different declared benchmark protocol until we reproduce it on our exact sample IDs.
