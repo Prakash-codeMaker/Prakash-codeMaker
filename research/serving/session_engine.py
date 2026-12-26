@@ -226,7 +226,7 @@ class SherpaOnlineTransducerBackend:
         sample_rate: int = 16_000,
         feature_dim: int = 80,
         provider: str = "cpu",
-        tail_padding_seconds: float = 0.15,
+        tail_padding_seconds: float = 1.0,
     ) -> None:
         if threads < 1:
             raise ValueError("threads must be positive")
@@ -258,7 +258,11 @@ class SherpaOnlineTransducerBackend:
         while self._recognizer.is_ready(stream):
             self._recognizer.decode_stream(stream)
         result = self._recognizer.get_result(stream)
-        return str(getattr(result, "text", "") or "").strip()
+        # sherpa-onnx OnlineRecognizer.get_result() returns plain text.
+        # Accept result objects too, since some wrappers expose a .text member.
+        text = result if isinstance(result, str) else getattr(result, "text", result)
+        import re
+        return re.sub(r"<(?:hi|ta|te|ur)>", "", str(text or "")).strip()
 
     def accept_chunk(self, stream: object, waveform: np.ndarray) -> str:
         audio = np.asarray(waveform, dtype=np.float32)
