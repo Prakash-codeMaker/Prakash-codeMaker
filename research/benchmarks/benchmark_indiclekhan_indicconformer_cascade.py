@@ -5,6 +5,7 @@ import hashlib
 import json
 import resource
 import statistics
+import sys
 import time
 import unicodedata
 from pathlib import Path
@@ -12,6 +13,10 @@ from pathlib import Path
 import numpy as np
 import regex
 import soundfile as sf
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from research.serving.session_engine import (
     SessionConfig,
