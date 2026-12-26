@@ -5,6 +5,7 @@ This module provides a resumable session contract around a pluggable recognizer.
 ## Session guarantees
 
 - A SQLite worker lease gives one worker exclusive ownership of each open session. The default lease is 60 seconds and is renewed as chunks arrive.
+- CPU decoding is bounded by a worker-wide inference semaphore. The default is one simultaneous decode across all sessions, independent of WebSocket thread-pool concurrency; configure `SessionConfig(max_parallel_inference=N)` only after measuring CPU saturation, p95 latency and memory on the target host.
 - A second worker cannot resume an actively leased session. After a crashed worker's lease expires, another worker can claim it and replay from the last committed sequence. The previous worker is fenced from further writes.
 - Transcript-segment insertion and committed-cursor advancement occur in one SQLite transaction and verify the current owner.
 - WebSocket session creation, chunk inference, and finalization run through Starlette's worker thread pool. CPU decoding therefore does not block the ASGI event loop for unrelated connections.
