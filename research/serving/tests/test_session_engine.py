@@ -158,6 +158,11 @@ class StreamingSessionTests(unittest.TestCase):
         manager = StreamingSessionManager(online, self.journal)
         sid = manager.create_session()["session_id"]
         manager.push_chunk(sid, 0, self.chunk(), end_of_utterance=True)
+        # Model a crashed worker; a healthy active lease must not be stolen.
+        self.journal._db.execute(
+            "UPDATE sessions SET lease_expires_at = 0 WHERE session_id = ?", (sid,)
+        )
+        self.journal._db.commit()
         restarted = StreamingSessionManager(online, self.journal)
         resume = restarted.resume_session(sid)
         self.assertTrue(resume["replay_required"])
@@ -204,6 +209,11 @@ class StreamingSessionTests(unittest.TestCase):
         self.manager.push_chunk(sid, 0, self.chunk())
         self.manager.push_chunk(sid, 1, self.chunk(), end_of_utterance=True)
         self.manager.push_chunk(sid, 2, self.chunk())
+        # A restarted worker may claim only after the prior worker lease expires.
+        self.journal._db.execute(
+            "UPDATE sessions SET lease_expires_at = 0 WHERE session_id = ?", (sid,)
+        )
+        self.journal._db.commit()
 
         second_journal = SessionJournal(self.journal.database)
         self.addCleanup(second_journal.close)
