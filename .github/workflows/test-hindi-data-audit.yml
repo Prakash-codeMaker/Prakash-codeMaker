@@ -1,4 +1,5 @@
 name: SOVEREIGN Hindi data provenance audit tests
+# Validates fail-closed source/licence/split checks and three-teacher metadata.
 
 on:
   push:
