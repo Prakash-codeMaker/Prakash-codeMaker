@@ -1,0 +1,85 @@
+name: SOVEREIGN SraVaani 1.5 gated-access preflight (code audit only)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_ENABLE_HF_TRANSFER: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install minimal Hugging Face client
+        run: python -m pip install --upgrade huggingface_hub
+
+      - name: Retrieve gated model source files only (do not execute custom code)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Missing HF_TOKEN secret. Accept the SraVaani 1.5 access condition, create a read-only Hugging Face token with access to this model, and add it as repository Actions secret HF_TOKEN."
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+
+          repo = "ARTPARK-IISc/SraVaani-1.5"
+          token = os.environ["HF_TOKEN"]
+          api = HfApi(token=token)
+          info = api.model_info(repo)
+          card = getattr(info, "card_data", None)
+          license_name = getattr(card, "license", None) if card else None
+          if str(license_name).lower() != "mit":
+              raise RuntimeError(f"Expected publisher-declared MIT licence; found {license_name!r}")
+
+          # Fetch only source/config/tokenizer material. Do not fetch the ~940 MB
+          # model weights in this preflight, and do not execute any downloaded code.
+          local = snapshot_download(
+              repo_id=repo,
+              revision=info.sha,
+              token=token,
+              allow_patterns=["*.py", "*.json", "*.md", "tokenizer.model"],
+              local_dir=os.path.join(os.environ["RUNNER_TEMP"], "sravaani_source_audit"),
+          )
+          root = Path(local)
+          files = []
+          for path in sorted(root.rglob("*")):
+              if path.is_file():
+                  files.append({
+                      "path": str(path.relative_to(root)),
+                      "bytes": path.stat().st_size,
+                  })
+          result = {
+              "repo_id": repo,
+              "revision": info.sha,
+              "declared_license": license_name,
+              "files": files,
+              "custom_code_executed": False,
+              "weights_downloaded": False,
+          }
+          (Path(os.environ["RUNNER_TEMP"]) / "sravaani_source_audit_manifest.json").write_text(
+              json.dumps(result, indent=2), encoding="utf-8"
+          )
+          print(json.dumps(result, indent=2))
+          PY
+
+      - name: Upload source audit bundle (no model weights, no audio)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-sravaani-1-5-source-audit
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/sravaani_source_audit/**
+            ${{ runner.temp }}/sravaani_source_audit_manifest.json
