@@ -47,10 +47,7 @@ jobs:
           source = p.read_text(encoding="utf-8")
           if "def ctc_units(" not in source:
               marker = "def edit_distance(a: Iterable[str], b: Iterable[str]) -> int:\n"
-              patch = (
-                  "def ctc_units(text: str) -> list[str]:\\n"
-                  "    return list(normalize_text(text))\\n\\n\\n"
-              )
+              patch = "def ctc_units(text: str) -> list[str]:" + chr(10) + "    return list(normalize_text(text))" + chr(10) * 3
               assert source.count(marker) == 1
               source = source.replace(marker, patch + marker)
               p.write_text(source, encoding="utf-8")
