@@ -1,0 +1,177 @@
+name: SOVEREIGN Hindi hybrid streaming cascade benchmark
+
+on:
+  push:
+    paths:
+      - ".github/workflows/benchmark-indic-lekhan-cascade.yml"
+      - "research/benchmarks/benchmark_indiclekhan_indicconformer_cascade.py"
+      - "research/serving/session_engine.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      HF_HUB_ENABLE_HF_TRANSFER: "0"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install numpy soundfile datasets==3.6.0 huggingface_hub regex
+          python -m pip install sherpa-onnx==2.0.4
+
+      - name: Export exact shared 200-clip Hindi FLEURS set
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/python-shim/sovereign"
+          touch "$RUNNER_TEMP/python-shim/sovereign/__init__.py"
+          cat > "$RUNNER_TEMP/python-shim/sovereign/text.py" <<'PY'
+          import unicodedata
+          def normalize_text(text):
+              return " ".join(unicodedata.normalize("NFC", str(text or "")).split())
+          def ctc_units(text):
+              return list(normalize_text(text))
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          path=Path("research/fleurs_pilot/export_fleurs.py")
+          source=path.read_text(encoding="utf-8")
+          old='info = HfApi().dataset_info("google/fleurs", revision="main")'
+          new='info = HfApi().dataset_info("google/fleurs", revision="70bb2e84b976b7e960aa89f1c648e09c59f894dd")'
+          if old not in source: raise SystemExit("FLEURS pin anchor missing")
+          path.write_text(source.replace(old,new),encoding="utf-8")
+          PY
+          PYTHONPATH="$RUNNER_TEMP/python-shim" python research/fleurs_pilot/export_fleurs.py \
+            --output-dir "$RUNNER_TEMP/fleurs" --train-limit 1 --validation-limit 1 --test-limit 200
+          echo "PYTHONPATH=$RUNNER_TEMP/python-shim" >> "$GITHUB_ENV"
+          echo "FLEURS_ROOT=$RUNNER_TEMP/fleurs" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          rows=[json.loads(x) for x in (Path(os.environ["RUNNER_TEMP"])/"fleurs"/"test.jsonl").read_text().splitlines() if x.strip()]
+          digest=hashlib.sha256("\n".join(x["sample_id"] for x in rows).encode()).hexdigest()
+          expected="8d68e27227ab6ee11cf87f175a5123f882bfdb4d7065d0d7125ae1edfba51911"
+          if len(rows)!=200 or digest!=expected: raise SystemExit(f"FLEURS mismatch: {len(rows)} {digest}")
+          print(json.dumps({"rows":len(rows),"sample_id_sha256":digest}))
+          PY
+
+      - name: Download and hash-check streaming Indic-Lekhan
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from huggingface_hub import HfApi,hf_hub_download
+          repo="Henil1/indic-lekhan"; rev="d13a34654cf84f5db266d3e36737f9f22e1183f4"
+          info=HfApi().model_info(repo,revision=rev)
+          if info.sha!=rev: raise RuntimeError("Indic-Lekhan revision mismatch")
+          card=getattr(info,"card_data",None); lic=getattr(card,"license",None) if card else None
+          if str(lic).lower().replace("_","-")!="cc-by-4.0": raise RuntimeError(f"license changed: {lic}")
+          expected={
+            "320ms":{"encoder.int8.onnx":"b164c1c0a413e48fa20caaefb723295f443e339f220174628765a931dacc89d9","decoder.int8.onnx":"ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100","joiner-hi.int8.onnx":"c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed","tokens.txt":"7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67"},
+            "640ms":{"encoder.int8.onnx":"ff41c9251933ae3623b014ce42b502b9ade32d7646330286bdf3992d6aee85b9","decoder.int8.onnx":"ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100","joiner-hi.int8.onnx":"c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed","tokens.txt":"7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67"}}
+          }
+          root=Path(os.environ["RUNNER_TEMP"])/"indic-lekhan"; metadata={"repo":repo,"revision":rev,"license":lic,"variants":{}}
+          for variant,files in expected.items():
+            directory=root/variant; directory.mkdir(parents=True,exist_ok=True); metadata["variants"][variant]={}
+            for name,wanted in files.items():
+              src=Path(hf_hub_download(repo_id=repo,filename=f"{variant}/{name}",revision=rev))
+              dst=directory/name; dst.write_bytes(src.read_bytes())
+              actual=hashlib.sha256(dst.read_bytes()).hexdigest()
+              if actual!=wanted: raise RuntimeError(f"{variant}/{name} hash mismatch: {actual}")
+              metadata["variants"][variant][name]={"bytes":dst.stat().st_size,"sha256":actual}
+          out=Path(os.environ["RUNNER_TEMP"]); (out/"online_info.json").write_text(json.dumps(metadata,indent=2))
+          print(json.dumps(metadata,indent=2))
+          PY
+          echo "ONLINE_ROOT=$RUNNER_TEMP/indic-lekhan" >> "$GITHUB_ENV"
+
+      - name: Download and hash-check IndicConformer final refiner
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          from huggingface_hub import HfApi,hf_hub_download
+          repo="daxpatel235/sherpa-onnx-indicconformer-hi-ctc-int8"; rev="a8ffc1367991f55519533c4f83f5bc383a7a35a4"
+          info=HfApi().model_info(repo,revision=rev)
+          if info.sha!=rev: raise RuntimeError("IndicConformer revision mismatch")
+          card=getattr(info,"card_data",None); lic=getattr(card,"license",None) if card else None
+          if str(lic).lower()!="mit": raise RuntimeError(f"Expected MIT model-card declaration, got {lic!r}")
+          files={"model.int8.onnx":"00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e","tokens.txt":"152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981"}
+          root=Path(os.environ["RUNNER_TEMP"])/"indicconformer"; root.mkdir(parents=True,exist_ok=True)
+          meta={"repo":repo,"revision":rev,"license":lic,"files":{}}
+          for name,wanted in files.items():
+            src=Path(hf_hub_download(repo_id=repo,filename=name,revision=rev)); dst=root/name; dst.write_bytes(src.read_bytes())
+            actual=hashlib.sha256(dst.read_bytes()).hexdigest()
+            if actual!=wanted: raise RuntimeError(f"{name} SHA mismatch: {actual}")
+            meta["files"][name]={"bytes":dst.stat().st_size,"sha256":actual}
+          (Path(os.environ["RUNNER_TEMP"])/"offline_info.json").write_text(json.dumps(meta,indent=2))
+          print(json.dumps(meta,indent=2))
+          PY
+          echo "OFFLINE_ROOT=$RUNNER_TEMP/indicconformer" >> "$GITHUB_ENV"
+
+      - name: Run online partial plus offline final cascade
+        run: |
+          python research/benchmarks/benchmark_indiclekhan_indicconformer_cascade.py \
+            --manifest "$FLEURS_ROOT/test.jsonl" \
+            --online-model-root "$ONLINE_ROOT" \
+            --offline-model "$OFFLINE_ROOT/model.int8.onnx" \
+            --offline-tokens "$OFFLINE_ROOT/tokens.txt" \
+            --output-dir "$RUNNER_TEMP/results" --threads 2
+
+      - name: Write summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"]); result=root/"results"
+          lines=["# SOVEREIGN two-stage Hindi streaming + final refinement","",
+                 "Online: Indic-Lekhan Zipformer Transducer (CC-BY-4.0).",
+                 "Final: IndicConformer Hindi INT8 ONNX community conversion (MIT model-card declaration).",
+                 "Fixed FLEURS 200-recording sample sequence; CPU only; two threads.",
+                 "Chunks are fed immediately; estimated first token adds chunk accumulation to measured partial compute; network time excluded.",""]
+          for variant in ("320ms","640ms"):
+            p=result/f"hybrid_{variant}_report.json"
+            if p.exists():
+              x=json.loads(p.read_text())
+              lines += [f"## {variant}","",
+                f"- Online WER/CER: {x['online_final_wer']:.4%} / {x['online_final_cer']:.4%}",
+                f"- Refined WER/CER: {x['refined_final_wer']:.4%} / {x['refined_final_cer']:.4%}",
+                f"- Estimated first-token p50/p95: {x['p50_estimated_first_token_ms']:.1f} / {x['p95_estimated_first_token_ms']:.1f} ms",
+                f"- Offline refine p50/p95: {x['p50_offline_refine_ms']:.1f} / {x['p95_offline_refine_ms']:.1f} ms",
+                f"- Total finalize p50/p95: {x['p50_total_finalize_ms']:.1f} / {x['p95_total_finalize_ms']:.1f} ms",
+                f"- Combined model files: {x['combined_model_size_mib']:.2f} MiB; peak RSS {x['peak_process_rss_mib']:.2f} MiB",
+                f"- Compute RTF: {x['overall_compute_rtf']:.5f}",""]
+            else: lines += [f"## {variant}","","No report generated.",""]
+          for name in ("online_info.json","offline_info.json"):
+            p=root/name
+            if p.exists(): lines += [f"## {name}","",p.read_text(),""] 
+          summary=os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+            with open(summary,"a",encoding="utf-8") as out: out.write("\n".join(lines)+"\n")
+          print("\n".join(lines))
+          PY
+
+      - name: Upload reports and prediction files only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-indic-lekhan-indicconformer-hindi-cascade
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/results/**
+            ${{ runner.temp }}/fleurs/*.jsonl
+            ${{ runner.temp }}/fleurs/dataset_provenance.json
+            ${{ runner.temp }}/online_info.json
+            ${{ runner.temp }}/offline_info.json
