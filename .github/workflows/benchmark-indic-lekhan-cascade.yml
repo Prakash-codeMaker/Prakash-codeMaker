@@ -79,7 +79,7 @@ jobs:
           if str(lic).lower().replace("_","-")!="cc-by-4.0": raise RuntimeError(f"license changed: {lic}")
           expected={
             "320ms":{"encoder.int8.onnx":"b164c1c0a413e48fa20caaefb723295f443e339f220174628765a931dacc89d9","decoder.int8.onnx":"ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100","joiner-hi.int8.onnx":"c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed","tokens.txt":"7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67"},
-            "640ms":{"encoder.int8.onnx":"ff41c9251933ae3623b014ce42b502b9ade32d7646330286bdf3992d6aee85b9","decoder.int8.onnx":"ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100","joiner-hi.int8.onnx":"c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed","tokens.txt":"7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67"}}
+            "640ms":{"encoder.int8.onnx":"ff41c9251933ae3623b014ce42b502b9ade32d7646330286bdf3992d6aee85b9","decoder.int8.onnx":"ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100","joiner-hi.int8.onnx":"c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed","tokens.txt":"7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67"}
           }
           root=Path(os.environ["RUNNER_TEMP"])/"indic-lekhan"; metadata={"repo":repo,"revision":rev,"license":lic,"variants":{}}
           for variant,files in expected.items():
