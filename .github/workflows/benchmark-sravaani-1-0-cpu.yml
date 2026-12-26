@@ -146,7 +146,7 @@ jobs:
             --model-id "V3SPER/sravaani-1.0-gguf" \
             --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"sravaani_model_info.json")))["repo_revision"])')" \
             --source-model-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
-            --model-license "MIT" --quantization "Q8_0" \
+            --model-license "MIT" --runtime-source-revision "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982" --quantization "Q8_0" \
             --output-dir "$RUNNER_TEMP/results" --threads 2
 
       - name: Benchmark SraVaani Q5_K_M on identical Hindi FLEURS test subset
@@ -158,7 +158,7 @@ jobs:
             --model-id "V3SPER/sravaani-1.0-gguf" \
             --model-revision "$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"],"sravaani_model_info.json")))["repo_revision"])')" \
             --source-model-revision "a7254684e699e464fb70d10ad301e28fa0330cad" \
-            --model-license "MIT" --quantization "Q5_K_M" \
+            --model-license "MIT" --runtime-source-revision "af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982" --quantization "Q5_K_M" \
             --output-dir "$RUNNER_TEMP/results" --threads 2
 
       - name: Write reproducibility summary
