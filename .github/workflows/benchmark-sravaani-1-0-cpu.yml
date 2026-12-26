@@ -59,9 +59,9 @@ jobs:
             -DTRANSCRIBE_USE_OPENMP=OFF \
             -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
           cmake --build "$BUILD" --target transcribe-cli --parallel 2
-          CLI="$BUILD/examples/cli/transcribe-cli"
+          CLI="$BUILD/bin/transcribe-cli"
           if [ ! -x "$CLI" ]; then
-            echo "Expected transcribe-cli was not built at $CLI"
+            echo "Expected transcribe-cli was not built at $CLI; inspect CMake output paths below"
             find "$BUILD" -type f -executable | head -100
             exit 1
           fi
