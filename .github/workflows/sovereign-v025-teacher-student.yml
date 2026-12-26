@@ -101,18 +101,6 @@ jobs:
           )
           train_path.write_text(train, encoding="utf-8")
 
-          merge_path = root / "sovereign" / "merge_pseudo.py"
-          merge = merge_path.read_text(encoding="utf-8")
-          old_label = 'merged["label_source"] = "teacher_consensus"'
-          assert merge.count(old_label) == 1
-          merge = merge.replace(old_label, 'merged["label_source"] = pseudo.get("label_source", "teacher_consensus")')
-          old_agreement = 'merged["teacher_agreement_score"] = pseudo.get("agreement_score")'
-          assert merge.count(old_agreement) == 1
-          merge = merge.replace(
-              old_agreement,
-              old_agreement + '\n        merged["teacher_confidence"] = pseudo.get("teacher_confidence", pseudo.get("agreement_score"))\n        merged["teacher_confidence_details"] = pseudo.get("confidence_details", {})\n        merged["teacher_model_revision"] = pseudo.get("model_revision")\n        merged["teacher_model_license"] = pseudo.get("model_license")',
-          )
-          merge_path.write_text(merge, encoding="utf-8")
           pseudo_path = root / "sovereign" / "pseudo_label.py"
           pseudo_source = Path("research/teacher_student/whisper_pseudo_label.py").read_text(encoding="utf-8")
           pseudo_lines = []
@@ -271,7 +259,39 @@ jobs:
               raise SystemExit(f"Only {accepted} pseudo-labels passed filters; refusing a meaningless teacher-student run.")
           print(json.dumps({"accepted_pseudo_labels": accepted, "acceptance_rate": report.get("acceptance_rate")}))
           PY
-          python -m sovereign.merge_pseudo             --unlabelled-manifest "$COMMONVOICE_ROOT/common_voice_train_unlabelled.jsonl"             --pseudo-labels "$RUNNER_TEMP/results/common_voice_train_pseudo_labels.jsonl"             --output "$RUNNER_TEMP/commonvoice/common_voice_train_pseudo_merged.jsonl"             --rights-reviewed
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["COMMONVOICE_ROOT"])
+          base = [json.loads(x) for x in (root / "common_voice_train_unlabelled.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+          labels = {x["sample_id"]:x for x in (Path(os.environ["RUNNER_TEMP"]) / "results" / "common_voice_train_pseudo_labels.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()}
+          merged = []
+          for row in base:
+              if str(row.get("text") or "").strip():
+                  continue
+              pseudo = labels.get(row["sample_id"])
+              if not pseudo or not str(pseudo.get("pseudo_text") or "").strip():
+                  continue
+              item = dict(row)
+              item["text"] = pseudo["pseudo_text"]
+              item["label_source"] = pseudo.get("label_source", "teacher_pseudo")
+              item["teacher_ids"] = pseudo.get("teacher_ids", [])
+              item["teacher_confidence"] = pseudo.get("teacher_confidence")
+              item["teacher_confidence_details"] = pseudo.get("confidence_details", {})
+              item["teacher_model_revision"] = pseudo.get("model_revision")
+              item["teacher_model_license"] = pseudo.get("model_license")
+              item["human_reference"] = None
+              item["human_reference_overwritten"] = False
+              merged.append(item)
+          output = root / "common_voice_train_pseudo_merged.jsonl"
+          output.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in merged), encoding="utf-8")
+          report = {"pseudo_labelled_rows":len(merged),"human_transcripts_replaced":0,"output":str(output),
+                    "teacher_revision":"292b4b1b11fb7383405f269834b78a3ba19a03f5","teacher_license":"Apache-2.0"}
+          (root / "common_voice_train_pseudo_merged.report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          if len(merged) < 20:
+              raise SystemExit(f"Only {len(merged)} merged pseudo-labels; refusing to train.")
+          print(json.dumps(report,indent=2))
+          PY
 
       - name: Build combined human plus low-weight pseudo-label training manifest
         run: |
@@ -309,6 +329,7 @@ jobs:
           import json, os
           from pathlib import Path
           root = Path(os.environ["RUNNER_TEMP"]) / "results"
+          root.mkdir(parents=True, exist_ok=True)
           keys = [
               "v025_fleurs_test_report.json",
               "v025_common_voice_test_student_report.json",
