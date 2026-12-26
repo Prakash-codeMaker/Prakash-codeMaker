@@ -505,7 +505,7 @@ jobs:
           output = root / "common_voice_train_pseudo_merged.jsonl"
           output.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in merged), encoding="utf-8")
           report = {"pseudo_labelled_rows":len(merged),"human_transcripts_replaced":0,"output":str(output),
-                    "teacher_revisions":["292b4b1b11fb7383405f269834b78a3ba19a03f5","a8ffc1367991f55519533c4f83f5bc383a7a35a4"],"teacher_licenses":["Apache-2.0","MIT"],"selection":"IndicConformer transcript retained only when Whisper agrees at >=0.88 normalized grapheme similarity"}
+                    "teacher_revisions":["292b4b1b11fb7383405f269834b78a3ba19a03f5","a8ffc1367991f55519533c4f83f5bc383a7a35a4","28989d6c7e9dea41d41b234a5afada7aa6db82c9"],"teacher_licenses":["Apache-2.0","MIT","MIT"],"selection":"three-teacher medoid; require a second independent teacher to agree at >=0.88 normalized grapheme similarity"}
           (root / "common_voice_train_pseudo_merged.report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
           if len(merged) < 20:
               raise SystemExit(f"Only {len(merged)} merged pseudo-labels; refusing to train.")
