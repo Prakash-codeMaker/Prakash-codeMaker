@@ -37,7 +37,7 @@ This shortlist is for reproducible CPU-first Hindi evaluation. Published model-c
 - Publisher says no language hint is required; it detects the language. It also says output is unpunctuated and writes numbers as words, which can affect WER against written references.
 - The publisher's 7.8% Hindi FLEURS figure is a 9-clip phone spot-check, not a 200-clip comparable result.
 - Runtime pinned to `transcribe.cpp v0.5.2`, built from source commit `af4ea6d44ebf23ab6b70b6d698b8bb50d2ec3982`. The workflow runs Q8_0 and Q5_K_M on the same ordered 200 FLEURS test recordings as the IndicConformer and Qwen benchmarks.
-- Benchmark run: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578) failed at runtime packaging because the release archive contained shared libraries but not the CLI executable. The workflow now builds the CLI from the pinned source commit; the replacement run is being prepared. **No SraVaani WER/CER result is available yet.**
+- First benchmark attempt: [51905254578](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905254578) stopped because the release archive contained shared libraries but not the CLI executable. The workflow now compiles the CLI from the pinned source commit. Replacement run: [51905446821](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/51905446821), currently building the CPU CLI; a second run with the evaluator's full runtime-revision metadata is queued. **No SraVaani WER/CER result is available yet.**
 - Sources: [GGUF model card](https://huggingface.co/V3SPER/sravaani-1.0-gguf), [transcribe.cpp v0.5.2 source](https://github.com/handy-computer/transcribe.cpp/tree/v0.5.2).
 
 ## Priority 3 — Maya Transcribe (Hindi/Hinglish fine-tune)
