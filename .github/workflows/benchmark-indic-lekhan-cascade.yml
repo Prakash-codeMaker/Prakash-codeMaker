@@ -139,7 +139,7 @@ jobs:
                  "Online: Indic-Lekhan Zipformer Transducer (CC-BY-4.0).",
                  "Final: IndicConformer Hindi INT8 ONNX community conversion (MIT model-card declaration).",
                  "Fixed FLEURS 200-recording sample sequence; CPU only; two threads.",
-                 "Chunks are fed immediately; estimated first token adds chunk accumulation to measured partial compute; network time excluded.",
+                 "Chunks are fed immediately; estimated first token adds cumulative audio arrival time to total per-utterance processing elapsed up to the first partial, including all preceding chunks; network time excluded.",
                  "160ms chunking reuses the hash-pinned 320ms model export to test internal encoder buffering; the report records that distinction.",""]
           for variant in ("160ms","320ms","640ms"):
             p=result/f"hybrid_{variant}_report.json"
