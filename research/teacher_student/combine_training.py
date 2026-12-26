@@ -29,8 +29,17 @@ def main():
             raise ValueError(f"invalid pseudo-label training row: {row.get('sample_id')}")
         if row.get("label_source") == "teacher_consensus":
             teacher_families = set(row.get("teacher_families") or [])
-            if not {"whisper_seq2seq", "indicconformer_ctc"}.issubset(teacher_families):
-                raise ValueError(f"consensus pseudo-label is missing independent teacher provenance: {row.get('sample_id')}")
+            required_families = {
+                "whisper_seq2seq",
+                "indicconformer_ctc",
+                "sravaani_fastconformer_tdt",
+            }
+            if not required_families.issubset(teacher_families):
+                missing = sorted(required_families - teacher_families)
+                raise ValueError(
+                    f"consensus pseudo-label is missing independent teacher provenance "
+                    f"{missing}: {row.get('sample_id')}"
+                )
         sid=str(row["sample_id"]); h=str(row.get("audio_sha256") or "")
         if sid in ids or (h and h in hashes): continue
         ids.add(sid)
