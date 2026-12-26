@@ -725,60 +725,75 @@ class StreamingSessionManager:
                 raise SessionError("session ownership was lost before close")
             if runtime.buffer.size and not flush:
                 raise SessionError("cannot close with uncommitted audio when flush=False")
-            online_final_text = None
-            online_finalize_latency_ms = None
-            final_refine_latency_ms = None
-            if runtime.buffer.size:
-                started = time.perf_counter()
-                if self._is_stateful:
-                    if runtime.backend_state is None:
-                        raise SessionError("online recognizer stream is missing")
-                    if self.final_backend is not None:
-                        online_started = time.perf_counter()
-                        online_final_text = self._finalize_with_slot(runtime.backend_state)
-                        online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
-                        refine_started = time.perf_counter()
-                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
-                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+            try:
+                online_final_text = None
+                online_finalize_latency_ms = None
+                final_refine_latency_ms = None
+                if runtime.buffer.size:
+                    started = time.perf_counter()
+                    if self._is_stateful:
+                        if runtime.backend_state is None:
+                            raise SessionError("online recognizer stream is missing")
+                        if self.final_backend is not None:
+                            online_started = time.perf_counter()
+                            online_final_text = self._finalize_with_slot(runtime.backend_state)
+                            online_finalize_latency_ms = (time.perf_counter() - online_started) * 1000.0
+                            refine_started = time.perf_counter()
+                            final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
+                            final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                        else:
+                            final_text = self._finalize_with_slot(runtime.backend_state)
+                            online_final_text = final_text
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
                     else:
-                        final_text = self._finalize_with_slot(runtime.backend_state)
-                        online_final_text = final_text
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                        if self.final_backend is not None:
+                            online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                            refine_started = time.perf_counter()
+                            final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
+                            final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
+                        else:
+                            final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
+                            online_final_text = final_text
+                            online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
+                    latency_ms = (time.perf_counter() - started) * 1000.0
+                    duration = runtime.buffer.size / self.config.sample_rate
+                    record = self.journal.get(session_id)
+                    index = len(record["segments"]) if record else 0
+                    total = runtime.total_audio_seconds + duration
+                    self.journal.commit_segment(
+                        session_id,
+                        index,
+                        final_text,
+                        duration,
+                        runtime.last_accepted_sequence,
+                        total,
+                        self._owner_id,
+                        self.config.worker_lease_seconds,
+                    )
+                    runtime.committed_sequence = runtime.last_accepted_sequence
+                    runtime.total_audio_seconds = total
+                    runtime.buffer = np.zeros(0, dtype=np.float32)
                 else:
-                    if self.final_backend is not None:
-                        online_final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
-                        refine_started = time.perf_counter()
-                        final_text = self._transcribe_with_slot(self.final_backend, runtime.buffer)
-                        final_refine_latency_ms = (time.perf_counter() - refine_started) * 1000.0
-                    else:
-                        final_text = self._transcribe_with_slot(self.backend, runtime.buffer)
-                        online_final_text = final_text
-                        online_finalize_latency_ms = (time.perf_counter() - started) * 1000.0
-                latency_ms = (time.perf_counter() - started) * 1000.0
-                duration = runtime.buffer.size / self.config.sample_rate
-                record = self.journal.get(session_id)
-                index = len(record["segments"]) if record else 0
-                total = runtime.total_audio_seconds + duration
-                self.journal.commit_segment(
-                    session_id,
-                    index,
-                    final_text,
-                    duration,
-                    runtime.last_accepted_sequence,
-                    total,
-                    self._owner_id,
-                    self.config.worker_lease_seconds,
-                )
-                runtime.committed_sequence = runtime.last_accepted_sequence
-                runtime.total_audio_seconds = total
-                runtime.buffer = np.zeros(0, dtype=np.float32)
-            else:
-                final_text = ""
-                latency_ms = None
+                    final_text = ""
+                    latency_ms = None
 
-            runtime.status = "closed"
-            self.journal.set_status(session_id, "closed", self._owner_id)
+                runtime.status = "closed"
+                self.journal.set_status(session_id, "closed", self._owner_id)
+
+            except Exception as exc:
+                record = self.journal.get(session_id)
+                if record is None or record["status"] != "closed":
+                    with self._lock:
+                        if self._sessions.get(session_id) is runtime:
+                            self._sessions.pop(session_id, None)
+                    self.journal.release(session_id, self._owner_id)
+                    replay_sequence = runtime.committed_sequence + 1
+                    raise SessionError(
+                        "ASR close/finalization failed; the in-memory decoder was reset. "
+                        f"Reconnect and resume, then replay audio from sequence {replay_sequence}."
+                    ) from exc
+                raise
             result = self.snapshot(
                 session_id,
                 final_text=final_text,
