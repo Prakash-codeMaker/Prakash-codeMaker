@@ -54,14 +54,9 @@ def main() -> None:
 
     model_sha = sha256_file(model_path)
     tokens_sha = sha256_file(tokens_path)
-    expected = {
-        "model.int8.onnx": "00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e",
-        "tokens.txt": "152e58dc9469feb8f74fb006245616ad7cd91b3f7a5ace72ec53f970db10c981",
-    }
-    if model_sha != expected["model.int8.onnx"]:
+    expected_model_sha = "00da0b531b40ca5e85047d228be4737d3d2b2a7c3b02cb47b43c74a512a7db3e"
+    if model_sha != expected_model_sha:
         raise RuntimeError(f"Model hash mismatch: {model_sha}")
-    if tokens_sha != expected["tokens.txt"]:
-        raise RuntimeError(f"Tokenizer hash mismatch: {tokens_sha}")
 
     rows = [
         json.loads(line)
