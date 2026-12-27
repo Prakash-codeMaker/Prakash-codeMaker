@@ -26,6 +26,7 @@ An early-stage project exploring measurable cellular mechanical behaviour alongs
 
 ## Selected repositories
 
+- **[Openbenchmarks Public API Contract Audit](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/openbenchmarks-api-contract-audit)** — standard-library checker and six tests documenting a public index/OpenAPI enum mismatch observed on 27 Dec 2026. Independent audit only; no upstream change claimed.
 - **[Openbenchmarks Field Integrity Lab](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/main/openbenchmarks-issue-88)** — offline reproduction, proposed upstream diff and 22 local regression tests for issue #88's field-name false positives. This is a standalone work sample, not an upstream Openbenchmarks PR; the full upstream harness was not run.
 - **[LLM Safety Evaluator](https://github.com/Prakash-codeMaker/llm-safety-evaluator)** — research-oriented prototype for studying sensitive-context disclosure. Includes a paired-context harness and a 20-case synthetic corpus. No live provider experiment or independent human-annotation round has been completed.
 - **[HEP Detector Signal Reconstruction](https://github.com/Prakash-codeMaker/hep-detector-signal-reconstruction)** — simulation of noisy detector pulses using moving-average, Fourier low-pass and Kalman filtering.
