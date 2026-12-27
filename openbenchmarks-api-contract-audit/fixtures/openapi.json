@@ -1,0 +1,26 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Openbenchmarks Public API", "version": "0.2.0"},
+  "paths": {
+    "/api/benchmarks/{slug}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lookalikes",
+                "voice-agent-latency",
+                "text-to-speech-benchmark-by-coval",
+                "speech-to-text-benchmark-by-coval"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
