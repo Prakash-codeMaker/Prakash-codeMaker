@@ -1,4 +1,4 @@
-"""Executable mirror of the proposed upstream \`_gives\` patch for issue #88.
+"""Executable mirror of the proposed upstream _gives patch for issue #88.
 
 Kept separate from the standalone prototype so tests exercise the exact patch
 logic and helpers, rather than only a similar implementation.
@@ -139,7 +139,7 @@ def _gives(entry: str, field: str) -> bool:
             return True
     return False
 
-# Test-facing wrappers around the exact upstream helper names.
+
 def gives(entry: str, field: str) -> bool:
     return _gives(entry, field)
 

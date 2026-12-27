@@ -76,7 +76,7 @@ def _extract_names_and_values(entry: str) -> tuple[set[str], list[tuple[str, str
                 names.add(_norm(key))
                 names.update(_norm(part) for part in key_parts)
                 pairs.append((_norm(key_parts[-1]), raw_value.strip().strip('"\'')))
-                # Some callers serialize a body inside a \`body=...\` field.
+                # Some callers serialize a body inside a body=... field.
                 nested = raw_value.strip().rstrip(",")
                 if nested[:1] in "{[":
                     try:
