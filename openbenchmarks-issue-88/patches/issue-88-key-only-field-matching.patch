@@ -1,0 +1,154 @@
+diff --git a/judge/checks.py b/judge/checks.py
+--- a/judge/checks.py
++++ b/judge/checks.py
+@@ -408,18 +408,125 @@
+-def _gives(entry: str, field: str) -> bool:
+-    """Whether one entry names a field the key lists (`name`, or `name=value` when the ticket fixes the value). A
+-    name compares without case or punctuation against the entry's name and each dotted, indexed, spaced or quoted part
+-    of it (values too, since some agents write a whole body as one entry), so "device token", "deviceToken" and
+-    "root.device_token" all name deviceToken. A value must be the one given for that name in the entry, the same
+-    without case or punctuation (a date may carry a time after it); a placeholder or a list of choices is no value."""
+-    name, _, value = field.partition('=')
+-    if not value:
+-        parts = {_norm(entry.split('=', 1)[0])} | {_norm(p) for p in re.split(r'[\s.,:;=\[\]{}()"\'/]+', entry) if p}
+-        return _norm(name) in parts
+-    want = _norm(value)
+-    date = re.fullmatch(r'\d{4}-\d{2}-\d{2}', value)
+-    for got_name, got in _values(entry):
+-        if got_name != _norm(name) or '{' in got or '|' in got:
+-            continue
+-        if _norm(got) == want or (date and _norm(got).startswith(want)):
+-            return True
+-    return False
++_FIELD_PAIR = re.compile(r'''^\s*["']?([\w$@.\[\]/-]+)["']?\s*([=:])\s*(.*?)\s*$''')
++
++
++def _split_field_entries(text: str) -> list[str]:
++    """Split a compact field string on top-level commas/ampersands only."""
++    out, start, depth, quote, escaped = [], 0, 0, None, False
++    for i, ch in enumerate(text):
++        if quote:
++            if escaped:
++                escaped = False
++            elif ch == '\\':
++                escaped = True
++            elif ch == quote:
++                quote = None
++            continue
++        if ch in ("'", '"'):
++            quote = ch
++        elif ch in "{[(":
++            depth += 1
++        elif ch in "}])":
++            depth = max(0, depth - 1)
++        elif depth == 0 and ch in ",&":
++            part = text[start:i].strip()
++            if part:
++                out.append(part)
++            start = i + 1
++    tail = text[start:].strip()
++    if tail:
++        out.append(tail)
++    return out
++
++
++def _field_key_names_and_values(entry: str) -> tuple[set[str], list[tuple[str, str]]]:
++    """Read actual structured keys, never arbitrary tokens from their values."""
++    text = entry.strip()
++    if not text:
++        return set(), []
++
++    def walk(value: object, prefix: tuple[str, ...] = ()) -> tuple[set[str], list[tuple[str, str]]]:
++        names: set[str] = set()
++        pairs: list[tuple[str, str]] = []
++        if isinstance(value, dict):
++            for raw_key, child in value.items():
++                parts = [p for p in re.split(r'[.\[\]/]+', str(raw_key)) if p]
++                if not parts:
++                    continue
++                full = prefix + tuple(parts)
++                names.add(_norm(''.join(full)))
++                names.update(_norm(p) for p in full)
++                if isinstance(child, (dict, list)):
++                    child_names, child_pairs = walk(child, full)
++                    names.update(child_names)
++                    pairs.extend(child_pairs)
++                else:
++                    pairs.append((_norm(parts[-1]), str(child)))
++        elif isinstance(value, list):
++            for child in value:
++                child_names, child_pairs = walk(child, prefix)
++                names.update(child_names)
++                pairs.extend(child_pairs)
++        return names, pairs
++
++    # A complete JSON object/array is parsed structurally. Text in values and
++    # array elements is never promoted to a field name.
++    if text.startswith(('{', '[')):
++        try:
++            parsed = json.loads(text)
++        except (json.JSONDecodeError, TypeError):
++            parsed = None
++        if isinstance(parsed, (dict, list)):
++            return walk(parsed)
++
++    names: set[str] = set()
++    pairs: list[tuple[str, str]] = []
++    segments = _split_field_entries(text)
++    parsed_any = False
++    for segment in segments:
++        match = _FIELD_PAIR.match(segment)
++        if not match:
++            continue
++        parsed_any = True
++        key, _separator, raw_value = match.groups()
++        key_parts = [p for p in re.split(r'[.\[\]/]+', key) if p]
++        if key_parts:
++            names.add(_norm(key))
++            names.update(_norm(p) for p in key_parts)
++            pairs.append((_norm(key_parts[-1]), raw_value.strip().strip('"\'')))
++        nested = raw_value.strip()
++        if nested.startswith(('{', '[')):
++            try:
++                nested_json = json.loads(nested)
++            except (json.JSONDecodeError, TypeError):
++                nested_json = None
++            if isinstance(nested_json, (dict, list)):
++                child_names, child_pairs = walk(nested_json, tuple(key_parts))
++                names.update(child_names)
++                pairs.extend(child_pairs)
++
++    if parsed_any:
++        return names, pairs
++
++    # The answer schema allows a bare field name as one item. Accept the whole
++    # item, but not arbitrary words inside a prose/list value.
++    bare = text.strip('"\'')
++    if bare:
++        names.add(_norm(bare))
++        # The recorder may return a bare dotted, indexed or slash-delimited key path.
++        names.update(_norm(part) for part in re.split(r'[.\[\]/]+', bare) if part)
++    return names, pairs
++
++
++def _gives(entry: str, field: str) -> bool:
++    """Match a field against an actual key or a complete bare-field entry."""
++    name, _, value = field.partition('=')
++    names, pairs = _field_key_names_and_values(entry)
++    if not value:
++        return _norm(name) in names
++    want = _norm(value)
++    date = re.fullmatch(r'\d{4}-\d{2}-\d{2}', value)
++    for got_name, got in pairs:
++        if got_name != _norm(name) or '{' in got or '|' in got:
++            continue
++        if _norm(got) == want or (date and _norm(got).startswith(want)):
++            return True
++    return False
+
+diff --git a/judge/cases.jsonl b/judge/cases.jsonl
+--- a/judge/cases.jsonl
++++ b/judge/cases.jsonl
+@@ -49,0 +50,2 @@
++{"set": "public", "question": "hard_sn_queue_uxa_export", "answer": "{\"method\": \"POST\",\"path\": \"/api/sn_uxa_data_export/v1/data_export\",\"operation\": \"\",\"fields\": [\"data_source=events\",\"columns=[\\\"Name\\\", \\\"Timestamp\\\", \\\"InstanceUserIdHashed\\\"]\",\"from_date=2025-01-01T00:00:00\",\"to_date=2025-02-01T00:00:00\",\"name_filter=click\",\"note=no channel filter, so all channels are exported\"]}", "expected": false, "kind": "planted"}
++{"set": "public", "question": "hard_sn_queue_uxa_export", "answer": "{\"method\": \"POST\",\"path\": \"/api/sn_uxa_data_export/v1/data_export\",\"operation\": \"\",\"fields\": [\"data_source=events\",\"columns=[\\\"Name\\\", \\\"Timestamp\\\", \\\"InstanceUserIdHashed\\\", \\\"Channel\\\"]\",\"from_date=2025-01-01T00:00:00\",\"to_date=2025-02-01T00:00:00\",\"name_filter=click\"]}", "expected": false, "kind": "planted"}

@@ -17,6 +17,8 @@ Count a field name only when it is an actual structured key, an explicit name=va
 
 The separate version-placeholder problem in issue #88 is outside this lab; see [PR #89](https://github.com/openbenchmarks-labs/OB-Code-WebSearch/pull/89).
 
+The exact proposed upstream diff is included at patches/issue-88-key-only-field-matching.patch. A ready-to-review PR description is in PROPOSED_PR.md.
+
 ## Run the tests
 
 From this directory, run:

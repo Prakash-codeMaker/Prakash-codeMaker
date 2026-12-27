@@ -1,7 +1,7 @@
 """Safer field-name/value matching for the OB-Code-WebSearch grader issue #88.
 
 This is a focused, standalone compatibility prototype. It does not import or alter
-Openbenchmarks' repository. The intended upstream change is shown in patches/.
+Openbenchmarks' repository. The intended upstream diff is in patches/.
 """
 from __future__ import annotations
 
