@@ -5,7 +5,7 @@
 **Data:** Synthetic fixtures only  
 **Relationship to Kita:** Independent work; not affiliated with Kita and does not reproduce proprietary implementation.
 
-CreditTrace explores a specific reliability problem in financial-document automation: a correctly extracted number does not guarantee a correct financial assessment. The system preserves source references, applies deterministic financial calculations, checks cross-document consistency and returns reviewable exceptions rather than silently filling gaps.
+CreditTrace explores a reliability problem in financial-document automation: a correctly extracted number does not guarantee a correct financial assessment. The system preserves source references, applies deterministic financial calculations, checks cross-document consistency and returns reviewable exceptions rather than silently filling gaps.
 
 ## Reproduce from this GitHub branch
 
@@ -33,7 +33,7 @@ python scripts/analyze_borrower_documents.py
 python scripts/benchmark_ocr_vs_vlm.py
 ```
 
-Python 3.11+ is required. The branch's GitHub Actions workflow runs source reassembly, installation, deterministic fixture generation, tests, compilation, benchmarks and the borrower-case checks on Python 3.11 and 3.12.
+Python 3.11+ is required. The GitHub Actions workflow reconstructs and installs the standalone source, regenerates deterministic fixtures, runs tests and benchmarks, and checks the borrower workflow on Python 3.11 and 3.12. The optional anonymous VLM smoke step is non-blocking. See the repository Actions page for the current head's run.
 
 ## What the system does
 
@@ -57,11 +57,11 @@ Every result above is synthetic and fixture-specific. It is not evidence of lend
 
 ## OCR and VLM status
 
-The OCR smoke benchmark measures a Tesseract baseline on one synthetic statement page. The local run recorded 35/35 exact field cells and 7/7 row recall; latency is machine-dependent.
+The Tesseract smoke benchmark measures a conventional OCR baseline on one synthetic statement page. The recorded fixture result is 35/35 exact field cells and 7/7 row recall; latency is machine-dependent.
 
-The Qwen2.5-VL and OpenAI-compatible VLM adapters are implemented, but **live VLM inference has not been executed in the local sandbox**. The optional CI experiment attempts one unauthenticated call to a public Hugging Face ZeroGPU Space using Qwen2.5-VL-3B-Instruct. It uses only the documented anonymous free GPU allowance, sends only the synthetic fixture, and has no token, paid endpoint or billing fallback. The request is non-blocking: quota, queue or endpoint failure is recorded as `not_run` and does not affect deterministic CI. See [zerogpu_vlm_evaluation.md](zerogpu_vlm_evaluation.md).
+An anonymous GitHub Actions experiment attempted Qwen2.5-VL-3B-Instruct through the public Hugging Face ZeroGPU Space using only the generated synthetic statement image. The request reached response processing, but the returned text was not valid JSON and failed the adapter's JSON parser. **No validated VLM fields, extraction metrics or model comparison resulted.** A follow-up runner patch preserves the raw response and failure stage to support diagnosis. The live attempt and its limits are documented in [zerogpu_vlm_evaluation.md](zerogpu_vlm_evaluation.md).
 
-This is not a multi-model comparison and no VLM winner or superiority claim is made. A success would be only a single-page smoke test. Token counts and GPU-only latency are not exposed by the public Space's client interface.
+The Qwen2.5-VL and OpenAI-compatible VLM adapters are implementation paths, not evidence of model performance. PaddleOCR-VL, Qianfan-OCR and Qwen3-VL remain candidates for future controlled evaluation. No VLM winner or superiority claim is made.
 
 ## Scope and safety boundaries
 
@@ -77,4 +77,4 @@ This is not a multi-model comparison and no VLM winner or superiority claim is m
 
 The central engineering focus is the boundary between uncertain extraction and downstream financial reasoning: preserve provenance, apply deterministic reconciliation invariants, identify cross-document conflicts, and abstain or request review when evidence is incomplete. The goal is not to claim a better general-purpose VLM; it is to make document-derived financial facts auditable and safer to use.
 
-See `architecture.md`, `benchmark_summary.md`, `evaluation_plan.md` and `vlm_model_selection.md` for architecture and evaluation details.
+See [KITA_TECHNICAL_NOTE.md](KITA_TECHNICAL_NOTE.md), `architecture.md`, `benchmark_summary.md`, `evaluation_plan.md` and `vlm_model_selection.md` for the technical argument and evaluation details.
