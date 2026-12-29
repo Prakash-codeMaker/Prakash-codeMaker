@@ -91,6 +91,8 @@ def main() -> int:
         "error": None,
     }
 
+    stage = "preflight"
+    raw_text: str | None = None
     try:
         if not image_path.is_file() or not truth_path.is_file() or not baseline_path.is_file():
             raise FileNotFoundError("Expected benchmark image, truth JSON and OCR baseline artifacts.")
@@ -113,6 +115,7 @@ def main() -> int:
         encoded_image = base64.b64encode(image_path.read_bytes()).decode("ascii")
         image_data_url = f"data:image/png;base64,{encoded_image}"
 
+        stage = "space_connect"
         start = time.perf_counter()
         client = Client(SPACE_ID, verbose=False)
         result = client.predict(
@@ -128,8 +131,15 @@ def main() -> int:
             api_name="/run_router",
         )
         latency_ms = (time.perf_counter() - start) * 1000
+        stage = "response_capture"
         raw_text = _select_text(result)
-        parsed = validate_output(extract_json_object(raw_text))
+        # Preserve the model response even when JSON parsing or schema validation fails.
+        report["raw_output"] = raw_text[:20000]
+        stage = "json_parse"
+        parsed = extract_json_object(raw_text)
+        stage = "schema_validation"
+        parsed = validate_output(parsed)
+        stage = "metric_scoring"
         predicted = parsed["transactions"]
         metrics = score_rows(truth, predicted)
 
@@ -144,7 +154,10 @@ def main() -> int:
             "validation": "passed strict CreditTrace schema and evidence checks",
         })
     except Exception as exc:  # A free shared GPU is best effort, never a CI gate.
+        report["error_stage"] = stage
         report["error"] = f"{type(exc).__name__}: {exc}"
+        if raw_text is not None:
+            report["raw_output"] = raw_text[:20000]
         report["validation"] = "not evaluated"
 
     output.write_text(json.dumps(report, indent=2), encoding="utf-8")
