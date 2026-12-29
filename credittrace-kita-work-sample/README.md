@@ -61,3 +61,15 @@ The planned document model comparison includes PaddleOCR-VL 1.8, Qianfan-OCR, Qw
 - Production authentication, tenant isolation, regulated retention and lender integrations are not implemented.
 
 See `docs/borrower_case_workflow.md`, `docs/evaluation_plan.md`, `docs/vlm_model_selection.md` and `SECURITY.md`.
+
+## GitHub branch contents
+
+The `credittrace-v0.3.1` review branch contains this overview, evaluation documents, and selected implementation modules for public inspection. The full runnable v0.3.1 project (including the complete package tree, generated fixtures, all tests and validation scripts) is distributed as the source-release ZIP attached in the accompanying ChatGPT conversation. The GitHub connector did not expose a reliable binary-asset upload operation, so this branch is intentionally not described as a complete standalone package.
+
+The selected source modules on this branch include:
+- `src/credittrace/borrower_ingestion.py`
+- `src/credittrace/ingestion/financial_docs.py`
+- `src/credittrace/vision/openai_compatible.py`
+- `scripts/analyze_borrower_documents.py`
+
+The locally verified **67-test result applies to the complete source-release ZIP**, not to a checkout of this partial GitHub review branch by itself.
