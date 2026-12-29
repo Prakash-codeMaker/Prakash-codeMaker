@@ -60,7 +60,7 @@ The planned document model comparison includes PaddleOCR-VL 1.8, Qianfan-OCR, Qw
 - The prototype does not issue a credit decision or provide lending advice.
 - Production authentication, tenant isolation, regulated retention and lender integrations are not implemented.
 
-See `docs/borrower_case_workflow.md`, `docs/evaluation_plan.md`, `docs/vlm_model_selection.md` and `SECURITY.md`.
+See [`architecture.md`](architecture.md), [`benchmark_summary.md`](benchmark_summary.md), [`evaluation_plan.md`](evaluation_plan.md) and [`vlm_model_selection.md`](vlm_model_selection.md). The complete source-release archive also contains the full security notes and local test suite.
 
 ## GitHub branch contents
 
