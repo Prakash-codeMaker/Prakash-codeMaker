@@ -98,11 +98,12 @@ def main() -> int:
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
         report["ocr_metrics"] = baseline["ocr"]["metrics"]
 
-        # Public Space call: do not pass or load a token.
+        # The Space is public. The CI runner uses an empty HF_HOME and disables
+        # implicit token forwarding; this client call deliberately carries no token.
         from gradio_client import Client, handle_file
 
         start = time.perf_counter()
-        client = Client(SPACE_ID, verbose=False, token=None)
+        client = Client(SPACE_ID, verbose=False)
         result = client.predict(
             MODEL_CHOICE,
             PROMPT,
@@ -117,7 +118,8 @@ def main() -> int:
         latency_ms = (time.perf_counter() - start) * 1000
         raw_text = _select_text(result)
         parsed = validate_output(extract_json_object(raw_text))
-        metrics = score_rows(truth, parsed["transactions"])
+        predicted = parsed["transactions"]
+        metrics = score_rows(truth, predicted)
 
         report.update({
             "status": "completed",
@@ -126,10 +128,10 @@ def main() -> int:
             "raw_output": raw_text,
             "currency": parsed.get("currency"),
             "abstention_reason": parsed.get("abstention_reason"),
-            "transactions": parsed["transactions"],
+            "transactions": predicted,
             "validation": "passed strict CreditTrace schema and evidence checks",
         })
-    except Exception as exc:  # Shared free GPU is best effort, never a CI gate.
+    except Exception as exc:  # A free shared GPU is best effort, never a CI gate.
         report["error"] = f"{type(exc).__name__}: {exc}"
         report["validation"] = "not evaluated"
 
