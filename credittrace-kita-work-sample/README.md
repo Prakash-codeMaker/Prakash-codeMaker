@@ -33,7 +33,7 @@ python scripts/analyze_borrower_documents.py
 python scripts/benchmark_ocr_vs_vlm.py
 ```
 
-Python 3.11+ is required. The branch's GitHub Actions workflow runs source reassembly, installation, deterministic fixture generation, tests, compilation, benchmarks and the borrower-case pipeline on Python 3.11 and 3.12.
+Python 3.11+ is required. The branch's GitHub Actions workflow runs source reassembly, installation, deterministic fixture generation, tests, compilation, benchmarks and the borrower-case checks on Python 3.11 and 3.12.
 
 ## What the system does
 
@@ -59,9 +59,9 @@ Every result above is synthetic and fixture-specific. It is not evidence of lend
 
 The OCR smoke benchmark measures a Tesseract baseline on one synthetic statement page. The local run recorded 35/35 exact field cells and 7/7 row recall; latency is machine-dependent.
 
-The Qwen2.5-VL and OpenAI-compatible VLM adapters are implemented, but **live VLM inference has not been executed** in the current no-cost environment. The benchmark report explicitly records the VLM status as `not_run` when runtime dependencies or an endpoint are unavailable. This is not a model comparison and no VLM winner or superiority claim is made.
+The Qwen2.5-VL and OpenAI-compatible VLM adapters are implemented, but **live VLM inference has not been executed in the local sandbox**. The optional CI experiment attempts one unauthenticated call to a public Hugging Face ZeroGPU Space using Qwen2.5-VL-3B-Instruct. It uses only the documented anonymous free GPU allowance, sends only the synthetic fixture, and has no token, paid endpoint or billing fallback. The request is non-blocking: quota, queue or endpoint failure is recorded as `not_run` and does not affect deterministic CI. See [zerogpu_vlm_evaluation.md](zerogpu_vlm_evaluation.md).
 
-Optional local VLM dependencies are documented in `pyproject.toml`. Hosted inference may incur cost; do not configure a paid endpoint without an explicit budget and authorization.
+This is not a multi-model comparison and no VLM winner or superiority claim is made. A success would be only a single-page smoke test. Token counts and GPU-only latency are not exposed by the public Space's client interface.
 
 ## Scope and safety boundaries
 
