@@ -1,0 +1,90 @@
+name: CreditTrace standalone source CI
+
+on:
+  push:
+    branches:
+      - credittrace-v0.3.1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install Tesseract OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+      - name: Reassemble and verify standalone source archive
+        working-directory: credittrace-kita-work-sample
+        run: |
+          python scripts/reassemble_source_release.py --output "$RUNNER_TEMP/CreditTrace_v0.3.1_GitHub_Standalone.tar.gz"
+          mkdir -p "$RUNNER_TEMP/credittrace-source"
+          tar -xzf "$RUNNER_TEMP/CreditTrace_v0.3.1_GitHub_Standalone.tar.gz" -C "$RUNNER_TEMP/credittrace-source"
+      - name: Install project
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,ocr,demo]"
+      - name: Regenerate deterministic synthetic fixtures
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: |
+          python scripts/generate_synthetic_dataset.py --count 100 --out data/synthetic
+          python scripts/create_demo_pdf.py
+          python scripts/generate_synthetic_borrower_documents.py
+      - name: Run tests and compile check
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: |
+          python -m pytest -q
+          python -m compileall -q src scripts tests
+      - name: Run statement benchmark
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: python scripts/run_benchmark.py
+      - name: Run seven-document borrower case
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: |
+          python scripts/analyze_borrower_documents.py \
+            --json-out artifacts/ci_borrower_report.json \
+            --memo-out artifacts/ci_borrower_memo.md \
+            --manifest-out artifacts/ci_borrower_manifest.json
+      - name: Run OCR baseline and record optional VLM availability
+        working-directory: ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1
+        run: |
+          python scripts/benchmark_ocr_vs_vlm.py \
+            --out artifacts/ocr_vs_vlm_results.json \
+            --image-out artifacts/vlm_benchmark_input.png
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("artifacts/ocr_vs_vlm_results.json").read_text())
+          metrics = report["ocr"]["metrics"]
+          assert metrics["field_cells_correct"] == 35, metrics
+          assert metrics["field_cells_total"] == 35, metrics
+          assert metrics["transaction_row_recall"] == 1.0, metrics
+          if report["vlm"]["status"] != "completed":
+              print("VLM was not run in zero-cost CI:", report["vlm"].get("error"))
+          PY
+      - name: Upload reproducibility reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: credittrace-reports-py${{ matrix.python-version }}
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1/artifacts/benchmark_results.json
+            ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1/artifacts/ci_borrower_report.json
+            ${{ runner.temp }}/credittrace-source/CreditTrace_v0.3.1/artifacts/ocr_vs_vlm_results.json
