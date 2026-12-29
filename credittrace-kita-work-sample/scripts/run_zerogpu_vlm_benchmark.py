@@ -8,6 +8,7 @@ records `not_run` and exits successfully so deterministic CI remains green.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import sys
@@ -31,7 +32,7 @@ def _sha256(path: Path) -> str:
 
 
 def _select_text(result: Any) -> str:
-    """Extract the raw model output from the Space's two-output Gradio function."""
+    """Extract the raw model output from the Space's generator result."""
     candidates: list[str] = []
     if isinstance(result, str):
         candidates = [result]
@@ -104,20 +105,27 @@ def main() -> int:
         report["ocr_metrics"] = baseline["ocr"]["metrics"]
 
         # The Space is public. Deliberately do not pass a token or any credentials.
-        from gradio_client import Client, handle_file
+        from gradio_client import Client
+
+        # The Space's current live config exposes /run_router. Its third input is
+        # a base64 data URL textbox (the same representation used by its UI),
+        # rather than a Gradio file component.
+        encoded_image = base64.b64encode(image_path.read_bytes()).decode("ascii")
+        image_data_url = f"data:image/png;base64,{encoded_image}"
 
         start = time.perf_counter()
         client = Client(SPACE_ID, verbose=False)
         result = client.predict(
             MODEL_CHOICE,
             PROMPT,
-            handle_file(str(image_path)),
-            1536,   # max_new_tokens, within the Space's 2048-token cap
-            0.0,    # deterministic decoding
+            image_data_url,
+            1536,   # max_new_tokens
+            0.1,    # slider minimum; deterministic as close as supported
             0.9,
             50,
             1.2,
-            fn_index=0,  # first Gradio event is image_submit -> generate_image
+            60,     # request a 60-second ZeroGPU lease
+            api_name="/run_router",
         )
         latency_ms = (time.perf_counter() - start) * 1000
         raw_text = _select_text(result)
@@ -150,6 +158,7 @@ def main() -> int:
         "error": report["error"],
         "report": str(output),
     }, indent=2))
+    # This job must not turn a temporary third-party free-quota outage into a CI failure.
     return 0
 
 

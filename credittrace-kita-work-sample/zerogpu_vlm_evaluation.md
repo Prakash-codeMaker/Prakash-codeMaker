@@ -1,9 +1,12 @@
 # Optional no-cost VLM smoke evaluation
 
-The deterministic CI suite remains the release gate. A separate, best-effort smoke step optionally calls the public Hugging Face Space [prithivMLmods/Qwen3-VL-Outpost](https://huggingface.co/spaces/prithivMLmods/Qwen3-VL-Outpost) and selects its **Qwen2.5-VL-3B-Instruct** model option.
+The live Space config declares `/run_router` with nine inputs: model name, prompt text, base64 image data URL, token limit, temperature, top-p, top-k, repetition penalty and GPU timeout. The runner sends only the generated synthetic statement image and selects the Qwen2.5-VL-3B-Instruct option.
 
-- Model: [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct)
-- Client: Gradio Python client, using the Space's `/generate_image` endpoint
+The deterministic CI suite remains the release gate. A separate, best-effort smoke step optionally calls the public Hugging Face Space `prithivMLmods/Qwen3-VL-Outpost` and selects its **Qwen2.5-VL-3B-Instruct** model option. The request contains only CreditTrace's synthetic statement fixture.
+
+- Space: https://huggingface.co/spaces/prithivMLmods/Qwen3-VL-Outpost
+- Model: https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct
+- Client: Gradio Python client, using the public Space's `/run_router` endpoint (confirmed from its live Gradio config)
 - Authentication: none; no HF token or user secret is passed
 - Billing: the runner uses only Hugging Face's documented unauthenticated ZeroGPU quota (2 GPU minutes per day). It does not configure an Inference Endpoint, HF Job, paid API, or payment method. A quota/queue error is captured as `not_run`; there is no paid fallback.
 - Output: `artifacts/zerogpu_vlm_results.json`, uploaded as a GitHub Actions artifact
