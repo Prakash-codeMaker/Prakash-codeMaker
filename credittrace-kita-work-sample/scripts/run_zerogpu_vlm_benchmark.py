@@ -31,18 +31,23 @@ def _sha256(path: Path) -> str:
 
 
 def _select_text(result: Any) -> str:
-    """Extract raw model output from the Space's two-output Gradio function."""
+    """Extract the raw model output from the Space's two-output Gradio function."""
     candidates: list[str] = []
     if isinstance(result, str):
         candidates = [result]
     elif isinstance(result, (tuple, list)):
         candidates = [item for item in result if isinstance(item, str)]
     elif isinstance(result, dict):
-        candidates = [value for value in result.values() if isinstance(value, str)]
+        candidates = [
+            value for value in result.values()
+            if isinstance(value, str)
+        ]
     if not candidates:
         raise ValueError(f"Unsupported Gradio response type: {type(result).__name__}")
     json_candidates = [item for item in candidates if "{" in item and "}" in item]
-    return max(json_candidates or candidates, key=len)
+    if json_candidates:
+        return max(json_candidates, key=len)
+    return max(candidates, key=len)
 
 
 def main() -> int:
@@ -98,8 +103,7 @@ def main() -> int:
         baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
         report["ocr_metrics"] = baseline["ocr"]["metrics"]
 
-        # The Space is public. The CI runner uses an empty HF_HOME and disables
-        # implicit token forwarding; this client call deliberately carries no token.
+        # The Space is public. Deliberately do not pass a token or any credentials.
         from gradio_client import Client, handle_file
 
         start = time.perf_counter()
@@ -108,12 +112,12 @@ def main() -> int:
             MODEL_CHOICE,
             PROMPT,
             handle_file(str(image_path)),
-            1536,
-            0.0,
+            1536,   # max_new_tokens, within the Space's 2048-token cap
+            0.0,    # deterministic decoding
             0.9,
             50,
             1.2,
-            api_name="/generate_image",
+            fn_index=0,  # first Gradio event is image_submit -> generate_image
         )
         latency_ms = (time.perf_counter() - start) * 1000
         raw_text = _select_text(result)
