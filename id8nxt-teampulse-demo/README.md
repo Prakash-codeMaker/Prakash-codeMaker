@@ -2,12 +2,13 @@
 
 This folder contains a self-contained, interactive reference page for a first-hour coding-agent workshop.
 
-## Open the demo
+## Open the live demo
 
-[Render the interactive page](https://htmlpreview.github.io/?https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/id8nxt-teampulse-demo/id8nxt-teampulse-demo/index.html)
+- [Open the interactive TeamPulse demo](https://id8nxt-teampulse-reference.onrender.com/)
+- [Open the workshop guide](https://id8nxt-teampulse-reference.onrender.com/guide.html)
+- [Browse the source files](https://github.com/Prakash-codeMaker/Prakash-codeMaker/tree/id8nxt-teampulse-demo/id8nxt-teampulse-demo)
 
-[Render the workshop guide](https://htmlpreview.github.io/?https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/id8nxt-teampulse-demo/id8nxt-teampulse-demo/guide.html)  
-[Read the workshop guide source](guide.md)
+The static site is deployed on Render from this branch and is configured to auto-deploy on commits.
 
 ## What the demo shows
 
@@ -17,18 +18,18 @@ This folder contains a self-contained, interactive reference page for a first-ho
 - Add and complete task interactions.
 - An adjacent four-step learning loop: Understand, Plan, Implement, Verify.
 
-## Security note for the hosted preview
+## Security note
 
-The GitHub HTML Preview service renders third-party HTML through a shared preview origin and CORS proxy. Do not enter secrets, customer data, personal information or confidential material. This hosted reference uses synthetic example tasks and keeps changes in page memory only; refresh to restore the sample. For persistent local testing, use the separately supplied candidate/reference ZIP locally.
+The demo uses synthetic sample tasks only. Changes are held in page memory and reset on refresh. Do not enter secrets, customer data, personal information or confidential material.
 
 ## Important distinction
 
-This is a **completed reference implementation**, not evidence that Codex was used. The ID8NXT candidate take-home is a separate source package in which the team-filter change is intentionally left as the learner's Codex task. Use the candidate package for the actual exercise and record only your genuine Codex session and verification.
+This is a **completed reference implementation**, not evidence that Codex was used. The separate candidate take-home package intentionally leaves the team-filter change for the learner's genuine Codex exercise. Use the candidate package for the actual exercise and record only your real Codex session and verification.
 
 ## Source repository
-
-This content is in a dedicated branch and subdirectory so the repository's existing `main` branch is not modified.
 
 - Repository: https://github.com/Prakash-codeMaker/Prakash-codeMaker
 - Branch: `id8nxt-teampulse-demo`
 - Folder: `id8nxt-teampulse-demo/`
+
+The repository's existing `main` branch was not modified.
