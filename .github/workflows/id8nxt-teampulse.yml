@@ -1,0 +1,26 @@
+name: ID8NXT TeamPulse checks
+
+on:
+  push:
+    branches:
+      - id8nxt-teampulse-candidate-starter
+    paths:
+      - "id8nxt-developer-relations-takehome/**"
+      - ".github/workflows/id8nxt-teampulse.yml"
+  pull_request:
+    paths:
+      - "id8nxt-developer-relations-takehome/**"
+      - ".github/workflows/id8nxt-teampulse.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: id8nxt-developer-relations-takehome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run verify
