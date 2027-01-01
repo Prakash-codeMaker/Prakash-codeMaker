@@ -14,7 +14,7 @@
       ]
     }
   ],
-  "allowed_peers": ["https://eern-buyer-agent.vercel.app"],
+  "allowed_peers": ["https://eern-buyer-public-node.onrender.com"],
   "peer_policy": {
     "mode": "closed",
     "note": "Only the EERN buyer origin may delegate to this public read-only agent. The endpoint receives only invoice_id and one narrow question."
