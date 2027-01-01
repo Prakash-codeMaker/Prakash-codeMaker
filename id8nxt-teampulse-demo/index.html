@@ -21,7 +21,7 @@
 </style></head>
 <body><main class="shell">
 <header class="top"><div class="brand"><span class="mark" aria-hidden="true">T</span>TeamPulse</div><div style="display:flex;align-items:center;gap:14px"><span class="pill">REFERENCE BUILD</span><a href="guide.html">Workshop guide ↗</a></div></header>
-<section class="hero"><div><p class="eyebrow">TEAM OPERATIONS / SYNTHETIC WORKSPACE</p><h1>A clearer view<br>of team progress.</h1><p class="hero-copy">A small interactive task board demonstrating a first change in a coding-agent workshop: add a team filter, preserve the task collection and keep global summaries honest.</p></div><p class="hero-note">Fictional tasks only<br>Local browser storage<br>No account or external API</p></section>
+<section class="hero"><div><p class="eyebrow">TEAM OPERATIONS / SYNTHETIC WORKSPACE</p><h1>A clearer view<br>of team progress.</h1><p class="hero-copy">A small interactive task board demonstrating a first change in a coding-agent workshop: add a team filter, preserve the task collection and keep global summaries honest.</p></div><p class="hero-note">Fictional tasks only<br>Session-only changes<br>No account or external API</p></section>
 <section class="stats" aria-label="Global task summary"><article class="stat"><small>TOTAL TASKS</small><strong id="total">0</strong></article><article class="stat"><small>OPEN TASKS</small><strong id="open">0</strong></article><article class="stat"><small>COMPLETED</small><strong id="done">0</strong></article></section>
 <section class="layout"><section class="panel board" aria-labelledby="board-heading"><div class="head"><h2 id="board-heading">Team task board</h2><p class="sub">Add work, filter by ownership and mark progress.</p></div>
 <form id="form" class="form"><label class="sr" for="task-title">Task title</label><input class="field" id="task-title" maxlength="90" placeholder="Add a task to move forward…" required><label class="sr" for="task-team">Owning team</label><select class="field" id="task-team"><option>Engineering</option><option>Design</option><option>Support</option></select><button class="btn" type="submit">Add task +</button></form>
@@ -43,8 +43,8 @@ const seed=[
 ];
 const clone=x=>JSON.parse(JSON.stringify(x));let tasks=load(),selected='All teams';
 const $=id=>document.getElementById(id);
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)&&x.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&TEAMS.includes(t.team)&&typeof t.done==='boolean'&&['High','Medium','Low'].includes(t.priority)))return x}catch{}return clone(seed)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks))}catch{$('message').textContent='Browser storage is unavailable; changes may not survive refresh.'}}
+function load(){return clone(seed)}
+function save(){$('message').textContent='Changes last for this preview session only. Refresh restores the sample.'}
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
 function render(){
 const complete=tasks.filter(t=>t.done).length;$('total').textContent=tasks.length;$('open').textContent=tasks.length-complete;$('done').textContent=complete;
