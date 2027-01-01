@@ -4,9 +4,10 @@ This folder contains a self-contained, interactive reference page for a first-ho
 
 ## Open the demo
 
-[Render the interactive page](https://htmlpreview.github.io/?https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/id8nxt-teampulse-demo/id8nxt-teampulse-demo/index.html)
+[Render the interactive page](https://html-preview.github.io/?url=https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/id8nxt-teampulse-demo/id8nxt-teampulse-demo/index.html)
 
-[Read the workshop guide](guide.md)
+[Render the workshop guide](https://html-preview.github.io/?url=https://github.com/Prakash-codeMaker/Prakash-codeMaker/blob/id8nxt-teampulse-demo/id8nxt-teampulse-demo/guide.html)  
+[Read the workshop guide source](guide.md)
 
 ## What the demo shows
 
