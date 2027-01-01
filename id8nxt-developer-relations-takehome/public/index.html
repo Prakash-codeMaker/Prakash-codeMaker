@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f5f2" />
+    <meta name="description" content="A small, hands-on team task board for a first-hour coding-agent workshop." />
+    <title>TeamPulse — Team task board</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="TeamPulse home"><span class="brand-mark">T</span><span>TeamPulse</span></a>
+        <span class="environment">WORKSPACE · DEMO</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">TEAM OPERATIONS</p>
+        <h1 id="page-title">Good work starts<br />with a clear view.</h1>
+        <p class="intro-copy">A small, shared view of what each team is moving forward.</p>
+      </section>
+
+      <section class="summary" aria-label="Task summary">
+        <article class="summary-card"><span class="summary-label">TOTAL TASKS</span><strong id="total-count">0</strong></article>
+        <article class="summary-card"><span class="summary-label">OPEN TASKS</span><strong id="open-count">0</strong></article>
+        <article class="summary-card"><span class="summary-label">COMPLETED</span><strong id="done-count">0</strong></article>
+      </section>
+
+      <section class="board-panel" aria-labelledby="board-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">THE BOARD</p><h2 id="board-title">Team tasks</h2></div>
+          <span class="live-label"><span aria-hidden="true"></span> Local demo data</span>
+        </div>
+
+        <form id="task-form" class="task-form">
+          <label class="sr-only" for="task-title">New task title</label>
+          <input id="task-title" name="title" maxlength="90" placeholder="Add a task the team can move forward…" autocomplete="off" required />
+          <label class="sr-only" for="task-team">Owning team</label>
+          <select id="task-team" name="team" aria-label="Owning team">
+            <option>Engineering</option><option>Design</option><option>Support</option>
+          </select>
+          <button type="submit">Add task <span aria-hidden="true">＋</span></button>
+        </form>
+
+        <div class="list-heading">
+          <h3>All work</h3>
+          <div class="list-controls">
+            <label for="team-filter">Filter by team</label>
+            <select id="team-filter" name="team-filter">
+              <option>All teams</option><option>Engineering</option><option>Design</option><option>Support</option>
+            </select>
+            <span id="task-count-label" role="status" aria-live="polite">0 tasks</span>
+          </div>
+        </div>
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+        <p id="empty-state" class="empty-state" hidden>No tasks yet. Add the first one above.</p>
+        <p id="filtered-empty-state" class="empty-state" hidden>No tasks match this team. Choose another team or add a task for this team.</p>
+        <p id="app-message" class="app-message" role="status" aria-live="polite" hidden></p>
+      </section>
+      <footer><span>TEAMPULSE · SAMPLE WORKSPACE</span><span>Built for learning in small steps.</span></footer>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

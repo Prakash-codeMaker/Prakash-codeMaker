@@ -1,0 +1,16 @@
+{
+  "name": "teampulse-agent-onboarding",
+  "version": "1.1.0",
+  "private": true,
+  "description": "A first-hour coding-agent workshop built around a small team task board.",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check src/tasks.js && node --check public/app.js",
+    "verify": "npm test && npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
