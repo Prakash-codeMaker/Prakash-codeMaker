@@ -1,0 +1,26 @@
+{
+  "brand": "EERN Supplier Statement Agent",
+  "networks": [
+    {
+      "name": "eern_supplier",
+      "front_man": "eern_supplier_assistant",
+      "hocon": "./eern_supplier.network.json",
+      "description": "A separately hosted, read-only supplier statement agent publishing a narrow synthetic statement for invoice INV-2027-0042.",
+      "tags": ["agentified-website", "supplier-operations", "invoice-reconciliation", "read-only"],
+      "sample_queries": [
+        "Does the available packet include signed buyer pre-approval?",
+        "What does the supplier statement say about delivery?",
+        "What evidence would resolve the INR 8,000 variance?"
+      ]
+    }
+  ],
+  "allowed_peers": ["https://eern-buyer-agent.vercel.app"],
+  "peer_policy": {
+    "mode": "closed",
+    "note": "Only the EERN buyer origin may delegate to this public read-only agent. The endpoint receives only invoice_id and one narrow question."
+  },
+  "privacy": {
+    "received": ["invoice_id", "narrow_question"],
+    "neverRequestOrStore": ["api_key", "visitor_identity", "conversation_history", "private_proposal"]
+  }
+}

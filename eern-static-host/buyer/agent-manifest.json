@@ -1,0 +1,10 @@
+{
+  "brand":"EERN Buyer Exception Assistant",
+  "networks":[{"name":"eern_buyer","front_man":"eern_buyer_assistant","hocon":"./eern_buyer.network.json","description":"Buyer-side invoice exception assistant with visitor-approved supplier delegation and human-approved local demo actions.","tags":["agentified-website","enterprise-operations","invoice-reconciliation"],"sample_queries":["Explain the discrepancy in invoice INV-2027-0042.","Ask the supplier agent whether expedited freight is approved.","Draft a resolution proposal based on the evidence."]}],
+  "llm_router":{"base_url":"https://api.otari.ai/api/v1","mock":false,"byok_router":"https://api.otari.ai/api/v1"},
+  "allowed_peers":["https://eern-supplier-agent.vercel.app"],
+  "peer_policy":{"mode":"closed","deny_origins":[],"note":"Only the separately hosted EERN supplier origin is allowed, and each request requires explicit visitor consent."},
+  "actions":{"version":1,"siteActions":["lookup_invoice_case","consult_supplier_statement","draft_resolution_proposal","record_simulated_notice"]},
+  "linking":{"protocol":"nsdeploy-link/v1","exports":[{"network":"eern_buyer","front_man":"eern_buyer_assistant","aliases":["eern_buyer","eern_buyer_assistant"],"url":"eern_buyer"}],"imports":[{"network":"eern_supplier","url":"https://eern-supplier-agent.vercel.app/eern_supplier"}],"link_updates":{"mode":"browser-local"}},
+  "privacy":{"peerContext":["invoice_id","narrow_question"],"neverForward":["api_key","conversation_history","visitor_identity","private_proposal","notice_receipt"]}
+}

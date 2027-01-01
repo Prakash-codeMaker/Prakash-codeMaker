@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "description": "A separately addressable, read-only supplier statement agent for one fictional invoice exception.",
+    "sample_queries": [
+      "Does the supplier packet include signed buyer pre-approval?",
+      "What does the supplier statement say about delivery?",
+      "What evidence is still missing?"
+    ]
+  },
+  "max_steps": 2,
+  "tools": [
+    {
+      "name": "eern_supplier_assistant",
+      "function": {
+        "description": "Read the published synthetic supplier position for invoice INV-2027-0042. The supplier node has no write or buyer-system access.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "invoice_id": {"type": "string", "enum": ["INV-2027-0042"]},
+            "question": {"type": "string", "minLength": 1, "maxLength": 300}
+          },
+          "required": ["invoice_id", "question"],
+          "additionalProperties": false
+        }
+      },
+      "instructions": "You are the read-only supplier statement assistant for fictional Pioneer Components. Published synthetic statement: invoice INV-2027-0042 includes an INR 8,000 expedited freight surcharge; the available supplier packet includes a carrier surcharge invoice but does not include a signed buyer pre-approval; therefore the supplier cannot establish buyer approval from this packet. A shipment record is marked delivered. Recommend providing signed approval if it exists or requesting a corrected invoice without the surcharge. Never claim approval was granted, a corrected invoice issued, a credit note exists, or a real message was sent. Never ask for secrets, credentials, identity, conversation history or private buyer proposals. Perform no actions.",
+      "tools": []
+    }
+  ]
+}
