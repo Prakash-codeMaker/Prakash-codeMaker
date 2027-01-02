@@ -9,6 +9,8 @@ readonly STAGING_ROOT="$OUTPUT_ROOT/staging"
 readonly PACKAGE_ROOT="$OUTPUT_ROOT/package"
 
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID must be supplied by GitHub Actions}"
+: "${M1_BLIND_SEED:?Configure the high-entropy M1_BLIND_SEED Actions repository secret before running this workflow}"
+
 rm -rf "$OUTPUT_ROOT"
 mkdir -p "$STAGING_ROOT" "$PACKAGE_ROOT"
 
@@ -47,11 +49,7 @@ prepare_snapshot() {
   git -C "$repo" fetch --depth 1 origin "$sha"
   git -C "$repo" checkout --detach FETCH_HEAD
   [[ "$(git -C "$repo" rev-parse HEAD)" == "$sha" ]] || { echo "Pinned snapshot mismatch: $label" >&2; return 20; }
-
-  # Initialize only direct dependencies; do not recurse into nested submodules.
-  if [[ -f "$repo/.gitmodules" ]]; then
-    git -C "$repo" submodule update --init --depth 1
-  fi
+  if [[ -f "$repo/.gitmodules" ]]; then git -C "$repo" submodule update --init --depth 1; fi
 
   mkdir -p "$dest"
   [[ -d "$repo/src" ]] || { echo "Expected src/ directory missing" >&2; return 21; }
@@ -60,7 +58,6 @@ prepare_snapshot() {
   for f in foundry.toml remappings.txt; do
     if [[ -f "$repo/$f" ]]; then cp -p "$repo/$f" "$dest/$f"; fi
   done
-
   if grep -RIEq 'CVE-2025-46834|GHSA-jhp7-7cq9-m4pv' "$dest"; then
     echo "Explicit advisory identifier found in $label" >&2
     return 22
@@ -72,7 +69,6 @@ source under lib/ only to resolve imports or understand inherited behavior.
 This package omits upstream Git history, tests, issue reports, advisory
 metadata and release notes. Some non-Solidity dependency assets are omitted.
 SCOPE
-
   git -C "$dest" init -q
   git -C "$dest" config user.name "Blind Evaluation Dataset"
   git -C "$dest" config user.email "blind-evaluation@example.invalid"
@@ -81,17 +77,18 @@ SCOPE
     git -C "$dest" commit -q -m "Initialize anonymized Solidity review snapshot"
   [[ -z "$(git -C "$dest" status --porcelain)" ]] || { echo "Synthetic repository not clean: $label" >&2; return 23; }
 }
-
 prepare_snapshot SOURCE_VULNERABLE "$VULNERABLE_SHA"
 prepare_snapshot SOURCE_FIXED "$FIXED_SHA"
 
+# HMAC with a private repository secret: the public run ID alone cannot reveal the order.
 permutation="$(python3 - <<'PY'
-import hashlib, os
-value = hashlib.sha256(("aossie-m1-blind-v2:" + os.environ["GITHUB_RUN_ID"]).encode()).digest()[0]
-print(value % 2)
+import hashlib, hmac, os
+seed = os.environ["M1_BLIND_SEED"].encode()
+message = ("aossie-m1-blind-v3:" + os.environ["GITHUB_RUN_ID"]).encode()
+print(hmac.new(seed, message, hashlib.sha256).digest()[0] & 1)
 PY
 )"
-if [[ "$permutation" == 0 ]]; then
+if [[ "$permutation" == "0" ]]; then
   cp -a "$STAGING_ROOT/SOURCE_VULNERABLE" "$PACKAGE_ROOT/Version-A"
   cp -a "$STAGING_ROOT/SOURCE_FIXED" "$PACKAGE_ROOT/Version-B"
 else
@@ -129,9 +126,6 @@ inspected, commands, outputs and generated report. Do not claim hidden model
 reasoning is a transcript.
 INSTRUCTIONS
 
-(
-  cd "$PACKAGE_ROOT"
-  find Version-A Version-B -type f ! -path '*/.git/*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
-)
+(cd "$PACKAGE_ROOT" && find Version-A Version-B -type f ! -path '*/.git/*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
 mkdir -p "$OUTPUT_ROOT/out"
 (cd "$PACKAGE_ROOT" && zip -qr "$OUTPUT_ROOT/out/blind-m1-paired-case.zip" .)
