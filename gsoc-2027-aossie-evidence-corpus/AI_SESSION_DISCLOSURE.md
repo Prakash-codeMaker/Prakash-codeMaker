@@ -33,7 +33,7 @@ The local conversation container did not have Foundry or solc installed and coul
 
 GitHub Actions run: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056
 
-At the time this record was written, the vulnerable and fixed jobs had completed environment setup and were still running the Foundry regression tests. Final conclusions must be based on the uploaded job logs. No pass/fail claim is made in this record.
+Run #1 completed successfully on 2027-01-02. The vulnerable parent compiled 162 Solidity files and both transplanted upstream wrapped-UserOperation fuzz tests failed with the expected `next call did not revert as expected` assertion. The vulnerable single-call trace shows `preUserOpValidationHook` returning 0, then `ModularAccount.executeUserOp -> execute`, followed by a successful `UserOperationEvent`. The vulnerable batch trace also reached the inner batch execution path. On the fixed commit, the same two tests passed 32 fuzz iterations each. Raw logs and artifacts: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056 . Subsequent workflow hardening makes the script assert these exact trace markers; its final status should be taken from the latest run linked in `REPRODUCTION_STATUS.md`.
 
 ## AI limitations and human responsibility
 
