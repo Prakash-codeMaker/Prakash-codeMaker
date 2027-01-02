@@ -1,12 +1,6 @@
 name: M1 blind evaluation pair packaging
 
 on:
-  push:
-    branches:
-      - gsoc-2027-aossie-evidence-corpus
-    paths:
-      - ".github/workflows/m1-blind-evaluation.yml"
-      - "gsoc-2027-aossie-evidence-corpus/scripts/prepare-blind-pair.sh"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +18,7 @@ jobs:
         env:
           RUNNER_TEMP: ${{ runner.temp }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          M1_BLIND_SEED: ${{ secrets.M1_BLIND_SEED }}
         run: |
           bash gsoc-2027-aossie-evidence-corpus/scripts/prepare-blind-pair.sh
 
@@ -32,4 +27,4 @@ jobs:
         with:
           name: m1-blind-paired-case
           path: ${{ runner.temp }}/m1-blind-pair/out/blind-m1-paired-case.zip
-          retention-days: 7
+          retention-days: 3
