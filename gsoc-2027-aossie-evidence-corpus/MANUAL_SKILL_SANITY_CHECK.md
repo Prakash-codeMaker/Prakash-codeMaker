@@ -19,8 +19,8 @@ Reviewed the complete `src/modules/permissions/AllowlistModule.sol` and `src/mod
 
 ### Finding 1: Allowlist prevalidation bypass for executeUserOp-wrapped UserOperations — `src/modules/permissions/AllowlistModule.sol:156`
 
-- **Severity:** Medium
-- **Confidence:** 0.94
+- **Severity:** Low (the upstream Alchemy security advisory classification; not independently recalibrated in this review)
+- **Confidence:** 0.94 (the reviewing model's self-assessment, not a calibrated probability)
 - **Category:** access_control
 - **Description:** `preUserOpValidationHook` passes `userOp.callData` directly to `checkAllowlistCalldata`. In the vulnerable implementation, that checker only handles `IModularAccount.execute` and `executeBatch` selectors. When the UserOperation uses the `executeUserOp` wrapper, the leading selector is neither of those values; the checker has no rejecting default branch and simply returns without calling `_checkCallPermission`. The prevalidation hook therefore returns success while the account later unwraps and executes the inner call. A session-key validation entity whose allowlist is intended to restrict target addresses or selectors can use this route to bypass those restrictions.
 - **Exploit Scenario:** A smart account has a session-key validation entity and the AllowlistModule configured to restrict which target contracts or function selectors that entity may call. The key submits a PackedUserOperation whose calldata is wrapped with `executeUserOp` and whose inner call is an `execute` or `executeBatch` operation targeting a disallowed address or selector. The vulnerable prevalidation hook sees the wrapper selector, skips the allowlist branches, and returns success. The account then enters `executeUserOp` and dispatches the inner call. The upstream Foundry regression test demonstrates the failure of the expected allowlist rejection and traces the wrapped inner execution path on this pinned source snapshot.
@@ -34,7 +34,8 @@ No additional notes for this two-file scope.
 
 - This review does not replace a full manual audit or a penetration test.
 - The checklist review itself is static source analysis. The separate Foundry run below is the runtime corroboration; the static review did not execute code.
-- Confidence scores are the reviewing model's self-assessment, not calibrated statistical probabilities.
+- The confidence score is the reviewing model's self-assessment, not a calibrated statistical probability.
+- Alchemy's advisory labels the issue Low; this review does not independently assign or recalibrate severity.
 - Absence of additional findings does not mean the code is secure.
 - The CVE and vendor fix were known before the review. This review is therefore non-blinded and cannot be counted as independent skill accuracy.
 - Review-specific limitations: only the two named files and their direct call path were reviewed; no deployed account or live network was touched. No independent human adjudicator or separate AOSSIE agent runtime was used.
