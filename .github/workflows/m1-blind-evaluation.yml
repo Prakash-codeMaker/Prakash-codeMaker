@@ -1,0 +1,35 @@
+name: M1 blind evaluation pair packaging
+
+on:
+  push:
+    branches:
+      - gsoc-2027-aossie-evidence-corpus
+    paths:
+      - ".github/workflows/m1-blind-evaluation.yml"
+      - "gsoc-2027-aossie-evidence-corpus/scripts/prepare-blind-pair.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+
+      - name: Prepare anonymized paired source workspaces
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          bash gsoc-2027-aossie-evidence-corpus/scripts/prepare-blind-pair.sh
+
+      - name: Upload blind review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: m1-blind-paired-case
+          path: ${{ runner.temp }}/m1-blind-pair/out/blind-m1-paired-case.zip
+          retention-days: 7
