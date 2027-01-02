@@ -72,6 +72,8 @@ A public recruitment issue is being used on the personal research repository to 
 
 This is a request for independent evaluation, not a claim that reviewers have already volunteered or completed work.
 
+The public recruitment call is now open in [Prakash-codeMaker/llm-safety-evaluator issue #155](https://github.com/Prakash-codeMaker/llm-safety-evaluator/issues/155). It asks for two independent skill-runtime reviewers and does not disclose the case identity or A/B mapping. No volunteers or reports have been received yet.
+
 ## 8. Source links
 
 - [AOSSIE GSoC 2027 M1 idea](https://github.com/AOSSIE-Org/Info/blob/main/Programs/GoogleSummerOfCode/2027/Ideas.md)
