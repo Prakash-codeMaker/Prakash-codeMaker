@@ -6,46 +6,40 @@ This branch contains a research-only, source-pinned candidate corpus and evaluat
 
 AOSSIE M1 asks contributors to improve the `security-review` and `security-remediation` skills using evidence of real vulnerabilities, fewer false positives and measured improvements. Current AOSSIE work includes [PR #4](https://github.com/AOSSIE-Org/.skills/pull/4) (Solidity checklist/benchmark improvements) and [PR #5](https://github.com/AOSSIE-Org/.skills/pull/5) (evidence-backed exploitability gate). This research is intended as a complementary evaluation direction, not another checklist rewrite.
 
-## Key external source
+## Key external source and reproduction
 
-The [SmartBugs CVE Smart Contracts dataset](https://github.com/smartbugs/CVE-Smart-Contracts/tree/ed62986909d00f7260e38178fe9a6cd5064c9ef6) is pinned to commit `ed62986909d00f7260e38178fe9a6cd5064c9ef6` (version 2026-08-14). Its README reports 542 contract records and 26 library/project artifacts, with 491 non-refuted, artifact-matched contract records having function-level locations.
+[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The upstream Foundry regression tests ran against pinned vulnerable and fixed snapshots in [GitHub Actions run #5](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53278495098). On the vulnerable snapshot, the wrapped single-call and batch tests fail their expected allowlist-rejection assertion and traces enter the inner execution paths. On the fixed snapshot, both pass 32 fuzz runs each. This is isolated regression-test reproduction on GitHub-hosted runners, not a live exploit or an AOSSIE skill accuracy result.
 
-**Important limitation:** the dataset maintainers explicitly state that CVE claims are not systematically verified for exploitability. These are candidate cases for adjudication, not automatic gold labels. Third-party source code retains its original licence; this research records links and locations rather than republishing that source.
+The [SmartBugs CVE Smart Contracts dataset](https://github.com/smartbugs/CVE-Smart-Contracts/tree/ed62986909d00f7260e38178fe9a6cd5064c9ef6) is pinned in the candidate register. Its CVE claims are candidate cases for adjudication, not automatic gold labels; the dataset maintainers state exploitability is not systematically verified.
 
-## Best initial paired case
+## Research and evaluation documentation
 
-[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The vulnerable parent snapshot is `fb3816fa964b4f8f1ce86ad5393b088e06229834`; the fix is `5e6f540d249afcaeaf76ab95517d0359fde883b0`.
-
-The upstream Foundry regression tests ran against both pinned snapshots in [GitHub Actions run #5](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53278495098). On the vulnerable snapshot, the wrapped single-call and batch tests fail their expected allowlist-rejection assertion, and the traces enter the wrapped `execute` / `executeBatch` paths. On the fixed snapshot, both tests pass 32 fuzz runs each. The workflow passes because the runner checks for those expected vulnerable-version failures and trace markers. This is a regression-test reproduction in isolated Foundry test environments on GitHub-hosted runners—not a live exploit or a local run on the contributor's computer.
-
-See [reproduction results](REPRODUCTION_STATUS.md), the [non-blinded manual checklist sanity review](MANUAL_SKILL_SANITY_CHECK.md), [AI session disclosure](AI_SESSION_DISCLOSURE.md), and the [follow-up verification and maintainer brief](FOLLOWUP_VERIFICATION_AND_COORDINATION.md). The manual checklist review is not the AOSSIE agent runtime and cannot replace a blind, independently adjudicated skill run.
-
-## Candidate register
-
-See [CASE_REGISTER.md](CASE_REGISTER.md) for primary positives, cases awaiting reproduction, threat-model challenges, disputed/refuted controls and their source URLs.
-
-## Evaluation protocol
-
-See [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). The protocol requires pinned runtime/tool configuration, two independent human adjudicators, blinded review, paired vulnerable/fixed snapshots, isolated local-EVM execution, and separate evaluation strata.
+- [Candidate case register](CASE_REGISTER.md)
+- [Foundry reproduction results](REPRODUCTION_STATUS.md)
+- [Non-blinded manual checklist sanity review](MANUAL_SKILL_SANITY_CHECK.md)
+- [AI session disclosure](AI_SESSION_DISCLOSURE.md)
+- [Benchmark protocol](BENCHMARK_PROTOCOL.md)
+- [Blind evaluation protocol and integrity correction](BLIND_EVALUATION_PROTOCOL.md)
+- [Reviewer run-record template](REVIEW_RUN_RECORD_TEMPLATE.md)
+- [Maintainer coordination brief](FOLLOWUP_VERIFICATION_AND_COORDINATION.md)
 
 ## Blind evaluation starter kit
 
-- [Pseudoblind pilot protocol](BLIND_EVALUATION_PROTOCOL.md)
-- [Reviewer run-record template](REVIEW_RUN_RECORD_TEMPLATE.md)
-- [Pinned source packaging script](scripts/prepare-blind-pair.sh)
-- [Packaging workflow](../.github/workflows/m1-blind-evaluation.yml)
+The currently valid reviewer attachment has case ID `M1-24001149169B5158` and was delivered separately from its coordinator key. It contains two source-only workspaces, review instructions and a 464-entry SHA-256 manifest. The local A/B assignment was generated using cryptographically secure randomness. Do not substitute the earlier public Actions artifacts: their A/B order was derived from the public run ID and was predictable.
 
-The pilot produces two randomly ordered source-only workspaces. It is **pseudoblinded**, not cryptographically blinded: a reviewer with web access may recognize the public source. The AOSSIE skill has not been run in its intended agent runtime here, and the pilot has no independent reviewer results or accuracy score. Do not share this research branch with reviewers before they submit.
+For future CI-created packages, set a high-entropy repository Actions secret named `M1_BLIND_SEED` before running the packaging workflow. Use the included key-resolution helper locally with that secret and the workflow run ID. Never commit or publish the secret or coordinator key.
+
+This is still a **pseudoblinded** case: the underlying source is public and may be recognized. Reviewers must disclose any recognition. One paired case is not enough to report precision, recall or F1.
 
 ## Status
 
-- Research and candidate curation: completed.
-- One paired source-level regression reproduction: verified in GitHub-hosted Foundry jobs on pinned vulnerable and fixed commits.
-- Anonymized paired evaluation pack: generated by GitHub Actions; intended for independent runtime review.
-- AOSSIE skill execution in an agent runtime: not completed.
-- Independent human adjudication and blinded evaluation: not completed.
+- Research curation: completed.
+- Paired Foundry regression reproduction: verified on pinned vulnerable and fixed snapshots.
+- Locally randomized reviewer package: generated and checksum-validated.
+- AOSSIE skill execution in its intended agent runtime: not completed.
+- Two independent reviewer reports: outstanding.
+- Independent adjudication: outstanding.
 - Precision, recall or F1 for the AOSSIE skill: no result exists.
-- Upstream AOSSIE issue, PR, Discord message or maintainer approval: none. Public coordination is required before proposing upstream work.
-- The earlier six-case Python/React/Go synthetic benchmark remains a separate same-model self-consistency exercise, not an independent accuracy result.
+- AOSSIE issue, PR, Discord message or maintainer approval: none.
 
 This branch is a personal research artifact, not an AOSSIE-approved contribution.
