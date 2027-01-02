@@ -14,7 +14,7 @@ The [SmartBugs CVE Smart Contracts dataset](https://github.com/smartbugs/CVE-Sma
 
 ## Best initial paired case
 
-[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The vulnerable parent snapshot is `fb3816fa964b4f8f1ce86ad5393b088e06229834`; the fix is `5e6f540d249afcaeaf76ab95517d0359fde883b0`. I inspected the pre-fix and fix code paths and the changes to tests for wrapped single and batch UserOperations. It still needs a local test run and independent human adjudication.
+[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The vulnerable parent snapshot is `fb3816fa964b4f8f1ce86ad5393b088e06229834`; the fix is `5e6f540d249afcaeaf76ab95517d0359fde883b0`. The upstream Foundry regression tests have now been executed on both pinned snapshots via GitHub Actions. On the vulnerable snapshot, the wrapped single-call and batch tests fail because the allowlist prevalidation check does not reject as expected; the single-call trace proceeds through `executeUserOp -> execute` and emits a successful `UserOperationEvent`. On the fixed snapshot, both tests pass 32 fuzz runs each. See [reproduction results](REPRODUCTION_STATUS.md) and [AI session disclosure](AI_SESSION_DISCLOSURE.md). Independent human adjudication and a separate AOSSIE skill run are still required.
 
 ## Candidate register
 
@@ -30,7 +30,7 @@ See [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). The protocol requires pinned
 - No AOSSIE skill execution performed.
 - No independent adjudication or exploit reproduction completed.
 - No new precision, recall or F1 result exists.
-- No upstream AOSSIE issue or PR has been opened; public maintainer coordination is required first.
+- No upstream AOSSIE issue or PR has been opened; public maintainer coordination is required first.\n- [GitHub Actions run #1](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056) contains the Foundry logs; the vulnerable and fixed artifacts are linked in `REPRODUCTION_STATUS.md`.
 - The earlier six-case Python/React/Go synthetic benchmark remains a separate same-model self-consistency exercise, not an independent accuracy result.
 
 This branch is a personal research artifact, not an AOSSIE-approved contribution.
