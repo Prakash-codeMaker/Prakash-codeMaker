@@ -25,7 +25,8 @@ The user approved proceeding with reproduction of the first evidence-backed vuln
 3. Inspected the upstream test change. It adds wrapped UserOperation coverage for both single and batch calls and runs it across standard and semi-modular account modes.
 4. Prepared a differential runner that checks out each pinned commit. For the vulnerable checkout only, it transplants the two regression-test files from the fix commit. Production Solidity files remain at the vulnerable parent commit.
 5. Added a GitHub Actions workflow with read-only repository permissions and no secrets, to run the upstream Foundry tests on clean hosted runners.
-6. Published the research/test harness to the user's personal GitHub branch, not to AOSSIE upstream.
+6. Applied the published AOSSIE security-review checklist manually to the vulnerable and fixed two-file snapshots and wrote `MANUAL_SKILL_SANITY_CHECK.md`. This was a non-blinded qualitative sanity check by GPT-6, not an invocation of the AOSSIE skill runtime and not an independent benchmark result.
+7. Published the research/test harness and reports to the user's personal GitHub branch, not to AOSSIE upstream.
 
 ## Execution status
 
@@ -37,8 +38,8 @@ Run #1 completed successfully on 2027-01-02. The vulnerable parent compiled 162 
 
 ## AI limitations and human responsibility
 
-- GPT-6 assisted with source inspection, test harness construction, documentation and workflow setup.
-- No separate Claude Code, AOSSIE agent skill runtime or independent external reviewer was used.
+- GPT-6 assisted with source inspection, test harness construction, documentation and workflow setup, and manually applied the published checklist to the known vulnerable/fixed pair.
+- No separate Claude Code or AOSSIE agent skill runtime or independent external reviewer was used.
 - This is a research reproduction of a historical vulnerability in a local test environment, not a live exploit, audit, or assessment of any deployed account.
 - A human contributor must inspect the source, runner, logs and test behavior and confirm the interpretation before proposing anything upstream.
 - This record summarizes tool use and actions. It does not reproduce private hidden reasoning.
