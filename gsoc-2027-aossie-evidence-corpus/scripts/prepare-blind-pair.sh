@@ -41,7 +41,9 @@ copy_code_tree() {
 }
 
 prepare_snapshot() {
-  local label="$1" sha="$2" dest="$STAGING_ROOT/$label"
+  local label="$1"
+  local sha="$2"
+  local dest="$STAGING_ROOT/$label"
   git -C "$repo" fetch --depth 1 origin "$sha"
   git -C "$repo" checkout --detach FETCH_HEAD
   [[ "$(git -C "$repo" rev-parse HEAD)" == "$sha" ]] || { echo "Pinned snapshot mismatch: $label" >&2; return 20; }
