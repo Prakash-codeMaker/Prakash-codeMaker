@@ -1,6 +1,6 @@
 # AOSSIE GSoC 2027 M1 — Evidence-backed security-review research
 
-This branch contains a research-only, source-pinned candidate corpus and evaluation protocol for AOSSIE's M1 idea, **Better security review skills**.
+This branch contains a research-only, source-pinned candidate corpus and evaluation protocol for AOSSIE's M1 idea, **Better security review skills**. It is not an AOSSIE-approved contribution.
 
 ## Why this research exists
 
@@ -14,7 +14,11 @@ The [SmartBugs CVE Smart Contracts dataset](https://github.com/smartbugs/CVE-Sma
 
 ## Best initial paired case
 
-[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The vulnerable parent snapshot is `fb3816fa964b4f8f1ce86ad5393b088e06229834`; the fix is `5e6f540d249afcaeaf76ab95517d0359fde883b0`. The upstream Foundry regression tests have now been executed on both pinned snapshots via GitHub Actions. On the vulnerable snapshot, the wrapped single-call and batch tests fail because allowlist prevalidation does not reject the operation; traces reach the inner `execute` / `executeBatch` paths. On the fixed snapshot, both tests pass 32 fuzz runs each. The corrected differential runner was verified end-to-end in [GitHub Actions run #5](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53278495098). See [reproduction results](REPRODUCTION_STATUS.md), the [non-blinded manual checklist sanity review](MANUAL_SKILL_SANITY_CHECK.md), and [AI session disclosure](AI_SESSION_DISCLOSURE.md). This manual review is not the AOSSIE agent runtime and cannot replace a blind, independently adjudicated skill run.
+[CVE-2025-46834](https://github.com/alchemyplatform/modular-account/security/advisories/GHSA-jhp7-7cq9-m4pv) is a source-level allowlist bypass involving the `executeUserOp` path. The vulnerable parent snapshot is `fb3816fa964b4f8f1ce86ad5393b088e06229834`; the fix is `5e6f540d249afcaeaf76ab95517d0359fde883b0`.
+
+The upstream Foundry regression tests ran against both pinned snapshots in [GitHub Actions run #5](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53278495098). On the vulnerable snapshot, the wrapped single-call and batch tests fail their expected allowlist-rejection assertion, and the traces enter the wrapped `execute` / `executeBatch` paths. On the fixed snapshot, both tests pass 32 fuzz runs each. The workflow passes because the runner checks for those expected vulnerable-version failures and trace markers. This is a regression-test reproduction in isolated Foundry test environments on GitHub-hosted runners—not a live exploit or a local run on the contributor's computer.
+
+See [reproduction results](REPRODUCTION_STATUS.md), the [non-blinded manual checklist sanity review](MANUAL_SKILL_SANITY_CHECK.md), [AI session disclosure](AI_SESSION_DISCLOSURE.md), and the [follow-up verification and maintainer brief](FOLLOWUP_VERIFICATION_AND_COORDINATION.md). The manual checklist review is not the AOSSIE agent runtime and cannot replace a blind, independently adjudicated skill run.
 
 ## Candidate register
 
@@ -22,15 +26,16 @@ See [CASE_REGISTER.md](CASE_REGISTER.md) for primary positives, cases awaiting r
 
 ## Evaluation protocol
 
-See [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). The protocol requires pinned runtime/tool configuration, two independent human adjudicators, blinded review, paired vulnerable/fixed snapshots, local-only execution and separate evaluation strata.
+See [BENCHMARK_PROTOCOL.md](BENCHMARK_PROTOCOL.md). The protocol requires pinned runtime/tool configuration, two independent human adjudicators, blinded review, paired vulnerable/fixed snapshots, isolated local-EVM execution, and separate evaluation strata.
 
 ## Status
 
-- Research and candidate curation completed.
-- No AOSSIE skill execution performed.
-- No independent adjudication or exploit reproduction completed.
-- No new precision, recall or F1 result exists.
-- No upstream AOSSIE issue or PR has been opened; public maintainer coordination is required first.\n- [GitHub Actions run #5](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53278495098) verifies the corrected differential runner end-to-end; original Foundry logs and artifacts are linked in `REPRODUCTION_STATUS.md`.
+- Research and candidate curation: completed.
+- One paired source-level regression reproduction: verified in GitHub-hosted Foundry jobs on pinned vulnerable and fixed commits.
+- AOSSIE skill execution in an agent runtime: not completed.
+- Independent human adjudication and blinded evaluation: not completed.
+- Precision, recall or F1 for the AOSSIE skill: no result exists.
+- Upstream AOSSIE issue, PR, Discord message or maintainer approval: none. Public coordination is required before proposing upstream work.
 - The earlier six-case Python/React/Go synthetic benchmark remains a separate same-model self-consistency exercise, not an independent accuracy result.
 
 This branch is a personal research artifact, not an AOSSIE-approved contribution.
