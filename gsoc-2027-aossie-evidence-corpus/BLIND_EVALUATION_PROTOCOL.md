@@ -1,43 +1,46 @@
 # Blind evaluation pilot — AOSSIE M1
 
-Status: packaging and protocol only. The AOSSIE skill has **not** been executed in its intended agent runtime in this environment.
+Status: the reviewer ZIP and private coordinator key for case `M1-24001149169B5158` were regenerated locally with a cryptographically secure random A/B assignment. No AOSSIE skill-runtime report or human review has yet been completed.
 
 ## What this pilot tests
 
-One paired Solidity source case is packaged as two workspaces named `Version-A` and `Version-B`. One is the vulnerable parent snapshot and one is its fixed snapshot for CVE-2025-46834. The source commit IDs, advisory, tests, release notes and CVE labels are deliberately excluded from the review artifact. The workspaces receive synthetic local Git histories so the skill can use Git-based scoping without exposing the upstream commit IDs.
+One paired Solidity source case is packaged as two workspaces named `Version-A` and `Version-B`. One is the vulnerable parent snapshot and one is its fixed snapshot for CVE-2025-46834. The source commit IDs, advisory, tests, release notes and CVE labels are excluded from the reviewer ZIP. The workspaces receive synthetic local Git histories so Git-based scoping is possible without exposing upstream commit IDs.
 
-The package includes first-party `src/`, available `lib/` dependencies, Foundry configuration and a neutral scope note. Tests, docs, issue reports, advisory metadata, changelogs and upstream Git history are excluded. The reviewer is asked to review first-party Solidity code and inspect dependencies only as needed.
+The package includes first-party `src/`, relevant Solidity dependencies, Foundry configuration and a neutral scope note. Tests, issue reports, advisory metadata, release notes and upstream Git history are excluded.
 
-## Important blinding limitation
+## Blinding limitations and handling
 
-This is a **pseudoblinded pilot**, not cryptographically secure blinding. The source is public and may be recognizable from code structure. Do not give reviewers the research-branch URL or this protocol document before they submit their reports. Ask reviewers not to use web search or vulnerability databases. A reviewer who independently recognizes the code may still infer its identity; record that as a protocol deviation and do not call the result blinded.
+This is **pseudoblinded**, not cryptographically secure blinding: the source is public and may be recognizable from code structure. Reviewers must not use web search, vulnerability databases or public commit history, and must disclose if they recognize or suspect the source.
 
-The A/B mapping is randomized per packaging run and kept outside the downloaded review ZIP. The workflow does not upload the coordinator key as an artifact.
+**Important correction:** an earlier public GitHub Actions packaging run derived the A/B order from its public run ID. That assignment was therefore predictable and is not a valid secret answer key. Do not distribute either of the earlier Actions artifacts as the blinded package. Use only the separately delivered local ZIP with case ID `M1-24001149169B5158` and its separate coordinator key. The local package's assignment was generated with cryptographically secure randomness and is not derived from the public run ID.
+
+For future CI packages, the workflow now requires a high-entropy `M1_BLIND_SEED` repository secret. The key-resolution helper uses that secret and the run ID to reproduce the mapping. Do not publish the secret or coordinator output.
 
 ## Reviewer procedure
 
-1. Use the exact AOSSIE `security-review` skill version and a supported agent runtime (for example, Claude Code with the skill loaded).
+1. Use the exact AOSSIE `security-review` skill version and a supported agent runtime, with the skill actually loaded.
 2. Use the exact prompt in `REVIEW_INSTRUCTIONS.md` verbatim for both workspaces.
 3. Run Version-A and Version-B in separate fresh agent sessions. Do not carry chat history, memory, notes or findings from one run into the other.
 4. Use the same model, settings, skill version, permissions and available tools for both runs. Disable network/web access.
 5. Do not run remediation or edit source files. Save the report produced by the skill.
-6. Preserve the complete shareable activity transcript for each run: prompt, tool calls, files inspected, commands, outputs, generated report and errors. Do not represent hidden model reasoning as a transcript.
-7. Before opening the coordinator key, have two independent reviewers adjudicate the submitted reports against the pinned source evidence and record agreement or disagreement.
-8. Only after reports and adjudications are frozen should the coordinator reveal the A/B mapping and compare detection, suppression, localization, path completeness, preconditions, impact and severity.
+6. Preserve the complete shareable activity transcript: prompt, tool calls, files inspected, commands, outputs, generated report and errors. Do not represent hidden model reasoning as a transcript.
+7. Have two reviewers execute the pair independently. Freeze both reports and their transcripts before revealing the coordinator key.
+8. After the reports are frozen, use independent source adjudication to assess the detection, suppression, localization, path completeness, preconditions, impact and severity.
 
 ## What this pilot can and cannot establish
 
-A correct finding on Version-A and suppression of that same finding on Version-B is a useful paired-case signal. It is not a reliable precision, recall or F1 estimate. One pair cannot establish broad vulnerability coverage or performance. Additional independently adjudicated vulnerable, fixed and safe cases are required before publishing aggregate metrics.
+A correct finding on the vulnerable snapshot and suppression of that same finding on the fixed snapshot is a useful paired-case signal. One pair cannot establish broad vulnerability coverage or reliable precision, recall or F1. More independently adjudicated vulnerable, fixed and safe cases are required before publishing aggregate metrics.
 
-The upstream advisory classifies CVE-2025-46834 as Low. Reviewers should still assign severity independently from the source evidence; the advisory label is reference context for adjudication, not a substitute for reasoning.
+The upstream advisory classifies CVE-2025-46834 as Low. Reviewers should still assign severity independently from source evidence; the advisory label is reference context for adjudication, not a substitute for reasoning.
 
 ## Package provenance and integrity
 
-The packaging script pins the vulnerable parent and fixed commits, exports source-only workspaces, initializes clean synthetic Git repositories and writes SHA-256 checksums. The coordinator derives the A/B mapping from the workflow run ID after packaging. No source commit IDs or answer key are included in the review ZIP.
+The reviewer ZIP contains a SHA-256 manifest for 464 source/configuration files. It was checked for the CVE identifier, advisory identifier and upstream snapshot commit IDs before delivery. The coordinator key is a separate local file and must never be placed in the reviewer ZIP or a public repository.
 
 ## Current blockers
 
-- No compatible agent CLI or Claude Code installation is available in this execution environment.
-- No independent human adjudicators have been recruited or completed reviews.
-- Discord public coordination and GitHub–Gitcord linking remain necessary before approaching AOSSIE about upstream contribution.
-- Do not claim an AOSSIE skill-runtime result, blinded benchmark score, maintainer approval or upstream contribution until each is independently verified.
+- No compatible AOSSIE agent runtime was available in the current environment, so no skill-runtime execution is claimed.
+- Two independent reviewer reports have not yet been received.
+- Independent human adjudication has not been completed.
+- Future Actions-based randomization requires the coordinator to configure the `M1_BLIND_SEED` repository secret.
+- AOSSIE public Discord coordination and GitHub–Gitcord linking remain necessary before proposing upstream work.
