@@ -61,7 +61,25 @@ This is a shareable activity log of the follow-up verification, not private hidd
 - Attempted to clone the research branch into the chat container; DNS resolution for `github.com` failed, so no separate local execution was possible in this follow-up.
 - No upstream files were edited, no AOSSIE contact was made, and no issue or PR was opened.
 
-## 7. Source links
+## 7. Blind evaluation package generated
+
+The [blind evaluation packaging workflow run #3](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53280965508) completed successfully on 2027-01-02. It generated a separate A/B package from the two pinned Alchemy snapshots.
+
+The downloadable reviewer package was validated after retrieval:
+
+- 1,586 ZIP entries across `Version-A`, `Version-B`, review instructions and a SHA-256 manifest.
+- 452 Solidity source files.
+- 464 file checksums recomputed successfully.
+- No CVE identifier, advisory identifier or upstream vulnerable/fixed commit SHA was found in the reviewer-visible files.
+- The final reviewer ZIP is approximately 2 MB. It includes first-party Solidity code, relevant Solidity dependency code, and licence notices. It omits upstream Git history, tests and advisory material.
+
+The A/B mapping is held separately by the coordinator and is not included in the reviewer archive. This is a **pseudoblinded pilot**, not cryptographic blinding: the source is public and could be recognized by someone familiar with it. The exact A/B assignment must not be given to reviewers before their reports and adjudications are frozen.
+
+The first packaging attempt was too large because nested submodules were copied recursively. The second attempt failed on a shell strict-mode variable initialization; the issue was corrected, and run #3 passed. The successful artifact is the optimized package, not the earlier oversized archive.
+
+**This package does not contain an AOSSIE skill result.** The intended agent runtime is not installed in this environment, and no independent reviewer or adjudicator has completed a run. No precision, recall or F1 result is available.
+
+## 8. Source links
 
 - [AOSSIE GSoC 2027 M1 idea](https://github.com/AOSSIE-Org/Info/blob/main/Programs/GoogleSummerOfCode/2027/Ideas.md)
 - [AOSSIE contribution rules](https://github.com/AOSSIE-Org/Info/blob/main/CONTRIBUTING.md)
