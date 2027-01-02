@@ -1,32 +1,51 @@
 # CVE-2025-46834 reproduction status
 
-## Reproduction plan
+## Result: reproduced with upstream Foundry regression tests
 
-Use Alchemy's own Foundry test suite at two pinned commits:
+GitHub Actions run: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056
 
-- Vulnerable source: `fb3816fa964b4f8f1ce86ad5393b088e06229834`
-- Patched source: `5e6f540d249afcaeaf76ab95517d0359fde883b0`
+Run conclusion: **success**. Both jobs completed and the raw Foundry logs were uploaded.
 
-For the vulnerable checkout, the differential runner transplants only two regression-test files from the patched commit:
+| Snapshot | Wrapped single-call test | Wrapped batch-call test |
+|---|---|---|
+| Vulnerable parent `fb3816fa964b4f8f1ce86ad5393b088e06229834` | Fails as expected: allowlist prevalidation did not revert; trace shows `executeUserOp` followed by a successful `UserOperationEvent` | Fails as expected: allowlist prevalidation did not revert; trace reaches `Counter.setNumber` before a separate invalid selector reverts |
+| Fixed commit `5e6f540d249afcaeaf76ab95517d0359fde883b0` | Passes, 32 fuzz runs | Passes, 32 fuzz runs |
+
+For the vulnerable checkout, the runner transplants only the two regression-test files from the fixed commit:
 
 - `test/modules/AllowlistModule.t.sol`
 - `test/utils/AccountTestBase.sol`
 
-It does **not** transplant patched production source. This makes the same wrapped-UserOperation single and batch fuzz tests run against the pre-fix implementation and the fixed implementation.
+It does **not** transplant patched production Solidity source. The same upstream wrapped-UserOperation tests are run against the vulnerable production snapshot and then the fixed snapshot.
 
-## Expected differential
+## Key evidence in the vulnerable single-call trace
 
-- Vulnerable snapshot: the new wrapped-UserOperation regression tests should fail.
-- Fixed snapshot: the same tests should pass.
+- `AllowlistModule.preUserOpValidationHook(...)` returned `0` rather than the expected allowlist rejection.
+- The account proceeded through `ModularAccount.executeUserOp`.
+- The inner `ModularAccount.execute(...)` call reached `Counter.number()`.
+- The EntryPoint emitted `UserOperationEvent(... success: true ...)`.
+- The upstream test then failed with `next call did not revert as expected`.
 
-Each mode runs 32 fuzz iterations per target test. The workflow uploads raw Foundry logs and a summary.
+This is direct local evidence that a wrapped single UserOperation can pass the prevalidation hook and execute a call that the test's allowlist model expected to reject. The batch regression test also reaches the inner batch path; its sampled second selector is invalid, so the overall UserOperation later reverts for that separate reason.
 
-## Environment limitations
+## Build and runtime
 
-This conversation's execution container does not have Foundry/solc installed and cannot resolve github.com for a direct clone. The local EVM test was therefore not run in this container. A GitHub Actions workflow is configured to perform the real upstream build and execution on a clean hosted runner. Until that workflow finishes and its artifacts are inspected, reproduction status remains **PENDING**, not reproduced.
+- GitHub-hosted Ubuntu runner.
+- Foundry nightly, matching the upstream CI setup.
+- Solidity 0.8.26.
+- 162 Solidity files compiled; compiler run successful.
+- Upstream `forge install` and `pnpm install` completed.
+- Vulnerable fuzz tests fail on the first counterexample (Foundry reports runs: 0 after the first failing seed). Do not describe this as 32 failing fuzz runs.
+- Fixed fuzz tests each pass 32 iterations.
 
-## Scope and safety
+## Raw evidence
 
-- No live contracts, wallets, mainnet or testnet are touched.
-- The workflow uses no secrets and has read-only repository permissions.
-- It clones pinned upstream commits and uses the upstream project's documented CI dependency setup.
+- Vulnerable job logs and traces: https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056
+- [Vulnerable logs artifact](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056/artifacts/18458040437)
+- [Fixed logs artifact](https://github.com/Prakash-codeMaker/Prakash-codeMaker/actions/runs/53277809056/artifacts/18457423222)
+
+## Limits
+
+This is a local Foundry reproduction against pinned source commits, not a live exploit, a deployed-account test, or a complete security audit. It proves the behavior covered by these upstream regression tests and fixtures, not all possible exploitation scenarios. Independent human review is still needed before proposing anything upstream.
+
+No AOSSIE issue, PR, Discord message or maintainer approval has been created or claimed.
