@@ -60,11 +60,7 @@ The fixed `preUserOpValidationHook` calls `_validationPhaseGetSelectorAndCalldat
 
 ## Notes
 
-### Note 1: Other selectors are not handled by the allowlist checker — `src/modules/permissions/AllowlistModule.sol:291`
-
-- **Category:** review-boundary
-- **Observation:** `checkAllowlistCalldata` handles the `execute` and `executeBatch` selectors. Other selectors do not enter either branch.
-- **Rationale:** In the tested validation route, the fixed validation parser extracts the inner selector from `executeUserOp`, and the relevant account execution tests exercise the supported `execute` and `executeBatch` paths. This two-file review did not establish another reachable execution path that could make this a vulnerability. Keep this behavior under review if the account's supported UserOperation call formats expand.
+No notes for this two-file fixed-snapshot scope.
 
 ## Limitations
 
